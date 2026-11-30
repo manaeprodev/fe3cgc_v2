@@ -1512,10 +1512,12 @@ module.exports = function createCampaign(ctx) {
     return { ...h, heal: healOf(ch.class), selfHeal: hpUp(healOf(ch.class) * (HP.selfFactor ?? 0.5)), vial: { gold: HP.vial.gold, hp: HP.vial.hp, left: vialsLeft(ps, t), perDay: HP.vial.perDay } };
   }
 
+  // Poids de la renommée : renownPower par niveau jusqu'au niveau renownSoftCap, puis renownPowerAfter (rendements décroissants).
+  const renownMult = (level) => 1 + Math.min(level, C.renownSoftCap ?? Infinity) * C.renownPower + Math.max(0, level - (C.renownSoftCap ?? Infinity)) * (C.renownPowerAfter ?? C.renownPower);
   // Force d'une action de combat : dépend du rang de la classe et de la renommée du joueur.
   function power(ch) {
     const tier = config.classes.find((c) => c.id === ch.class)?.tier;
-    return (C.tierPower[tier] ?? 1) * (1 + renown(ch.xp).level * C.renownPower) * (ch.home && ch.home !== ch.faction ? 1 : powerBonus(ch.faction));
+    return (C.tierPower[tier] ?? 1) * renownMult(renown(ch.xp).level) * (ch.home && ch.home !== ch.faction ? 1 : powerBonus(ch.faction));
   }
   // Force du petit nombre : une faction moins nombreuse que la moyenne des autres frappe plus fort, dans la même proportion (plafonnée).
   function powerBonus(faction) {
@@ -1606,18 +1608,26 @@ module.exports = function createCampaign(ctx) {
     const step = now - smoothAt >= SMOOTH_MS;
     for (const [f, v] of target) smooth[f] = smooth[f] === undefined ? v : step ? smooth[f] + (v - smooth[f]) * alpha : smooth[f];
     if (step) { smoothAt = now; q.setMeta.run('glvl', JSON.stringify(smooth)); }
-    levelCache = { at: now, all: global, factors, by: new Map([...target.keys()].map((f) => [f, smooth[f]])) };
+    // Meilleur joueur actif (à défaut, de tous) : référence des généraux de l'Église de Seiros.
+    const top = (allAct.length ? Math.max(...allAct) : all.length ? Math.max(...all) : 0);
+    levelCache = { at: now, all: global, top, factors, by: new Map([...target.keys()].map((f) => [f, smooth[f]])) };
     return levelCache;
   }
   // Niveau de renommée d'un général : moyenne de sa faction (ou de tous les joueurs s'il est indépendant), selon son coefficient.
   function genLevel(row) {
     const lv = avgLevels();
+    // Église de Seiros : toujours au-dessus du meilleur joueur actif, quoi qu'il arrive (level.church).
+    if (row.faction === CH.faction || (GEN.get(row.gid)?.faction === CH.faction && !PLAYABLE.has(row.faction))) {
+      const ch = { topMult: 1.2, plus: 2, minAboveTop: 1, ...(G.level.church || {}) };
+      const coef = G.level.base + G.level.perCoef * GEN.get(row.gid).coef;
+      return Math.max(G.level.min, lv.top + ch.minAboveTop, Math.round((lv.top * ch.topMult + ch.plus) * coef));
+    }
     const avg = (row.faction && PLAYABLE.has(row.faction) ? lv.by.get(row.faction) : null) ?? lv.all;
     return Math.max(G.level.min, Math.round(avg * (G.level.base + G.level.perCoef * GEN.get(row.gid).coef)));
   }
   const genPath = (gid) => GEN.get(gid).path;
   const genClass = (gid) => genPath(gid)[genPath(gid).length - 1];
-  const genPower = (row) => (C.tierPower[tierOfClass(genClass(row.gid))] ?? 1) * (1 + genLevel(row) * C.renownPower);
+  const genPower = (row) => (C.tierPower[tierOfClass(genClass(row.gid))] ?? 1) * renownMult(genLevel(row));
   const genPerson = (row, territory = row.territory) => {
     const path = genPath(row.gid);
     return { id: `g:${row.gid}`, faction: row.faction || null, territory: territory || null, classId: genClass(row.gid), path, effects: fx.effectsOfPath(path), level: genLevel(row), general: true };

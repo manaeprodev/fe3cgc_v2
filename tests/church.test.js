@@ -101,6 +101,19 @@ function insertBattle(territory, attacker, defender, endsIn, boss = 0, general =
     const gm = terrOf(map, 'garreg-mach').occupants.filter((o) => o.general && o.faction === 'eglise').map((o) => o.pseudo).sort();
     check('Rhea et ses 8 chevaliers gardent Garreg-Mach', gm.length === 9 && gm.includes('Rhea') && gm.includes('Seteth') && gm.includes('Flayn'), gm.join(','));
     check('Rhea est un seigneur', terrOf(map, 'garreg-mach').occupants.find((o) => o.pseudo === 'Rhea')?.lord === true);
+    // Renommée de l'Église : toujours au-dessus du meilleur joueur actif, Rhea encore plus.
+    withDb((d) => d.prepare('UPDATE characters SET xp = 20000 WHERE pseudo = ?').run('Rouge1'));
+    await sleep(5300); // cache des niveaux (5 s)
+    const top = (await clients.Rouge1('/me')).d.character.renown.level;
+    map = (await clients.Rouge1('/map')).d;
+    const lvOf = (n) => terrOf(map, 'garreg-mach').occupants.find((o) => o.pseudo === n)?.level;
+    const LC = G.generals.level;
+    const churchLv = (coef) => Math.max(LC.min, top + LC.church.minAboveTop, Math.round((top * LC.church.topMult + LC.church.plus) * (LC.base + LC.perCoef * coef)));
+    check('tous les chevaliers sont plus renommés que le meilleur joueur', KNIGHTS.every((k) => lvOf(ROSTER.find((g) => g.id === k).name) > top), JSON.stringify([top, KNIGHTS.map((k) => lvOf(ROSTER.find((g) => g.id === k).name))]));
+    check('Rhea (coef 3) bien au-dessus', lvOf('Rhea') === churchLv(3) && lvOf('Rhea') >= top + 5, JSON.stringify([top, lvOf('Rhea')]));
+    check('Flayn (coef 1) au moins un niveau au-dessus', lvOf('Flayn') === churchLv(1), JSON.stringify([top, lvOf('Flayn')]));
+    withDb((d) => d.prepare('UPDATE characters SET xp = 0 WHERE pseudo = ?').run('Rouge1'));
+    await sleep(5300);
     check('l\'Immaculée n\'est pas sur la carte', !map.territories.some((t) => t.occupants.some((o) => o.gid === 'immaculate')));
     let pr = await clients.Rouge1('/profile?general=immaculate');
     check('profil de l\'Immaculée : en sommeil', pr.s === 200 && pr.d.status === 'dormant', JSON.stringify(pr.d.status));

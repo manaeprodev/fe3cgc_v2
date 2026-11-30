@@ -86,8 +86,8 @@
         "en": "Hit points"
       },
       "text": {
-        "fr": "À partir de la prochaine saison, chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -12, défense perdue -10. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV.\n\nLes PV remontent seuls, à chaque heure pleine : +3, +6 sur un territoire allié sans bataille, +2 de plus par niveau d'Infirmerie (nouveau bâtiment), et deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes de soin soignent un allié présent sur leur territoire (joueur ou général), ou elles-mêmes à moitié (arrondi au-dessus) : moine 6 PV, prêtre 9, saint mortel, chevalier sacré, gremory, évêque noir et danseur 11, évêque 13. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas. Fiole : 150 or pour +8 PV, sans action, 3 par jour.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 3 PV de plus (5 face à un Cavalier archer), une fois par vainqueur. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
-        "en": "From next season, every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -12, defence lost -10. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP.\n\nHP come back on their own, every full hour: +3, +6 on an allied territory without a battle, +2 more per Infirmary level (new building), and twice as fast during Overdrive.\n\nHeal (1 action): healing classes heal an ally present on their territory (player or general), or themselves for half (rounded up): monk 6 HP, priest 9, mortal savant, holy knight, gremory, dark bishop and dancer 11, bishop 13. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack. Vulnerary: 150 gold for +8 HP, no action, 3 per day.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 3 more HP (5 against a Bow Knight), once per victor. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
+        "fr": "À partir de la prochaine saison, chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -12, défense perdue -10. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV.\n\nLes PV remontent seuls, à chaque heure pleine : +3, +6 sur un territoire allié sans bataille, +2 de plus par niveau d'Infirmerie (nouveau bâtiment), et deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas. Fiole : 150 or pour +8 PV, sans action, 3 par jour.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 3 PV de plus (5 face à un Cavalier archer), une fois par vainqueur. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
+        "en": "From next season, every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -12, defence lost -10. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP.\n\nHP come back on their own, every full hour: +3, +6 on an allied territory without a battle, +2 more per Infirmary level (new building), and twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack. Vulnerary: 150 gold for +8 HP, no action, 3 per day.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 3 more HP (5 against a Bow Knight), once per victor. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
       }
     },
     {
@@ -281,6 +281,10 @@
       "effectText": {
         "fr": "+7 % de pouvoir d'attaque.",
         "en": "+7% attack power."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": []
       }
     },
     {
@@ -306,6 +310,10 @@
       "effectText": {
         "fr": "+7 % de pouvoir de défense.",
         "en": "+7% defence power."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": []
       }
     },
     {
@@ -331,6 +339,10 @@
       "effectText": {
         "fr": "Les actions de combat consécutives sur le même territoire augmentent à chaque fois de +1 % (maximum +10 %).",
         "en": "Consecutive combat actions on the same territory each add +1% (maximum +10%)."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": []
       }
     },
     {
@@ -356,6 +368,12 @@
       "effectText": {
         "fr": "Donne +4 % de pouvoir d'attaque ou de défense aux alliés présents sur son territoire et sur les territoires voisins.",
         "en": "Gives +4% attack or defence power to allies on its territory and neighbouring territories."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "staff"
+        ]
       }
     },
     {
@@ -382,6 +400,12 @@
       "effectText": {
         "fr": "Vole 30 or à chaque défenseur du territoire quand l'attaque réussit.",
         "en": "Steals 30 gold from each defender of the territory when the attack succeeds."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "dagger"
+        ]
       }
     },
     {
@@ -408,6 +432,10 @@
       "effectText": {
         "fr": "Bonus de +10 % d'or depuis toutes les sources.",
         "en": "+10% gold from all sources."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": []
       }
     },
     {
@@ -434,6 +462,12 @@
       "effectText": {
         "fr": "30 % de chances de ne pas consommer d'action lors d'un déplacement.",
         "en": "30% chance of not spending an action when moving."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": [
+          "sword"
+        ]
       }
     },
     {
@@ -460,6 +494,13 @@
       "effectText": {
         "fr": "Bonus de 10 % sur la renommée acquise depuis toutes les sources.",
         "en": "+10% renown earned from all sources."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": [
+          "axe",
+          "sword"
+        ]
       }
     },
     {
@@ -487,6 +528,12 @@
       "effectText": {
         "fr": "+10 % de pouvoir de défense.",
         "en": "+10% defence power."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "lance"
+        ]
       }
     },
     {
@@ -513,6 +560,10 @@
       "effectText": {
         "fr": "Gagne +15 % d'or quand une attaque réussit.",
         "en": "Earns +15% gold when an attack succeeds."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": []
       }
     },
     {
@@ -548,6 +599,10 @@
       "effectText": {
         "fr": "Sa fenêtre de repli gagne 1 tour et celle des ennemis vaincus en perd 1. Inflige -30 % de défense aux ennemis volants ({c:pegasus-knight}, {c:wyvern-rider}, {c:falcon-knight} et {c:wyvern-knight}).",
         "en": "Its retreat window gains 1 turn and that of defeated enemies loses 1. Inflicts -30% defence on flying enemies ({c:pegasus-knight}, {c:wyvern-rider}, {c:falcon-knight} and {c:wyvern-knight})."
+      },
+      "weapons": {
+        "primary": "bow",
+        "secondary": []
       }
     },
     {
@@ -580,6 +635,10 @@
       "effectText": {
         "fr": "Inflige -30 % de défense aux ennemis qui ont {c:monk} dans leur arbre de classes.",
         "en": "Inflicts -30% defence on enemies with {c:monk} in their class tree."
+      },
+      "weapons": {
+        "primary": "gauntlet",
+        "secondary": []
       }
     },
     {
@@ -606,6 +665,12 @@
       "effectText": {
         "fr": "Toutes les constructions coûtent moitié prix : Fortifier et les bâtiments (Forteresse, Marché, Académie, Infirmerie).",
         "en": "All constructions cost half price: Fortify and buildings (Fortress, Market, Academy, Infirmary)."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "staff"
+        ]
       }
     },
     {
@@ -643,6 +708,12 @@
       "effectText": {
         "fr": "+10 % de pouvoir d'attaque, et donne +5 % de pouvoir de défense et d'attaque aux alliés présents sur son territoire qui ont {c:myrmidon}, {c:soldier} ou {c:fighter} dans leur arbre de classes.",
         "en": "+10% attack power, and gives +5% defence and attack power to allies on its territory with {c:myrmidon}, {c:soldier} or {c:fighter} in their class tree."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "darkTome"
+        ]
       }
     },
     {
@@ -674,6 +745,12 @@
       "effectText": {
         "fr": "+12 % de pouvoir d'attaque, et vole 20 or de plus à chaque défenseur quand l'attaque réussit.",
         "en": "+12% attack power, and steals 20 more gold from each defender when the attack succeeds."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "dagger"
+        ]
       }
     },
     {
@@ -708,6 +785,12 @@
       "effectText": {
         "fr": "Donne +3 % de pouvoir d'attaque ou de défense aux alliés qui ont ou ont eu {c:myrmidon} dans leur arbre de classes, lors d'une attaque ou d'une défense sur son territoire. Esquive : 35 % de chances de ne perdre aucun PV à la fin d'une bataille.",
         "en": "Gives +3% attack or defence power to allies who have or had {c:myrmidon} in their class tree, in an attack or defence on its territory. Dodge: 35% chance to lose no HP at the end of a battle."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "lance"
+        ]
       }
     },
     {
@@ -743,6 +826,13 @@
       "effectText": {
         "fr": "Donne +3 % de pouvoir d'attaque ou de défense aux alliés qui ont ou ont eu {c:soldier} dans leur arbre de classes, lors d'une attaque ou d'une défense sur son territoire. Rempart : ses alliés du même côté de la bataille (lui compris) perdent 2 PV de moins.",
         "en": "Gives +3% attack or defence power to allies who have or had {c:soldier} in their class tree, in an attack or defence on its territory. Bulwark: allies on the same side of the battle (itself included) lose 2 fewer HP."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": [
+          "axe",
+          "sword"
+        ]
       }
     },
     {
@@ -771,6 +861,13 @@
       "effectText": {
         "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 minutes au lieu de 10.",
         "en": "Gains an extra action slot, and actions recharge in 9 minutes instead of 10."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "lance",
+          "sword"
+        ]
       }
     },
     {
@@ -798,6 +895,12 @@
       "effectText": {
         "fr": "+15 % de pouvoir de défense.",
         "en": "+15% defence power."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "lance"
+        ]
       }
     },
     {
@@ -828,6 +931,12 @@
       "effectText": {
         "fr": "Gagne +15 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 3 PV après chaque victoire.",
         "en": "Earns +15 extra renown for each battle won. Second wind: regains 3 HP after each victory."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "gauntlet"
+        ]
       }
     },
     {
@@ -858,6 +967,12 @@
       "effectText": {
         "fr": "Les ennemis qui ne se replient pas à temps perdent 150 or. Tir précis : les ennemis vaincus d'une bataille où il a combattu perdent 3 PV de plus.",
         "en": "Enemies who do not retreat in time lose 150 gold. Precise shot: defeated enemies of a battle it fought in lose 3 more HP."
+      },
+      "weapons": {
+        "primary": "bow",
+        "secondary": [
+          "dagger"
+        ]
       }
     },
     {
@@ -890,6 +1005,12 @@
       "effectText": {
         "fr": "Inflige -30 % de défense supplémentaire (60 % au total) aux ennemis qui ont {c:monk} dans leur arbre de classes.",
         "en": "Inflicts a further -30% defence (60% in total) on enemies with {c:monk} in their class tree."
+      },
+      "weapons": {
+        "primary": "gauntlet",
+        "secondary": [
+          "axe"
+        ]
       }
     },
     {
@@ -921,6 +1042,12 @@
       "effectText": {
         "fr": "L'action Fortifier est 50 % plus efficace. Soin passif : rend 5 PV par heure à tous les alliés présents sur son territoire et sur les territoires voisins (lui compris ; plusieurs soins passifs ne se cumulent pas).",
         "en": "The Fortify action is 50% more effective. Passive heal: restores 5 HP per hour to every ally on its territory and on neighbouring territories (itself included; passive heals do not stack)."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "staff"
+        ]
       }
     },
     {
@@ -952,6 +1079,12 @@
       "effectText": {
         "fr": "Multiplie par 1,4 la puissance d'attaque ou de défense s'il n'y a aucun autre allié ayant {c:monk} dans son arbre de classes sur le territoire ; par 1,6 si aucun ennemi n'en a non plus.",
         "en": "Multiplies attack or defence power by 1.4 if no other ally with {c:monk} in their class tree is on the territory; by 1.6 if no enemy has it either."
+      },
+      "weapons": {
+        "primary": "darkTome",
+        "secondary": [
+          "whiteTome"
+        ]
       }
     },
     {
@@ -986,6 +1119,12 @@
       "effectText": {
         "fr": "Inflige -10 % de pouvoir de défense et d'attaque aux ennemis qui ont {c:myrmidon}, {c:soldier} ou {c:fighter} dans leur arbre de classes.",
         "en": "Inflicts -10% defence and attack power on enemies with {c:myrmidon}, {c:soldier} or {c:fighter} in their class tree."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "darkTome"
+        ]
       }
     },
     {
@@ -1017,6 +1156,12 @@
       "effectText": {
         "fr": "En infériorité numérique lors d'une attaque ou d'une défense : +10 % de pouvoir d'attaque ou de défense. Vol de vie : après une victoire, regagne 3 PV par combattant ennemi (9 au plus).",
         "en": "When outnumbered in an attack or defence: +10% attack or defence power. Life steal: after a victory, regains 3 HP per enemy fighter (9 at most)."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "dagger"
+        ]
       }
     },
     {
@@ -1046,6 +1191,13 @@
       "effectText": {
         "fr": "Donne +5 % de pouvoir d'attaque ou de défense à tous les alliés présents sur le territoire en bataille, sauf les autres {c:dancer}.",
         "en": "Gives +5% attack or defence power to all allies on the battle territory, except other {c:dancer}."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "bow",
+          "staff"
+        ]
       }
     },
     {
@@ -1074,6 +1226,13 @@
       "effectText": {
         "fr": "Gagne +2 % de pouvoir d'attaque pour chaque allié présent sur son territoire et sur les territoires voisins (maximum +30 %).",
         "en": "Gains +2% attack power for each ally on its territory and neighbouring territories (maximum +30%)."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "lance",
+          "whiteTome"
+        ]
       }
     },
     {
@@ -1106,6 +1265,13 @@
       "effectText": {
         "fr": "35 % de chances de ne pas consommer d'action lors des déplacements. Avec {c:pegasus-knight} dans son arbre de classes, les bonus s'additionnent et gagnent 5 % de plus : 70 % au total.",
         "en": "35% chance of not spending an action when moving. With {c:pegasus-knight} in its class tree, the bonuses add up and gain 5% more: 70% in total."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": [
+          "sword",
+          "staff"
+        ]
       }
     },
     {
@@ -1135,6 +1301,13 @@
       "effectText": {
         "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 8 minutes au lieu de 9 ou 10.",
         "en": "Gains an extra action slot, and actions recharge in 8 minutes instead of 9 or 10."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "lance",
+          "sword"
+        ]
       }
     },
     {
@@ -1162,6 +1335,12 @@
       "effectText": {
         "fr": "+20 % de pouvoir de défense.",
         "en": "+20% defence power."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": [
+          "lance"
+        ]
       }
     },
     {
@@ -1204,6 +1383,13 @@
       "effectText": {
         "fr": "Inflige -30 % de défense supplémentaire (60 % au total) aux ennemis volants et gagne +10 % de puissance d'attaque ou de défense pour chaque ennemi volant présent sur le territoire en bataille (maximum +50 %). Strike down! : inflige 2 PV de plus aux vaincus en repli.",
         "en": "Inflicts a further -30% defence (60% in total) on flying enemies and gains +10% attack or defence power for each flying enemy on the battle territory (maximum +50%). Strike down!: deals 2 more HP to defeated foes retreating."
+      },
+      "weapons": {
+        "primary": "bow",
+        "secondary": [
+          "dagger",
+          "lance"
+        ]
       }
     },
     {
@@ -1231,6 +1417,20 @@
       "effectText": {
         "fr": "Gagne +25 % de puissance d'attaque ou de défense si son niveau de renommée est supérieur ou égal à celui de l'ennemi au plus haut niveau.",
         "en": "Gains +25% attack or defence power if its renown level is greater than or equal to that of the highest-level enemy."
+      },
+      "weapons": {
+        "primary": {
+          "ifLineage": "warrior",
+          "then": "axe",
+          "else": "gauntlet"
+        },
+        "secondary": [
+          {
+            "ifLineage": "grappler",
+            "then": "gauntlet",
+            "else": "axe"
+          }
+        ]
       }
     },
     {
@@ -1263,6 +1463,13 @@
       "effectText": {
         "fr": "Divise par 4 la puissance d'attaque des Serpents des Ténèbres. Multiplie par 4 sa propre puissance sur un territoire conquis par les Serpents des Ténèbres. Gagne 200 or et 80 points de renommée quand il gagne une bataille contre eux. Sur les autres territoires, gagne +1 % de pouvoir d'attaque ou de défense pour chaque attaque des Serpents des Ténèbres qu'il a participé à repousser (maximum +25 %).",
         "en": "Divides the attack power of Those Who Slither in the Dark by 4. Multiplies its own power by 4 on a territory conquered by them. Earns 200 gold and 80 renown points when it wins a battle against them. On other territories, gains +1% attack or defence power for each of their attacks it helped repel (maximum +25%)."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "staff",
+          "lance"
+        ]
       }
     },
     {
@@ -1295,6 +1502,13 @@
       "effectText": {
         "fr": "Ses auras de classe, et le soin passif de l'{c:bishop} si elle l'a été, portent jusqu'à deux territoires de distance. Sur son territoire, elles sont renforcées de 50 % de l'aura de l'allié le plus fort présent (elle comprise).",
         "en": "Its class auras, and the {c:bishop} passive heal if it was one, reach up to two territories away. On its own territory they are boosted by 50% of the strongest aura among the allies present (itself included)."
+      },
+      "weapons": {
+        "primary": "whiteTome",
+        "secondary": [
+          "staff",
+          "darkTome"
+        ]
       }
     },
     {
@@ -1327,6 +1541,13 @@
       "effectText": {
         "fr": "Peut se téléporter vers n'importe quel territoire de sa faction ou voisin de sa faction pour 500 or. Les récompenses des 10 actions suivantes sont alors divisées par 2 ; se téléporter à nouveau avant la fin de l'effet le renouvelle.",
         "en": "Can teleport to any territory of its faction or next to its faction for 500 gold. Rewards from the next 10 actions are then halved; teleporting again before the effect ends renews it."
+      },
+      "weapons": {
+        "primary": "darkTome",
+        "secondary": [
+          "whiteTome",
+          "staff"
+        ]
       }
     },
     {
@@ -1359,6 +1580,21 @@
       "effectText": {
         "fr": "+1 % de pouvoir d'attaque ou de défense par territoire pris ou défense réussie de sa faction dans la campagne en cours (maximum +30 %). Une fois par bataille, rejoint sans dépenser d'action le territoire ennemi voisin où sa faction attaque.",
         "en": "+1% attack or defence power for each territory taken or successful defence by its faction in the current campaign (maximum +30%). Once per battle, joins without spending an action the neighbouring enemy territory where its faction is attacking."
+      },
+      "weapons": {
+        "primary": {
+          "ifLineage": "dark-mage",
+          "then": "darkTome",
+          "else": "whiteTome"
+        },
+        "secondary": [
+          {
+            "ifLineage": "dark-mage",
+            "then": "whiteTome",
+            "else": "darkTome"
+          },
+          "lance"
+        ]
       }
     },
     {
@@ -1387,6 +1623,10 @@
       "effectText": {
         "fr": "+45 % de puissance de défense.",
         "en": "+45% defence power."
+      },
+      "weapons": {
+        "primary": "axe",
+        "secondary": []
       }
     },
     {
@@ -1415,6 +1655,10 @@
       "effectText": {
         "fr": "+45 % de puissance de défense.",
         "en": "+45% defence power."
+      },
+      "weapons": {
+        "primary": "lance",
+        "secondary": []
       }
     },
     {
@@ -1443,6 +1687,10 @@
       "effectText": {
         "fr": "+45 % de puissance de défense.",
         "en": "+45% defence power."
+      },
+      "weapons": {
+        "primary": "bow",
+        "secondary": []
       }
     },
     {
@@ -1471,6 +1719,13 @@
       "effectText": {
         "fr": "+45 % de puissance de défense.",
         "en": "+45% defence power."
+      },
+      "weapons": {
+        "primary": "sword",
+        "secondary": [
+          "staff",
+          "whiteTome"
+        ]
       }
     }
   ],
@@ -4217,7 +4472,8 @@
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/black_eagles/edelgard.webp"
+        "avatar": "assets/characters/black_eagles/edelgard.webp",
+        "weapon": "labraunda"
       },
       {
         "id": "hubert",
@@ -4378,7 +4634,8 @@
         ],
         "coef": 3,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/dimitri.webp"
+        "avatar": "assets/characters/blue_lions/dimitri.webp",
+        "weapon": "areadbhar"
       },
       {
         "id": "dedue",
@@ -4517,7 +4774,8 @@
         ],
         "coef": 3,
         "spare": [],
-        "avatar": "assets/characters/golden_deer/claude.webp"
+        "avatar": "assets/characters/golden_deer/claude.webp",
+        "weapon": "failnaught"
       },
       {
         "id": "hilda",
@@ -4820,7 +5078,8 @@
         ],
         "coef": 3,
         "spare": [],
-        "avatar": "assets/characters/church_of_seiros/seiros.webp"
+        "avatar": "assets/characters/church_of_seiros/seiros.webp",
+        "weapon": "seiros-sword"
       },
       {
         "id": "seteth",
@@ -6945,5 +7204,511 @@
         }
       }
     }
-  }
+  },
+  "weaponTypes": [
+    {
+      "id": "sword",
+      "name": {
+        "fr": "Épée",
+        "en": "Sword"
+      },
+      "icon": "assets/weapons/sword.svg"
+    },
+    {
+      "id": "lance",
+      "name": {
+        "fr": "Lance",
+        "en": "Lance"
+      },
+      "icon": "assets/weapons/lance.svg"
+    },
+    {
+      "id": "axe",
+      "name": {
+        "fr": "Hache",
+        "en": "Axe"
+      },
+      "icon": "assets/weapons/axe.svg"
+    },
+    {
+      "id": "bow",
+      "name": {
+        "fr": "Arc",
+        "en": "Bow"
+      },
+      "icon": "assets/weapons/bow.svg"
+    },
+    {
+      "id": "gauntlet",
+      "name": {
+        "fr": "Gantelets",
+        "en": "Gauntlets"
+      },
+      "icon": "assets/weapons/gauntlet.svg"
+    },
+    {
+      "id": "dagger",
+      "name": {
+        "fr": "Dague",
+        "en": "Dagger"
+      },
+      "icon": "assets/weapons/dagger.svg"
+    },
+    {
+      "id": "whiteTome",
+      "name": {
+        "fr": "Tome blanc",
+        "en": "White tome"
+      },
+      "icon": "assets/weapons/whiteTome.svg"
+    },
+    {
+      "id": "darkTome",
+      "name": {
+        "fr": "Tome noir",
+        "en": "Dark tome"
+      },
+      "icon": "assets/weapons/darkTome.svg"
+    },
+    {
+      "id": "staff",
+      "name": {
+        "fr": "Bâton",
+        "en": "Staff"
+      },
+      "icon": "assets/weapons/staff.svg"
+    }
+  ],
+  "equipment": {
+    "weaponSlots": 1,
+    "itemSlots": 1,
+    "secondaryCarryOver": true,
+    "defaultWeapons": [
+      "bronze-sword",
+      "bronze-lance",
+      "bronze-axe",
+      "bronze-bow",
+      "bronze-dagger",
+      "bronze-gauntlets",
+      "fire",
+      "miasma"
+    ],
+    "secondaryUnlocked": true,
+    "staffNoMonkFactor": 0.5
+  },
+  "weapons": [
+    {
+      "id": "bronze-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée en bronze",
+        "en": "Bronze Sword"
+      },
+      "description": {
+        "fr": "+3 PV max.",
+        "en": "+3 max HP."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "id": "seiros-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée de Seiros",
+        "en": "Sword of Seiros"
+      },
+      "description": {
+        "fr": "+15 PV max. Rend 1 PV toutes les 10 minutes.",
+        "en": "+15 max HP. Restores 1 HP every 10 minutes."
+      },
+      "rarity": "legendary",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 15
+        },
+        {
+          "kind": "hpRegenHour",
+          "pts": 6
+        }
+      ]
+    },
+    {
+      "id": "bronze-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance en bronze",
+        "en": "Bronze Lance"
+      },
+      "description": {
+        "fr": "+3 PV max.",
+        "en": "+3 max HP."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "id": "areadbhar",
+      "type": "lance",
+      "name": {
+        "fr": "Areadbhar",
+        "en": "Areadbhar"
+      },
+      "description": {
+        "fr": "+15 PV max. +25 % de pouvoir d'attaque.",
+        "en": "+15 max HP. +25% attack power."
+      },
+      "rarity": "legendary",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 15
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "bronze-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache en bronze",
+        "en": "Bronze Axe"
+      },
+      "description": {
+        "fr": "+3 PV max.",
+        "en": "+3 max HP."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "id": "labraunda",
+      "type": "axe",
+      "name": {
+        "fr": "Labraunda",
+        "en": "Labraunda"
+      },
+      "description": {
+        "fr": "+15 PV max. +25 % de pouvoir de défense.",
+        "en": "+15 max HP. +25% defence power."
+      },
+      "rarity": "legendary",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 15
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "bronze-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc en bronze",
+        "en": "Bronze Bow"
+      },
+      "description": {
+        "fr": "+1 PV max. -10 % de pouvoir (attaque et défense) aux ennemis volants présents.",
+        "en": "+1 max HP. -10% power (attack and defence) to flying enemies present."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 1
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "failnaught",
+      "type": "bow",
+      "name": {
+        "fr": "Failnaught",
+        "en": "Failnaught"
+      },
+      "description": {
+        "fr": "+10 PV max. +10 % de pouvoir par ennemi volant présent. -20 % de pouvoir (attaque et défense) aux ennemis volants.",
+        "en": "+10 max HP. +10% power per flying enemy present. -20% power (attack and defence) to flying enemies."
+      },
+      "rarity": "legendary",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 10
+        },
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "flying": true
+          },
+          "pct": 10,
+          "max": 100
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 20,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "bronze-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague en bronze",
+        "en": "Bronze Dagger"
+      },
+      "description": {
+        "fr": "+1 PV max. Les ennemis perdent 1 PV de plus après le combat.",
+        "en": "+1 max HP. Enemies lose 1 more HP after the battle."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 1
+        },
+        {
+          "kind": "hpCut",
+          "pts": 1
+        }
+      ]
+    },
+    {
+      "id": "bronze-gauntlets",
+      "type": "gauntlet",
+      "name": {
+        "fr": "Gantelets en bronze",
+        "en": "Bronze Gauntlets"
+      },
+      "description": {
+        "fr": "+3 PV max. -5 % de pouvoir (attaque et défense) aux ennemis qui ont Moine dans leur arbre de classes.",
+        "en": "+3 max HP. -5% power (attack and defence) to enemies with Monk in their class tree."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 5,
+          "filter": {
+            "lineage": [
+              "monk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Feu",
+        "en": "Fire"
+      },
+      "description": {
+        "fr": "+2 % de pouvoir d'attaque.",
+        "en": "+2% attack power."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 2
+        }
+      ]
+    },
+    {
+      "id": "wind",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Vent",
+        "en": "Wind"
+      },
+      "description": {
+        "fr": "-5 % de pouvoir (attaque et défense) aux ennemis volants.",
+        "en": "-5% power (attack and defence) to flying enemies."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 5,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "thunder",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Foudre",
+        "en": "Thunder"
+      },
+      "description": {
+        "fr": "-10 % de pouvoir (attaque et défense) aux ennemis lourds (classes robustes).",
+        "en": "-10% power (attack and defence) to heavy enemies (sturdy classes)."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10,
+          "filter": {
+            "sturdy": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "blizzard",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Blizzard",
+        "en": "Blizzard"
+      },
+      "description": {
+        "fr": "+2 % de pouvoir de défense.",
+        "en": "+2% defence power."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 2
+        }
+      ]
+    },
+    {
+      "id": "miasma",
+      "type": "darkTome",
+      "name": {
+        "fr": "Miasme",
+        "en": "Miasma"
+      },
+      "description": {
+        "fr": "+3 % de pouvoir d'attaque (doublé pour les Mages noirs et Évêques noirs).",
+        "en": "+3% attack power (doubled for Dark Mages and Dark Bishops)."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 3,
+          "doubleFor": [
+            "dark-mage",
+            "dark-bishop"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heal",
+      "type": "staff",
+      "name": {
+        "fr": "Soin",
+        "en": "Heal"
+      },
+      "description": {
+        "fr": "Rend 6 PV à un allié présent. 5 utilisations.",
+        "en": "Restores 6 HP to an ally present. 5 uses."
+      },
+      "rarity": "common",
+      "uses": 5,
+      "heal": 6
+    },
+    {
+      "id": "mend",
+      "type": "staff",
+      "name": {
+        "fr": "Guérison",
+        "en": "Mend"
+      },
+      "description": {
+        "fr": "Rend 10 PV à un allié présent. 3 utilisations.",
+        "en": "Restores 10 HP to an ally present. 3 uses."
+      },
+      "rarity": "common",
+      "uses": 3,
+      "heal": 10
+    },
+    {
+      "id": "fortify",
+      "type": "staff",
+      "name": {
+        "fr": "Fortification",
+        "en": "Fortify"
+      },
+      "description": {
+        "fr": "Rend 3 PV à tous les alliés présents (la Gremory étend ce soin aux territoires voisins). 1 utilisation.",
+        "en": "Restores 3 HP to all allies present (the Gremory extends it to neighbouring territories). 1 use."
+      },
+      "rarity": "common",
+      "uses": 1,
+      "fortify": 3
+    },
+    {
+      "id": "ward",
+      "type": "staff",
+      "name": {
+        "fr": "Protection",
+        "en": "Ward"
+      },
+      "description": {
+        "fr": "+10 % de défense aux alliés présents pendant une heure (la Gremory l'étend aux territoires voisins). 1 utilisation.",
+        "en": "+10% defence to allies present for an hour (the Gremory extends it to neighbouring territories). 1 use."
+      },
+      "rarity": "common",
+      "uses": 1,
+      "ward": 10,
+      "wardHours": 1
+    }
+  ]
 }

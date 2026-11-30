@@ -155,6 +155,15 @@ Au-delà de `decisive` (0,8, soit 4 contre 1) du rapport attaque / (attaque + d�
 - **Soins** : `/api/act` `heal` (1 action, `heal[classe]` points à un allié présent, joueur ou `g:<général>`, ou `selfFactor` sur soi ; `healXp` de renommée pour un allié) et `vial` (`vial.gold` contre `vial.hp`, `vial.perDay` par jour, colonnes `vial_day` et `vial_n`). Les généraux soigneurs soignent l'allié le plus blessé sous `generals.healBelowPct`, une fois par tour, et aucun général ne part en sortie sous `generals.sortieMinPct`.
 - **Prime de renommée** (`player.levelUpGold`) : `grant` paie `levelUpGold × niveau` pour chaque niveau franchi (réduite pour un exilé), notification `renown_gold` ; `LEVEL_UP_GOLD=0` la coupe pour les autres suites de tests.
 
+### Armes (patch 3.0) : clés `weaponTypes`, `weapons`, `equipment` et `classes[].weapons` de `game.json`
+
+- **Types** (`weaponTypes`, icônes dans `public/assets/weapons/`) : épée, lance, hache, arc, gantelets, dague, tome blanc, tome noir, bâton.
+- **Classes** (`classes[].weapons`) : un type `primary` et au plus deux `secondary`. Forme conditionnelle `{ ifLineage, then, else }` selon l'arbre de classes (Maître de guerre, Paladin noir). `equipment.secondaryUnlocked` : types secondaires ouverts tant que les règles de déblocage ne sont pas en place ; un type débloqué le reste aux classes suivantes (`secondaryCarryOver`).
+- **Armes** (`weapons`) : `type`, `rarity` (`common` par défaut, `legendary`), `effects` au même format que les effets de classe (`hpMax` en plus, `power`, `debuff`, `perEnemy`, `hpCut` : PV en moins aux ennemis après le combat, `hpRegenHour`, `doubleFor` : effet doublé pour certaines classes). Bâtons : `uses`, et `heal`, `fortify` ou `ward` (`wardHours`).
+- **Possession** : table `weapons_owned` (une ligne par exemplaire, `uses` restantes pour un bâton). Les armes de `equipment.defaultWeapons` sont données à la première visite (`TEST_NO_WEAPONS=1` les coupe dans les anciennes suites). `player_state.weapon_id` : arme équipée (jamais un bâton), remise d'aplomb si la classe change ; `gear_id` : emplacement d'objet (à venir). `GET /api/inventory` renvoie `armory`, `POST /api/equip` équipe.
+- **Soins** : action `heal` (Heal, Mend ; bâton choisi automatiquement ou `spec` = id), `POST /api/staff` (Fortify, Ward ; la Gremory étend la zone aux voisins). Jamais sur soi-même ; sans Moine dans l'arbre, soins × `staffNoMonkFactor` (0,5). Table `wards` (bonus de défense par faction et territoire). Les généraux soigneurs gardent le soin de leur classe (`campaign.hp.heal`).
+- **Seigneurs** : `generals.roster[].weapon` (Épée de Seiros, Areadbhar, Labraunda, Failnaught) : effets et PV max appliqués au général.
+
 ### Inventaire, boutique et objets (patch 2.1) : clé `items` de `game.json`
 
 Table `inventory` (joueur, objet, quantité). `GET /api/inventory` renvoie les objets et la boutique ; `POST /api/shop/buy` achète un objet qui a un `price` (moins `shopOverdriveDiscountPct` % pour un joueur en Overdrive+) ; `POST /api/item/use` l'utilise, sans action, là où se trouve le joueur :

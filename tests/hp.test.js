@@ -124,7 +124,7 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     // Dorothea (Danseuse) soigne à Hresvelg : on l'écarte pour mesurer les PV sans ses soins.
     run("UPDATE generals SET status = 'dead' WHERE gid = 'dorothea'");
     m = (await C.Rouge2('/map')).d;
-    check('moine : 30 - 4 = 26 PV, soigne 6 (3 sur lui-même)', m.player.hp.max === 26 && m.player.hp.heal === 6 && m.player.hp.selfHeal === 3, JSON.stringify(m.player.hp));
+    check('moine : 30 - 4 = 26 PV ; sans bâton, pas de soin (et jamais sur soi)', m.player.hp.max === 26 && m.player.hp.heal === 0 && m.player.hp.selfHeal === 0, JSON.stringify(m.player.hp));
     check('les présents ont leurs PV en %', m.territories.flatMap((x) => x.occupants).every((o) => o.hp === 100));
 
     // Attaque gagnée : -5 ; défense perdue : -10.
@@ -250,7 +250,12 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     for (const [gid, h] of Object.entries(homes)) run('UPDATE generals SET faction = ?, territory = ?, move_turn = -1 WHERE gid = ?', h.faction, h.territory, gid);
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive', actions = 8 WHERE user_id = ?"); setHp('Rouge1', 0.5);
 
-    console.log('# Soigner');
+    console.log('# Soigner (bâtons)');
+    const giveStaff = (n, w, uses) => run('INSERT INTO weapons_owned (user_id, weapon, uses) VALUES (?, ?, ?)', uid(n), w, uses);
+    const staffUses = (n, w) => row('SELECT uses FROM weapons_owned WHERE user_id = ? AND weapon = ?', uid(n), w)?.uses ?? 0;
+    r = await C.Rouge2('/act', { action: 'heal', target: 'Rouge1' });
+    check('sans bâton, pas de soin', r.s === 409 && r.d.error === 'no_staff', JSON.stringify(r.d));
+    giveStaff('Rouge2', 'heal', 5);
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 0.5);
     set('Rouge2', "UPDATE player_state SET territory = 'hresvelg', status = 'alive', actions = 8, actions_at = ? WHERE user_id = ?", Date.now()); setHp('Rouge2', 1);
     set('Rouge2', 'UPDATE characters SET xp = 0 WHERE user_id = ?');
@@ -259,18 +264,17 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     check('soigner un allié rapporte de la renommée', r.d.character.xp === HP.healXp, String(r.d.character?.xp));
     check('effet affiché', (r.d.relFx || []).some((x) => x.kind === 'healed' && x.name === 'Rouge1' && x.hp === 6), JSON.stringify(r.d.relFx));
     check('le soigné est prévenu', !!row("SELECT 1 FROM notifications WHERE user_id = ? AND type = 'healed_by'", uid('Rouge1')));
-    r = await C.Rouge2('/act', { action: 'heal' });
-    check('soi-même à pleine santé : refusé', r.s === 409 && r.d.error === 'hp_full', JSON.stringify(r.d));
+    check('le bâton Heal perd une utilisation (5 → 4)', staffUses('Rouge2', 'heal') === 4, String(staffUses('Rouge2', 'heal')));
     setHp('Rouge2', 0.5);
     r = await C.Rouge2('/act', { action: 'heal' });
-    check('soi-même : +3 PV', r.s === 200 && near(hpOf('Rouge2'), 0.5 + 3 / 26), String(hpOf('Rouge2') * 26));
+    check('jamais sur soi-même', r.s === 409 && r.d.error === 'heal_self', JSON.stringify(r.d));
     r = await C.Rouge2('/act', { action: 'heal', target: 'Bleu1' });
     check('un ennemi ne peut pas être soigné', r.s === 409 && r.d.error === 'heal_target', JSON.stringify(r.d));
     set('Rouge1', "UPDATE player_state SET territory = 'aegir' WHERE user_id = ?");
     r = await C.Rouge2('/act', { action: 'heal', target: 'Rouge1' });
     check('un allié ailleurs ne peut pas être soigné', r.s === 409 && r.d.error === 'heal_target', JSON.stringify(r.d));
-    r = await C.Rouge1('/act', { action: 'heal' });
-    check('un soldat ne sait pas soigner', r.s === 409 && r.d.error === 'invalid_action', JSON.stringify(r.d));
+    r = await C.Rouge1('/act', { action: 'heal', target: 'Rouge2' });
+    check('un soldat ne manie pas les bâtons', r.s === 409 && r.d.error === 'no_staff_class', JSON.stringify(r.d));
     // Soigner un général allié présent.
     run("UPDATE generals SET territory = 'hresvelg', move_turn = 999999999999 WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 0.5); // il ne rentre pas chez lui
     r = await C.Rouge2('/act', { action: 'heal', target: 'g:ferdinand' });
@@ -368,13 +372,16 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     check('niveau gagné : +1 PV actuel', r.s === 200 && r.d.character.renown.level === lv0 + 1 && hpPts('Rouge1') === 11, JSON.stringify([lv0, r.d.character?.renown?.level, hpPts('Rouge1')]));
 
     console.log('# PV entiers');
-    // Soin sur soi-même arrondi au-dessus : Prêtre 9 → 5 (et non 4,5).
-    setClass('Rouge2', ['monk', 'priest']);
+    // Sans Moine dans l'arbre de classes, un soin est divisé par deux, arrondi au-dessus : Mend 10 → 5 (Danseur, bâton en secondaire).
+    setClass('Rouge2', ['myrmidon', 'mercenary', 'swordsmaster', 'dancer']);
+    run('INSERT INTO weapons_owned (user_id, weapon, uses) VALUES (?, ?, ?)', uid('Rouge2'), 'mend', 3);
     m = (await C.Rouge2('/me')).d;
-    check('Prêtre : soin sur soi 9 / 2 arrondi au-dessus = 5', m.player.hp.heal === 9 && m.player.hp.selfHeal === 5, JSON.stringify(m.player.hp));
-    set('Rouge2', "UPDATE player_state SET territory = 'hresvelg', status = 'alive', actions = 8, actions_at = ?, hp_pts = 10 WHERE user_id = ?", Date.now());
-    r = await C.Rouge2('/act', { action: 'heal' });
-    check('Prêtre : +5 PV entiers sur lui-même', r.s === 200 && hpPts('Rouge2') === 15, JSON.stringify([r.d.error, hpPts('Rouge2')]));
+    check('Danseur : Mend 10 / 2 = 5', m.player.hp.heal === 5, JSON.stringify(m.player.hp));
+    set('Rouge2', "UPDATE player_state SET territory = 'hresvelg', status = 'alive', actions = 8, actions_at = ? WHERE user_id = ?", Date.now());
+    set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive', hp_pts = 10 WHERE user_id = ?");
+    r = await C.Rouge2('/act', { action: 'heal', target: 'Rouge1' });
+    check('Danseur : +5 PV entiers sur un allié', r.s === 200 && hpPts('Rouge1') === 15, JSON.stringify([r.d.error, hpPts('Rouge1')]));
+    set('Rouge2', 'UPDATE player_state SET hp_pts = 15 WHERE user_id = ?');
     check('les PV stockés sont toujours entiers', withDb((d) => d.prepare('SELECT COUNT(*) AS n FROM player_state WHERE hp_pts IS NOT NULL AND hp_pts != CAST(hp_pts AS INTEGER)').get().n) === 0);
     // Changer de classe garde les points (plafonnés au nouveau maximum).
     setClass('Rouge2', ['monk']);

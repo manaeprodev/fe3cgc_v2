@@ -349,6 +349,8 @@
   "camp.general": "General",
   "camp.battleGeneral": "Battle: {general} ({attacker}) attacks · {chance}% chance · ends in {time}",
   "camp.verdictTitle": "Verdict",
+  "error.actions_full": "Your action reserve is already full.",
+  "inv.usedEnergy": "{name}: action reserve full (+{n}).",
   "inv.rare": "rare",
   "inv.noFallen": "No fallen ally",
   "inv.noFog": "No enemy fog in range",

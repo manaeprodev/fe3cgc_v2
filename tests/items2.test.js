@@ -64,7 +64,7 @@ const freeOf = (f, skip = []) => MAP.territories.filter((t) => t.faction === f &
     await mk('Bleu1', 'bleue'); await mk('Bleu2', 'bleue');
     const R = freeOf('rouge');
     const B = freeOf('bleue');
-    check('16 objets dans la config, ravitaillement toutes les 12 h', GAME.items.list.length === 16 && GAME.items.giftHours === 12);
+    check('17 objets dans la config, ravitaillement toutes les 12 h', GAME.items.list.length === 17 && GAME.items.giftHours === 12);
 
     console.log('# Élixir, Rations');
     place('Rouge1', R[0]);
@@ -77,6 +77,13 @@ const freeOf = (f, skip = []) => MAP.territories.filter((t) => t.faction === f &
     check('Rations : +3 actions au-delà du maximum', r.s === 200 && r.d.player.actions === 11, JSON.stringify([r.d.error, r.d.player?.actions]));
     r = await use('Rouge1', 'rations');
     check('Rations : une fois par jour', r.s === 409 && r.d.error === 'item_daily' && qty('Rouge1', 'rations') === 1);
+    give('Rouge1', 'energy', 1);
+    r = await use('Rouge1', 'energy');
+    check('Energy drink : refusé avec une réserve déjà pleine', r.s === 409 && r.d.error === 'actions_full' && qty('Rouge1', 'energy') === 1);
+    run('UPDATE player_state SET actions = 2, actions_at = ? WHERE user_id = ?', Date.now(), uid('Rouge1'));
+    r = await use('Rouge1', 'energy');
+    check('Energy drink : réserve remplie au maximum', r.s === 200 && r.d.player.actions === r.d.player.maxActions && r.d.used.actions === r.d.player.maxActions - 2 && qty('Rouge1', 'energy') === 0, JSON.stringify([r.d.error, r.d.used, r.d.player?.actions, r.d.player?.maxActions]));
+    check('Energy drink : rare, garanti possible dans un coffre rare', GAME.items.list.find((x) => x.id === 'energy').rare === true && GAME.items.treasures.rare.guaranteed.energy > 0);
 
     console.log('# Bannière de ralliement, Corne de guerre');
     place('Rouge1', B[0]);

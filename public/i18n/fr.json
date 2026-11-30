@@ -349,6 +349,8 @@
   "camp.general": "Général",
   "camp.battleGeneral": "Bataille : {general} ({attacker}) attaque · {chance} % de chances · fin dans {time}",
   "camp.verdictTitle": "Verdict",
+  "error.actions_full": "Ta réserve d'actions est déjà pleine.",
+  "inv.usedEnergy": "{name} : réserve d'actions pleine (+{n}).",
   "inv.rare": "rare",
   "inv.noFallen": "Aucun allié tombé",
   "inv.noFog": "Aucun brouillard ennemi à portée",

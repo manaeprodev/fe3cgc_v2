@@ -561,7 +561,6 @@ function drawTopbar() {
       <img class="avatar" src="${avatarUrl(ch.avatar)}" alt="">
       <div class="who"><strong>${esc(ch.pseudo)}${pl?.exile ? ` <span class="tag">${esc(t('exile.tag'))}</span>` : ''}</strong>
         <span class="muted small">${classIcon(klass(ch.class))}${esc(className(ch.class))} · <img class="top-flag" src="${esc(f.logo)}" alt="${esc(loc(f.name))}" title="${esc(loc(f.name))}"></span></div>
-      ${langPicker()}
       <button type="button" class="icon-btn ${state.tab === 'inventory' ? 'active' : ''}" data-go="inventory" aria-label="${esc(t('inv.menu'))}" title="${esc(t('inv.menu'))}">
         <img src="assets/ui/bag.svg" alt=""></button>
       <button type="button" class="icon-btn ${state.tab === 'notifs' ? 'active' : ''}" data-go="notifs"
@@ -583,7 +582,6 @@ function drawTopbar() {
           aria-label="${esc(t('res.xpProgress'))}"><i style="width:${(r.xp / r.needed) * 100}%"></i></span>
         <small class="muted">${esc(t('res.xp', r))}</small></span>
     </div>`;
-  bindLang(bar);
   bar.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(state.tab === b.dataset.go ? state.back || 'map' : b.dataset.go)));
 }
 
@@ -1243,6 +1241,7 @@ async function renderMenu() {
     view.innerHTML = `
       <details class="menu-fold" data-fold="help" ${state.menuFold?.help ? 'open' : ''}><summary><span>\u2139\uFE0F ${esc(t('menu.helpFold'))}</span></summary>
         <div class="fold-body">
+          <label class="lang-row"><span>🌐 ${esc(t('lang.label'))}</span><select class="lang" data-lang aria-label="${esc(t('lang.label'))}">${state.config.languages.map((l) => `<option value="${esc(l.code)}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
           <button class="btn ghost" type="button" data-rules>\u{1F4DC} ${esc(t('menu.rules'))}</button>
           <button class="btn ghost" type="button" data-pushsettings>\u{1F514} ${esc(t('menu.notifications'))}</button>
           <button class="btn ghost" type="button" data-install>\u{1F4F2} ${esc(t('menu.install'))}</button>
@@ -1384,6 +1383,7 @@ async function renderMenu() {
     view.querySelector('[data-rules]').addEventListener('click', () => go('rules'));
     view.querySelector('[data-patches]').addEventListener('click', () => go('patches'));
     view.querySelector('[data-inventory]').addEventListener('click', () => go('inventory'));
+    bindLang(view); // langue : dans Informations & aide
     view.querySelector('[data-install]').addEventListener('click', () => go('install'));
     view.querySelector('[data-impact]').addEventListener('click', () => go('impact'));
     view.querySelector('[data-pantheon]').addEventListener('click', () => go('pantheon'));
@@ -2206,6 +2206,7 @@ async function renderInventory() {
       if (u.fog) return t(u.battle ? 'inv.usedFogBattle' : 'inv.usedFog', { name: n });
       if (u.pct) return t('inv.usedBanner', { name: n, n: u.pct });
       if (u.revived) return t('inv.usedLetter', { name: n, pseudo: u.revived });
+      if (u.actions && itemDef(u.item)?.refillActions) return t('inv.usedEnergy', { name: n, n: u.actions });
       if (u.actions) return t('inv.usedRations', { name: n, n: u.actions });
       if (u.building) return t('inv.usedPowder', { name: n });
       if (u.generals) return t('inv.usedOrders', { name: n, n: u.generals.length });

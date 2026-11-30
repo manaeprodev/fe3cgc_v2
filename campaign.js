@@ -3975,6 +3975,12 @@ module.exports = function createCampaign(ctx) {
         const cancelled = leaveEngagements(user.id, here, true, t);
         q.setTerritory.run(spot, user.id);
         effect = { territory: spot, cancelled };
+      } else if (it.refillActions) {
+        // Energy drink : la réserve d'actions est remplie au maximum.
+        const n = refillActions(user.id);
+        if (!n) throw new HttpError(409, 'actions_full');
+        q.invTake.run(user.id, item);
+        effect = { actions: n };
       } else if (it.actions) {
         // Rations : des actions en plus (au-delà du maximum), une fois par jour.
         const day = Math.floor((t + zoneOffset(t, C.schedule?.timezone || 'Europe/Paris')) / 86_400_000); // jour (numérique)

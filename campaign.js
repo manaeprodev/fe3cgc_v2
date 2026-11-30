@@ -7,7 +7,13 @@
 // est remis à jour par tick(), appelé régulièrement par le serveur et avant chaque action d'un joueur.
 
 module.exports = function createCampaign(ctx) {
-  const { db, config, notify, grant, renown, HttpError, currentUser, readJson, send, startFaction, NEIGHBORS } = ctx;
+  const { db, config, grant, renown, HttpError, currentUser, readJson, send, startFaction, NEIGHBORS } = ctx;
+  // Les nouvelles d'un territoire sous le brouillard d'une autre faction n'arrivent pas à ses ennemis restés loin.
+  const FOG_NEWS = new Set(['territory_attacked', 'territory_lost']);
+  const notify = (userId, type, params = {}) => {
+    if (FOG_NEWS.has(type) && params && params.territory && fogFor(params.territory, userId) === 'hidden') return;
+    ctx.notify(userId, type, params);
+  };
   const onEvent = ctx.onEvent || (() => {});
   const metric = ctx.metric || (() => {}); // compteurs quotidiens pour régler l'économie (voir server.js)
 
@@ -291,6 +297,43 @@ module.exports = function createCampaign(ctx) {
       at        INTEGER NOT NULL,
       PRIMARY KEY (battle_id, striker, target)
     );
+    -- Inventaire : objets de chaque joueur (config « items »).
+    CREATE TABLE IF NOT EXISTS inventory (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      item    TEXT NOT NULL,
+      qty     INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, item)
+    );
+    -- Brouillard (Fog in a bottle) : territoire voilé pour les ennemis d'une faction, jusqu'à la fin d'une bataille ou une heure.
+    CREATE TABLE IF NOT EXISTS fogs (
+      territory TEXT PRIMARY KEY,
+      faction   TEXT NOT NULL,
+      battle_id INTEGER,
+      until     INTEGER,
+      user_id   INTEGER
+    );
+    -- Bannière de ralliement : bonus de puissance d'une faction pour une bataille.
+    CREATE TABLE IF NOT EXISTS battle_buffs (
+      battle_id INTEGER NOT NULL,
+      faction   TEXT NOT NULL,
+      kind      TEXT NOT NULL,
+      pct       REAL NOT NULL,
+      PRIMARY KEY (battle_id, faction, kind)
+    );
+    -- Trésors : coffres posés sur les territoires d'une faction en perdition (classique ou rare), à ouvrir sur place.
+    CREATE TABLE IF NOT EXISTS treasures (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      territory  TEXT NOT NULL,
+      faction    TEXT NOT NULL,
+      rarity     TEXT NOT NULL,
+      spawned_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    -- Sceau de trêve : territoire insaisissable jusqu'à until.
+    CREATE TABLE IF NOT EXISTS truces (
+      territory TEXT PRIMARY KEY,
+      until     INTEGER NOT NULL
+    );
     -- Distinctions à paliers (config « feats ») : le plus haut palier atteint par joueur.
     CREATE TABLE IF NOT EXISTS feat_tiers (
       user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -437,6 +480,29 @@ module.exports = function createCampaign(ctx) {
     clearReinforcing: db.prepare('UPDATE generals SET reinforcing = NULL WHERE reinforcing = ?'),
     recentAttacks: db.prepare(`SELECT count(DISTINCT c.battle_id) AS n FROM contributions c JOIN battles b ON b.id = c.battle_id
                                WHERE c.user_id = ? AND c.side = 'attack' AND c.kind = 'action' AND b.resolved_at IS NOT NULL AND b.resolved_at >= ?`),
+    treasuresAll: db.prepare('SELECT * FROM treasures WHERE expires_at > ?'),
+    treasureAt: db.prepare('SELECT * FROM treasures WHERE territory = ? AND expires_at > ? ORDER BY id LIMIT 1'),
+    addTreasure: db.prepare('INSERT INTO treasures (territory, faction, rarity, spawned_at, expires_at) VALUES (?, ?, ?, ?, ?)'),
+    takeTreasure: db.prepare('DELETE FROM treasures WHERE id = ?'),
+    purgeTreasures: db.prepare('DELETE FROM treasures WHERE expires_at <= ?'),
+    buffsOf: db.prepare('SELECT faction, kind, pct FROM battle_buffs WHERE battle_id = ?'),
+    addBuff: db.prepare('INSERT OR IGNORE INTO battle_buffs (battle_id, faction, kind, pct) VALUES (?, ?, ?, ?)'),
+    truceGet: db.prepare('SELECT until FROM truces WHERE territory = ?'),
+    truceSet: db.prepare('INSERT OR REPLACE INTO truces (territory, until) VALUES (?, ?)'),
+    dropRally: db.prepare('DELETE FROM battle_rallies WHERE battle_id = ? AND user_id = ?'),
+    deadAllies: db.prepare(`SELECT p.user_id, c.pseudo FROM player_state p JOIN characters c ON c.user_id = p.user_id
+                            WHERE COALESCE(p.exile_faction, c.faction) = ? AND p.status = 'dead' AND c.user_id != ? ORDER BY c.pseudo`),
+    invAll: db.prepare('SELECT item, qty FROM inventory WHERE user_id = ? AND qty > 0'),
+    invAdd: db.prepare('INSERT INTO inventory (user_id, item, qty) VALUES (?, ?, ?) ON CONFLICT (user_id, item) DO UPDATE SET qty = qty + excluded.qty'),
+    invTake: db.prepare('UPDATE inventory SET qty = qty - 1 WHERE user_id = ? AND item = ? AND qty > 0'),
+    fogGet: db.prepare('SELECT * FROM fogs WHERE territory = ?'),
+    fogAll: db.prepare('SELECT * FROM fogs'),
+    fogSet: db.prepare('INSERT OR REPLACE INTO fogs (territory, faction, battle_id, until, user_id) VALUES (?, ?, ?, ?, ?)'),
+    fogDrop: db.prepare('DELETE FROM fogs WHERE territory = ?'),
+    battleById: db.prepare('SELECT * FROM battles WHERE id = ?'),
+    setBattleEnds: db.prepare('UPDATE battles SET ends_at = ? WHERE id = ?'),
+    giftPlayers: db.prepare(`SELECT c.user_id, c.faction FROM characters c JOIN users u ON u.id = c.user_id JOIN player_state p ON p.user_id = c.user_id
+                             WHERE p.exile_faction IS NULL AND u.last_login_at >= ?`),
     featTiers: db.prepare('SELECT feat, tier FROM feat_tiers WHERE user_id = ?'),
     setFeatTier: db.prepare('INSERT INTO feat_tiers (user_id, feat, tier, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, feat) DO UPDATE SET tier = excluded.tier, created_at = excluded.created_at WHERE excluded.tier > feat_tiers.tier'),
     fvCm: db.prepare('SELECT coalesce(sum(count), 0) AS n FROM campaign_mission_progress WHERE user_id = ? AND event = ?'),
@@ -923,6 +989,111 @@ module.exports = function createCampaign(ctx) {
     for (const { user_id: uid } of q.fvRallies.all(b.id)) if (effFaction(uid) === winner) st(uid, 'rally_wins');
   }
 
+  // ------------------------------------------------------------ Objets : inventaire, boutique, brouillard, dons
+  const IT = { giftHours: 4, giftActiveDays: 2, giftPool: {}, shopOverdriveDiscountPct: 50, list: [], ...(config.items || {}) };
+  const ITEM = new Map(IT.list.map((x) => [x.id, x]));
+  const inventoryOf = (userId) => q.invAll.all(userId).filter((r) => ITEM.has(r.item)).map((r) => ({ id: r.item, qty: r.qty }));
+  const gameMs = (minutes) => Math.round((minutes * TURN_MS) / C.turnMinutes);
+  function itemTargets(userId, t = Date.now()) {
+    const ps = q.state.get(userId);
+    const side = effFaction(userId);
+    const out = {};
+    if (!ps || !side) return out;
+    out.letter = q.deadAllies.all(side, userId).map((r) => r.pseudo);
+    out.torch = ps.territory ? [ps.territory, ...neighbors(ps.territory)].filter((T) => { const f = fogAt(T, t); return f && f.faction !== side; }) : [];
+    return out;
+  }
+  const giveItem = (userId, item, n = 1) => { if (ITEM.has(item) && n > 0) q.invAdd.run(userId, item, n); };
+  // Prix en boutique : moitié prix pendant l'Overdrive pour les factions en Overdrive+ (minoritaires, coalition).
+  function shopOf(userId, t = Date.now()) {
+    const cut = overdriveOf(userId, t) === 'plus' ? IT.shopOverdriveDiscountPct || 0 : 0;
+    return IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
+  }
+  // Brouillard actif sur un territoire (et nettoyé s'il a expiré).
+  function fogAt(T, t = Date.now()) {
+    const f = q.fogGet.get(T);
+    if (!f) return null;
+    const alive = f.battle_id ? !q.battleById.get(f.battle_id)?.resolved_at : f.until > t;
+    if (!alive) { q.fogDrop.run(T); return null; }
+    return f;
+  }
+  // Ce qu'un joueur voit d'un territoire voilé : 'ally' (sa faction, ou il est sur place), 'hidden' (ennemi au loin), null (pas de brouillard).
+  function fogFor(T, userId, t = Date.now()) {
+    const f = fogAt(T, t);
+    if (!f) return null;
+    if (typeof userId !== 'number') return 'hidden';
+    if (effFaction(userId) === f.faction) return 'ally';
+    const ps = q.state.get(userId);
+    if (ps && ps.status !== 'dead' && ps.territory === T) return 'ally';
+    // Longue-vue active : territoires voisins révélés.
+    if (ps && ps.status !== 'dead' && ctx.statOf && ctx.statOf(userId, 'item_spyglass_until') > t && neighbors(ps.territory).includes(T)) return 'ally';
+    return 'hidden';
+  }
+  // Tirage pondéré dans une table { objet: poids } (TEST_ITEM_ROLL fixe le tirage pour les tests).
+  function rollFrom(pool) {
+    const list = Object.entries(pool || {}).filter(([id, w]) => ITEM.has(id) && w > 0);
+    const total = list.reduce((a, [, w]) => a + w, 0);
+    if (!total) return null;
+    let r = (process.env.TEST_ITEM_ROLL !== undefined ? Number(process.env.TEST_ITEM_ROLL) : Math.random()) * total;
+    for (const [id, w] of list) { r -= w; if (r < 0) return id; }
+    return list[list.length - 1][0];
+  }
+  // Trésors : toutes les `everyHours` heures, chaque faction en perdition reçoit un coffre sur un de ses territoires sans coffre
+  // (au plus `maxPerFaction`), rare avec `rareChance`. Il disparaît au bout de `hours` heures s'il n'est pas ouvert.
+  const TR = { everyHours: 3, hours: 24, maxPerFaction: 3, rareChance: 0.2, common: { items: [1, 2], pool: {} }, rare: { items: [2, 3], guaranteed: {}, pool: {} }, ...(IT.treasures || {}) };
+  function treasureTick(t) {
+    q.purgeTreasures.run(t);
+    const every = (process.env.TREASURE_MS !== undefined ? Number(process.env.TREASURE_MS) : TR.everyHours * 3_600_000) || 0;
+    if (!every || phase(t) !== 'open') return;
+    const last = Number(q.meta.get('treasure_at')?.value || 0);
+    if (!last) { q.setMeta.run('treasure_at', String(t)); return; }
+    if (t - last < every) return;
+    q.setMeta.run('treasure_at', String(t));
+    const ws = warState();
+    const live = q.treasuresAll.all(t);
+    const rnd = () => (process.env.TEST_TREASURE_ROLL !== undefined ? Number(process.env.TEST_TREASURE_ROLL) : Math.random());
+    for (const f of ws.desperate.keys()) {
+      if (live.filter((x) => x.faction === f).length >= TR.maxPerFaction) continue;
+      const spots = TERR.filter((x) => !ANNEX.has(x.id) && ws.owners.get(x.id) === f && !live.some((c) => c.territory === x.id));
+      if (!spots.length) continue;
+      const spot = spots[Math.floor(rnd() * spots.length) % spots.length].id;
+      const rarity = rnd() < TR.rareChance ? 'rare' : 'common';
+      q.addTreasure.run(spot, f, rarity, t, t + (process.env.TREASURE_LIFE_MS !== undefined ? Number(process.env.TREASURE_LIFE_MS) : TR.hours * 3_600_000));
+      for (const p of q.factionPlayers.all(f)) notify(p.user_id, 'treasure_spawned', { territory: spot, rarity });
+    }
+  }
+  // Contenu d'un coffre : un nombre d'objets entre items[0] et items[1], tirés dans pool ; le coffre rare garantit un objet de `guaranteed`.
+  function treasureLoot(rarity) {
+    const cfg = TR[rarity] || TR.common;
+    const [lo, hi] = cfg.items || [1, 1];
+    const n = lo + Math.floor((process.env.TEST_TREASURE_ROLL !== undefined ? Number(process.env.TEST_TREASURE_ROLL) : Math.random()) * (hi - lo + 1));
+    const loot = [];
+    if (cfg.guaranteed && Object.keys(cfg.guaranteed).length) loot.push(rollFrom(cfg.guaranteed));
+    while (loot.length < n) loot.push(rollFrom(cfg.pool));
+    return loot.filter(Boolean);
+  }
+
+  // Dons périodiques : les joueurs actifs d'une faction en perdition reçoivent un objet tiré au sort (giftPool : poids).
+  function giftTick(t) {
+    const every = (process.env.ITEM_GIFT_MS !== undefined ? Number(process.env.ITEM_GIFT_MS) : IT.giftHours * 3_600_000) || 0;
+    if (!every || phase(t) !== 'open') return;
+    const last = Number(q.meta.get('item_gift_at')?.value || 0);
+    if (!last) { q.setMeta.run('item_gift_at', String(t)); return; }
+    if (t - last < every) return;
+    q.setMeta.run('item_gift_at', String(t));
+    const ws = warState();
+    if (!ws.desperate.size) return;
+    const roll = () => rollFrom(IT.giftPool);
+    if (!roll()) return;
+    const since = new Date(t - (IT.giftActiveDays || 2) * 86_400_000).toISOString();
+    for (const r of q.giftPlayers.all(since)) {
+      if (!ws.desperate.has(r.faction)) continue;
+      const item = roll();
+      giveItem(r.user_id, item);
+      notify(r.user_id, 'item_gift', { item });
+    }
+  }
+
   // ------------------------------------------------------------ Strike down!
   // Après une bataille, un vainqueur (attaque ou défense, qui a agi) peut frapper un vaincu resté en repli sur le territoire :
   // -hp.strikeDown PV (plus l'effet strikeDown, Cavalier archer), une fois par cible. À 0 PV, la cible est mise hors de combat.
@@ -1183,6 +1354,14 @@ module.exports = function createCampaign(ctx) {
     return { frac: h.frac, max: h.max, hp: h.cur, pct: hpPct(h), malus: hpMalus(h.frac) };
   }
   // Retire des PV à un joueur ; à 0, il est mis hors de combat. Renvoie true s'il tombe.
+  // Bouclier sacré : consommé pour éviter une mise hors de combat, le joueur reste à 1 PV.
+  function shieldSave(uid, max) {
+    if (!ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_shield')) return false;
+    ctx.setStat(uid, 'item_shield', 0);
+    storePlayerHp(uid, 1, max);
+    notify(uid, 'shield_saved', {});
+    return true;
+  }
   function hurtPlayer(uid, pts, t) {
     const ps = q.state.get(uid);
     const ch = q.char.get(uid);
@@ -1190,6 +1369,7 @@ module.exports = function createCampaign(ctx) {
     if (!ps || !ch || ps.status === 'dead' || !(pts > 0)) return false;
     const h = playerHp(uid, ps, ch);
     if (h.cur - pts > 0) { storePlayerHp(uid, h.cur - pts, h.max); return false; }
+    if (shieldSave(uid, h.max)) return false;
     storePlayerHp(uid, 0, h.max);
     woundPlayer(uid, 1, 0, t, true);
     return true;
@@ -2030,7 +2210,7 @@ module.exports = function createCampaign(ctx) {
   const guarding = (faction, owner, battle) => !!battle && ((guardians[faction] === owner && battle.defender === owner) || coalitionGuard(faction, owner, battle));
   // Fin de l'insaisissable d'un territoire (0 s'il ne l'est pas).
   function shieldUntil(territory, owners, t) {
-    let end = 0;
+    let end = q.truceGet.get(territory)?.until || 0; // Sceau de trêve
     for (const r of defensesAt(t)) if (r.territory === territory && owners.get(territory) === r.defender) end = Math.max(end, r.resolved_at + COUNTER_MS);
     return end > t ? end : 0;
   }
@@ -2078,6 +2258,7 @@ module.exports = function createCampaign(ctx) {
     const within2 = { attack: presentOf(camp.attack, true, around2), defense: presentOf(camp.defense, true, around2) };
     const owners0 = ownersMap();
     const ws0 = warState(owners0);
+    const banners = new Map(q.buffsOf.all(b.id).filter((x) => x.kind === 'banner').map((x) => [x.faction, x.pct])); // Bannière de ralliement
     const exiles = new Set(q.exilesAll.all().map((r) => r.user_id));
     const relCache = new Map();
     const relMemo = (uid) => { if (!relCache.has(uid)) relCache.set(uid, relBonuses(uid)); return relCache.get(uid); };
@@ -2178,6 +2359,7 @@ module.exports = function createCampaign(ctx) {
       const exiled = exiles.has(r.user_id);
       power *= capMult(r.faction, owners0) * (exiled ? 1 : lordMult(r.faction, r.side));
       if (!exiled) power *= 1 + despPct(r.faction, ws0) / 100; // Force du désespoir
+      if (banners.has(r.faction)) power *= 1 + banners.get(r.faction) / 100;
       // Overdrive : puissance d'attaque totale, et plus encore contre Garreg-Mach.
       const od = r.side === 'attack' && typeof r.user_id === 'number' ? odCfg(odMemo(r.user_id)) : null;
       if (od) power *= (1 + (od.attackPct || 0) / 100) * (T === CH.seat ? 1 + (od.garregPct || 0) / 100 : 1);
@@ -2678,6 +2860,8 @@ module.exports = function createCampaign(ctx) {
       hpTick(t);
       churchTick(t);
       overdriveTick(t);
+      giftTick(t);
+      treasureTick(t);
       // Quelques heures avant la clôture : tout le monde est prévenu que tout se joue maintenant (notification et push).
       const nc = phase(t) === 'open' ? nextClose(t) : null;
       const cidW = currentCampaign().id;
@@ -2798,9 +2982,17 @@ module.exports = function createCampaign(ctx) {
         return { id: v.gid, name: GEN.get(v.gid)?.name, avatar: GEN.get(v.gid)?.avatar, faction: g?.faction || null, class: genClass(v.gid), level: genLevel(g), until: v.expires_at };
       }),
       territories: TERR.map((x) => {
+        const fog = fogFor(x.id, userId, t);
+        if (fog === 'hidden') {
+          return { id: x.id, name: x.name, neighbors: neighbors(x.id), faction: owners.get(x.id) || null, untouchableUntil: null, counter: false, counterPct: 0,
+            capitalBonus: 0, supplyCut: false, build: null, importance: importance(x.id), annex: ANNEX.has(x.id), players: {}, occupants: [], battle: null, garrisonHired: 0,
+            fog: { hidden: true } };
+        }
         const b = battles.get(x.id);
         const info = b ? battleInfo(b) : null;
         return {
+          fog: fog ? { hidden: false, until: (() => { const f = fogAt(x.id, t); return f.battle_id ? null : f.until; })() } : null,
+          treasure: (() => { const c = q.treasureAt.get(x.id, t); return c ? { rarity: c.rarity, faction: c.faction, until: c.expires_at } : null; })(),
           id: x.id, name: x.name, neighbors: neighbors(x.id), faction: owners.get(x.id) || null,
           untouchableUntil: shieldUntil(x.id, owners, t) || null,
           counter: !!side && counterOn(side, x.id, owners, t),
@@ -3687,6 +3879,170 @@ module.exports = function createCampaign(ctx) {
     },
 
     // Verdict sur un général vaincu : épargné (il rejoint ma faction) ou mort. Réservé à ceux qui ont combattu pour les vainqueurs.
+    // Inventaire et boutique.
+    'GET /api/inventory': async (req, res) => {
+      const user = currentUser(req);
+      if (!user) throw new HttpError(401, 'unauthorized');
+      if (!q.char.get(user.id)) throw new HttpError(409, 'no_character');
+      tick();
+      send(res, 200, { items: inventoryOf(user.id), shop: shopOf(user.id), targets: itemTargets(user.id) });
+    },
+    'POST /api/shop/buy': async (req, res) => {
+      const { item } = await readJson(req);
+      const { user, t } = actor(req);
+      const offer = shopOf(user.id, t).find((x) => x.id === item);
+      if (!offer) throw new HttpError(400, 'invalid_item');
+      if (!pay(user.id, offer.price, 'shop')) throw new HttpError(409, 'not_enough_gold');
+      giveItem(user.id, item);
+      reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id, t), targets: itemTargets(user.id, t) });
+    },
+    // Utiliser un objet (aucune action) : soin, Adrenaline Rush (bataille du territoire), Fog in a bottle (territoire).
+    'POST /api/treasure/open': async (req, res) => {
+      await readJson(req);
+      const { user, ps, ch, t, owners } = actor(req);
+      mustBeAlive(ps);
+      const c = q.treasureAt.get(ps.territory, t);
+      if (!c) throw new HttpError(409, 'no_treasure');
+      const side = effFaction(user.id);
+      if ((owners.get(ps.territory) ?? null) !== side) throw new HttpError(409, 'treasure_not_yours');
+      if (q.takeTreasure.run(c.id).changes !== 1) throw new HttpError(409, 'no_treasure');
+      const loot = treasureLoot(c.rarity);
+      for (const it of loot) giveItem(user.id, it);
+      journal('treasure_opened', { pseudo: ch.pseudo, territory: ps.territory, faction: side, rarity: c.rarity }, t);
+      reply(res, user, { treasure: { rarity: c.rarity, loot } });
+    },
+
+    'POST /api/item/use': async (req, res) => {
+      const { item, target } = await readJson(req);
+      const { user, ps, ch, t, owners } = actor(req);
+      if (!(ps.status === 'retreating' && ITEM.get(item)?.teleport)) mustBeAlive(ps); // la Plume d'ange sert aussi à fuir un repli
+      const it = ITEM.get(item);
+      if (!it) throw new HttpError(400, 'invalid_item');
+      if (!inventoryOf(user.id).some((x) => x.id === item)) throw new HttpError(409, 'no_item');
+      const here = ps.territory;
+      const side = effFaction(user.id);
+      let effect = {};
+      const battleHere = () => {
+        const b = q.openBattle.get(here);
+        if (!b || (b.attacker !== side && !defenseCamps(b.defender, b.attacker).includes(side))) throw new HttpError(409, 'item_no_battle');
+        return b;
+      };
+      if (it.hp) {
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        const h = playerHp(user.id, ps, ch);
+        if (h.cur >= h.max) throw new HttpError(409, 'hp_full');
+        q.invTake.run(user.id, item);
+        effect = { hp: healPlayer(user.id, it.hp === 'full' ? h.max : it.hp) };
+      } else if (it.battlePowerPct) {
+        // Bannière de ralliement : +X % de puissance pour ma faction dans cette bataille (une bannière par faction et par bataille).
+        const b = battleHere();
+        if (q.addBuff.run(b.id, side, 'banner', it.battlePowerPct).changes !== 1) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        journal('banner', { pseudo: ch.pseudo, territory: here, faction: side }, t);
+        effect = { pct: it.battlePowerPct };
+      } else if (it.rally) {
+        // Corne de guerre : un nouvel appel à l'aide, même si le mien a déjà été lancé.
+        const b = battleHere();
+        q.invTake.run(user.id, item);
+        q.dropRally.run(b.id, user.id);
+        q.addRally.run(b.id, user.id);
+        const boost = relSum(relBonuses(user.id), 'rallyHelp'); // Ignatz
+        if (boost) q.addHelp.run(b.attacker === side ? boost : -boost, b.id);
+        for (const p of q.factionPlayers.all(side)) if (p.user_id !== user.id) notify(p.user_id, 'rally', { pseudo: ch.pseudo, territory: here });
+        journal('rally', { pseudo: ch.pseudo, faction: side, territory: here, battle: b.id, actor: user.id }, t);
+        effect = { rally: true };
+      } else if (it.buildDamage) {
+        // Poudre noire : un niveau de bâtiment en moins sur un territoire ennemi où je me trouve.
+        const owner = owners.get(here) ?? null;
+        const bd = buildOf(here);
+        if (!owner || owner === side || !bd) throw new HttpError(409, 'item_no_building');
+        q.invTake.run(user.id, item);
+        if (bd.level - it.buildDamage > 0) q.buildSet.run(here, bd.spec, bd.level - it.buildDamage); else q.buildClear.run(here);
+        journal('powder', { pseudo: ch.pseudo, territory: here, faction: side, spec: bd.spec }, t);
+        effect = { building: bd.spec, level: Math.max(0, bd.level - it.buildDamage) };
+      } else if (it.dispelFog) {
+        // Torche : dissipe un brouillard ennemi ici ou sur un territoire voisin.
+        const T = typeof target === 'string' ? target : here;
+        if (!itemTargets(user.id, t).torch.includes(T)) throw new HttpError(409, 'item_no_fog');
+        q.invTake.run(user.id, item);
+        q.fogDrop.run(T);
+        effect = { territory: T };
+      } else if (it.teleport) {
+        // Plume d'ange : retour immédiat à la capitale (ou au refuge de sa faction), sans action ; un repli est ainsi réussi.
+        const spot = spawnTerritory(side, owners);
+        if (!spot || spot === here) throw new HttpError(409, 'item_no_teleport');
+        q.invTake.run(user.id, item);
+        const cancelled = leaveEngagements(user.id, here, true, t);
+        q.setTerritory.run(spot, user.id);
+        effect = { territory: spot, cancelled };
+      } else if (it.actions) {
+        // Rations : des actions en plus (au-delà du maximum), une fois par jour.
+        const day = Math.floor((t + zoneOffset(t, C.schedule?.timezone || 'Europe/Paris')) / 86_400_000); // jour (numérique)
+        if (ctx.statOf && ctx.statOf(user.id, 'item_rations_day') === day) throw new HttpError(409, 'item_daily');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_rations_day', day);
+        giveActions(user.id, it.actions);
+        effect = { actions: it.actions };
+      } else if (it.shield) {
+        // Bouclier sacré : la prochaine mise hors de combat par les PV est évitée.
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        if (ctx.statOf && ctx.statOf(user.id, 'item_shield')) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_shield', 1);
+        effect = { shield: true };
+      } else if (it.revive) {
+        // Lettre de Sothis : un allié tombé revient gratuitement.
+        if (isOut(side)) throw new HttpError(409, 'faction_out');
+        const dead = q.deadAllies.all(side, user.id).find((r) => r.pseudo === target);
+        if (!dead) throw new HttpError(409, 'item_no_target');
+        q.invTake.run(user.id, item);
+        revive(dead.user_id, side);
+        notify(dead.user_id, 'revived_by', { pseudo: ch.pseudo });
+        effect = { revived: dead.pseudo };
+      } else if (it.spyMinutes) {
+        // Longue-vue : les territoires voisins sont révélés, même sous le brouillard.
+        q.invTake.run(user.id, item);
+        const until = t + gameMs(it.spyMinutes);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_spyglass_until', until);
+        effect = { until };
+      } else if (it.freezeGeneralsHours) {
+        // Faux ordres : les généraux ennemis présents ici ne sortent plus pendant un temps.
+        const foes = q.generals.all().filter((g) => g.status === 'alive' && g.territory === here && GEN.has(g.gid) && g.faction !== side);
+        if (!foes.length) throw new HttpError(409, 'item_no_generals');
+        q.invTake.run(user.id, item);
+        const until = Math.floor((t + it.freezeGeneralsHours * (process.env.ITEM_FREEZE_MS !== undefined ? Number(process.env.ITEM_FREEZE_MS) : 3_600_000)) / TURN_MS);
+        for (const g of foes) q.setGeneralMoveTurn.run(Math.max(until, g.move_turn || 0), g.gid);
+        effect = { generals: foes.map((g) => g.gid) };
+      } else if (it.truceMinutes) {
+        // Sceau de trêve : mon territoire, sans bataille, devient insaisissable un moment.
+        if ((owners.get(here) ?? null) !== side) throw new HttpError(409, 'item_not_mine');
+        if (q.openBattle.get(here)) throw new HttpError(409, 'battle_here');
+        q.invTake.run(user.id, item);
+        const until = t + gameMs(it.truceMinutes);
+        q.truceSet.run(here, until);
+        effect = { until };
+      } else if (it.battleMinutes) {
+        const b = q.openBattle.get(here);
+        if (!b || (b.attacker !== side && !defenseCamps(b.defender, b.attacker).includes(side))) throw new HttpError(409, 'item_no_battle');
+        const target = t + Math.round(it.battleMinutes * TURN_MS / C.turnMinutes);
+        if (b.ends_at <= target) throw new HttpError(409, 'item_too_late');
+        q.invTake.run(user.id, item);
+        q.setBattleEnds.run(target, b.id);
+        journal('adrenaline', { pseudo: ch.pseudo, territory: here, faction: side }, t);
+        effect = { endsAt: target };
+      } else if (it.fogHours) {
+        const other = fogAt(here, t);
+        if (other && other.faction !== side) throw new HttpError(409, 'item_fog_taken');
+        const b = q.openBattle.get(here);
+        q.invTake.run(user.id, item);
+        const until = b ? null : t + Math.round(it.fogHours * (process.env.ITEM_FOG_MS !== undefined ? Number(process.env.ITEM_FOG_MS) : 3_600_000));
+        q.fogSet.run(here, side, b ? b.id : null, until, user.id);
+        effect = { fog: here, until, battle: !!b };
+      } else throw new HttpError(409, 'invalid_item');
+      metric(`item:${item}`, 1);
+      reply(res, user, { used: { item, ...effect }, items: inventoryOf(user.id), shop: shopOf(user.id, t) });
+    },
+
     'POST /api/strike': async (req, res) => {
       const { target } = await readJson(req);
       const { user, ps, ch, t } = actor(req);
@@ -3697,8 +4053,9 @@ module.exports = function createCampaign(ctx) {
       if (q.addStrike.run(battle.id, user.id, tg.user_id, t).changes !== 1) throw new HttpError(409, 'strike_target');
       const dmg = strikeDamage(user.id);
       const h = playerHp(tg.user_id);
-      const ko = h.cur - dmg <= 0;
-      if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
+      let ko = h.cur - dmg <= 0;
+      if (ko && shieldSave(tg.user_id, h.max)) ko = false;
+      else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
       notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko });
       if (ko) {
         storePlayerHp(tg.user_id, 0, h.max);
@@ -3859,8 +4216,9 @@ module.exports = function createCampaign(ctx) {
         now: Date.now(),
         events: q.events.all().map((e) => {
           const { actor: _a, battle: _b, ...params } = parse(e.params); // les identifiants de joueurs restent côté serveur
+          if (params.territory && fogFor(params.territory, user.id) === 'hidden') return null; // sous le brouillard ennemi
           return { id: e.id, type: e.type, params, at: e.created_at, react: reactionKinds(user.id, e).filter((x) => !done.has(`${e.id}:${x.k}`)) };
-        }),
+        }).filter(Boolean),
         fallen: mapPayload(user.id).fallen,
         exile: exileInfo(user.id),
         reviveCost: reviveCost(effFaction(user.id)),

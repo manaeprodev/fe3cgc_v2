@@ -460,7 +460,7 @@ function renderFaction() {
 const patchUnread = () => { const p = state.me?.patch; return !!(p && p.latest && p.latest !== p.seen); };
 
 // Onglets principaux : map, menu. Écrans secondaires : notifs, missions, rules.
-const VIEWS = { map: renderMap, menu: renderMenu, notifs: renderNotifs, missions: renderMissions, rules: renderRules, classes: renderClasses, avatars: renderAvatars, journal: renderJournal, patches: renderPatches, install: renderInstall, impact: renderImpact, pantheon: renderPantheon, pushsettings: renderPush, bug: renderBug, exile: renderExile };
+const VIEWS = { map: renderMap, menu: renderMenu, notifs: renderNotifs, missions: renderMissions, rules: renderRules, classes: renderClasses, avatars: renderAvatars, journal: renderJournal, patches: renderPatches, inventory: renderInventory, install: renderInstall, impact: renderImpact, pantheon: renderPantheon, pushsettings: renderPush, bug: renderBug, exile: renderExile };
 
 function go(tab) {
   if (['map', 'menu', 'journal'].includes(state.tab)) state.back = state.tab;
@@ -469,7 +469,7 @@ function go(tab) {
 }
 
 function renderGame() {
-  const menuSide = ['menu', 'rules', 'classes', 'avatars', 'patches', 'install', 'impact', 'pantheon', 'pushsettings', 'bug'].includes(state.tab);
+  const menuSide = ['menu', 'rules', 'classes', 'avatars', 'patches', 'inventory', 'install', 'impact', 'pantheon', 'pushsettings', 'bug'].includes(state.tab);
   app.innerHTML = `
     <header class="topbar" id="topbar"></header>
     <main class="view" id="view"></main>
@@ -562,6 +562,8 @@ function drawTopbar() {
       <div class="who"><strong>${esc(ch.pseudo)}${pl?.exile ? ` <span class="tag">${esc(t('exile.tag'))}</span>` : ''}</strong>
         <span class="muted small">${classIcon(klass(ch.class))}${esc(className(ch.class))} · <img class="top-flag" src="${esc(f.logo)}" alt="${esc(loc(f.name))}" title="${esc(loc(f.name))}"></span></div>
       ${langPicker()}
+      <button type="button" class="icon-btn ${state.tab === 'inventory' ? 'active' : ''}" data-go="inventory" aria-label="${esc(t('inv.menu'))}" title="${esc(t('inv.menu'))}">
+        <img src="assets/ui/bag.svg" alt=""></button>
       <button type="button" class="icon-btn ${state.tab === 'notifs' ? 'active' : ''}" data-go="notifs"
         aria-label="${esc(unread ? t('top.notifsUnread', { n: unread }) : t('top.notifs'))}">
         <img src="assets/ui/bell.svg" alt="">${badge(unread)}</button>
@@ -613,7 +615,7 @@ function panelHead(title, extra = '') {
 function bindClose(view) {
   view.querySelector('[data-close]').addEventListener('click', () => {
     if (state.tab === 'classes' && state.classesFrom === 'rules') return go('rules');
-    go(['rules', 'classes', 'avatars', 'patches', 'install', 'impact', 'pantheon', 'pushsettings', 'bug'].includes(state.tab) ? 'menu' : state.back || 'map');
+    go(['rules', 'classes', 'avatars', 'patches', 'inventory', 'install', 'impact', 'pantheon', 'pushsettings', 'bug'].includes(state.tab) ? 'menu' : state.back || 'map');
   });
 }
 
@@ -716,6 +718,16 @@ async function renderMap() {
     const parts = [];
     const pos = new Map();
     const now = serverNow();
+    // Brouillard : épais et par-dessus tout chez l'ennemi (rien ne se voit), léger sous les repères pour ma faction.
+    const fogTop = [];
+    parts.push(`<defs><filter id="fog-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${5 * u}"/></filter></defs>`);
+    for (const st of state.territories) {
+      const sf = shape(st.id);
+      if (!st.fog || !sf?.path) continue;
+      const cx = sf.cx ?? sf.x, cy = sf.cy ?? sf.y;
+      if (st.fog.hidden) fogTop.push(`<g class="fog-mark hidden"><path d="${esc(sf.path)}" fill="#6f7b90" fill-opacity=".92" filter="url(#fog-blur)"/><path d="${esc(sf.path)}" fill="#c3ccda" fill-opacity=".5" filter="url(#fog-blur)"/><text x="${cx}" y="${cy + 6 * u}" font-size="${18 * u}" text-anchor="middle">\u{1F32B}\uFE0F</text></g>`);
+      else parts.push(`<g class="fog-mark ally"><path d="${esc(sf.path)}" fill="#eef3fa" fill-opacity=".38" filter="url(#fog-blur)"/></g>`);
+    }
     for (const st of state.territories) {
       const s0 = shape(st.id);
       if (!s0) continue;
@@ -747,6 +759,11 @@ async function renderMap() {
         const dots = Array.from({ length: lv }, (_, i) => `<circle cx="${bx + (i - (lv - 1) / 2) * 4.2 * u}" cy="${by + 10.5 * u}" r="${1.5 * u}" fill="#f6c945" stroke="#12141c" stroke-width="${0.6 * u}"/>`).join('');
         parts.push(`<g class="build-mark"><circle cx="${bx}" cy="${by}" r="${7.5 * u}" fill="#12141cd9" stroke="#c9a25a" stroke-width="${1.1 * u}"/>
           <text x="${bx}" y="${by + 3.3 * u}" font-size="${9 * u}" text-anchor="middle">${BUILD_ICON[st.build.spec]}</text>${dots}</g>`);
+      }
+      // Trésor : un coffre (classique ou rare) à côté du centre.
+      if (st.treasure) {
+        const k = 15 * u;
+        parts.push(`<image class="treasure-mark ${st.treasure.rarity}" href="assets/items/${st.treasure.rarity === 'rare' ? 'chest_rare' : 'chest'}.svg" x="${s.x + 12 * u}" y="${s.y - 4 * u}" width="${k}" height="${k}"/>`);
       }
       // Signalements de ma faction.
       const pingsHere =(state.map?.pings || []).filter((x) => x.territory === st.id);
@@ -813,6 +830,7 @@ async function renderMap() {
       parts.push(`<g class="fx fx-${esc(f.kind)}" transform="translate(${c.cx ?? c.x} ${c.cy ?? c.y})"><circle class="fx-ring" r="${14 * u}" fill="none" stroke="#fff" stroke-width="${2 * u}"/>
         <text class="fx-icon" font-size="${26 * u}" text-anchor="middle" dominant-baseline="central">${FX[f.kind] || '\u2728'}</text></g>`);
     }
+    parts.push(...fogTop);
     markers.innerHTML = parts.join('');
     // Déplacements : chaque pastille glisse en ligne droite depuis son ancienne position.
     markers.querySelectorAll('[data-k]').forEach((el) => {
@@ -1040,6 +1058,10 @@ async function renderMap() {
   }).join('')}</div>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}
+      ${st.fog?.hidden ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${esc(t('fog.hidden'))}</p>` : st.fog ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${st.fog.until ? withTimer('fog.allyTimer', {}, st.fog.until) : esc(t('fog.allyBattle'))}</p>` : ''}
+      ${st.treasure ? (here && st.faction === myFaction() && p.status === 'alive'
+        ? `<div class="treasure-box ${st.treasure.rarity}"><img src="assets/items/${st.treasure.rarity === 'rare' ? 'chest_rare' : 'chest'}.svg" alt=""><div><strong>${esc(t(st.treasure.rarity === 'rare' ? 'treasure.rare' : 'treasure.common'))}</strong><small>${withTimer('treasure.until', {}, st.treasure.until)}</small></div><button type="button" class="btn compact" data-treasure>${esc(t('treasure.open'))}</button></div>`
+        : `<p class="small note">${esc(t(st.treasure.rarity === 'rare' ? 'treasure.seenRare' : 'treasure.seen', { faction: loc(faction(st.treasure.faction)?.name) }))}</p>`) : ''}
       ${st.supplyCut ? `<p class="small note">${esc(t('camp.supplyCut', { pct: state.config.campaign?.comeback?.supply?.defensePct ?? 15 }))}</p>` : ''}
       ${st.counter && !shielded ? `<p class="small note">${esc(t('camp.counter', { pct: st.counterPct || counterBonus }))}</p>` : ''}
       ${p.rewardDebuff > 0 ? `<p class="small note">${esc(t('camp.rewardDebuff', { n: p.rewardDebuff }))}</p>` : ''}
@@ -1054,6 +1076,19 @@ async function renderMap() {
     box.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => select(el.dataset.goto, true)));
     box.querySelector('.build-box')?.addEventListener('toggle', (e) => { buildOpen = e.currentTarget.open ? tr.id : null; });
     box.querySelector('[data-build-menu]')?.addEventListener('click', showBuildMenu);
+    box.querySelector('[data-treasure]')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        const res = await api('/treasure/open', {});
+        setMe(res);
+        setMap(res.map);
+        flash(t(res.treasure.rarity === 'rare' ? 'treasure.openedRare' : 'treasure.opened', { items: res.treasure.loot.map(itemName).join(', ') }));
+      } catch (err) {
+        if (err.status === 401) return sessionLost();
+        flash(err.message, 'error');
+      }
+      if (state.tab === 'map' && inner.isConnected) refresh();
+    });
     box.querySelectorAll('[data-strike]').forEach((el) => el.addEventListener('click', async () => {
       box.querySelectorAll('[data-strike]').forEach((x) => { x.disabled = true; });
       try {
@@ -1218,6 +1253,7 @@ async function renderMenu() {
           <button class="btn ghost" type="button" data-impact>\u{1F4CA} ${esc(t('menu.impact'))}</button>
           <button class="btn ghost" type="button" data-pantheon>\u{1F3DB}\uFE0F ${esc(t('menu.pantheon'))}</button>
         </div></details>
+      <button class="btn ghost" type="button" data-inventory>\u{1F392} ${esc(t('inv.menu'))}</button>
       <button class="btn ghost" type="button" data-patches>\u{1F4F0} ${esc(t('menu.patches'))}${patchUnread() ? `<span class="new-dot" title="${esc(t('patch.new'))}"></span>` : ''}</button>
 
       <section class="card">
@@ -1347,6 +1383,7 @@ async function renderMenu() {
     featFold.addEventListener('toggle', () => { if (featFold.open) fillFeats(); });
     view.querySelector('[data-rules]').addEventListener('click', () => go('rules'));
     view.querySelector('[data-patches]').addEventListener('click', () => go('patches'));
+    view.querySelector('[data-inventory]').addEventListener('click', () => go('inventory'));
     view.querySelector('[data-install]').addEventListener('click', () => go('install'));
     view.querySelector('[data-impact]').addEventListener('click', () => go('impact'));
     view.querySelector('[data-pantheon]').addEventListener('click', () => go('pantheon'));
@@ -1391,6 +1428,7 @@ function notifText(n) {
   if (n.type === 'player_gift' && p.kind) p.kind = t(`prel.kind.${p.kind}`);
   if (n.type === 'general_order') p.order = t(`order.kind.${n.params.kind}`);
   if (p.distinction) p.distinction = loc((state.config.distinctions || []).find((x) => x.id === p.distinction)?.name) || p.distinction;
+  if (p.item) p.item = itemName(n.params.item);
   if (n.type === 'feat' && p.feat) p.feat = `${featDef(n.params.feat)?.icon || ''} ${featLabel(n.params.feat, n.params.tier)}`.trim();
   for (const k of ['territory', 'home']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
   for (const k of ['gold', 'xp', 'points', 'rank']) if (typeof p[k] === 'number') p[k] = fmtNum(p[k]);
@@ -2113,6 +2151,72 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();
   showProfile(el.dataset.gprofile ? { general: el.dataset.gprofile } : { pseudo: el.dataset.profile });
 }, true);
+
+// Inventaire (objets à utiliser, sans action) et boutique (achat contre de l'or).
+const itemDef = (id) => (state.config.items?.list || []).find((x) => x.id === id);
+const itemName = (id) => loc(itemDef(id)?.name) || id;
+async function renderInventory() {
+  const view = document.getElementById('view');
+  view.className = 'view scroll';
+  view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `<p class="muted">${esc(t('common.loading'))}</p>`;
+  bindClose(view);
+  let data;
+  try { data = await api('/inventory'); } catch (err) {
+    if (err.status === 401) return sessionLost();
+    view.querySelector('p.muted').textContent = err.message;
+    return;
+  }
+  const draw = (note = '') => {
+    if (!view.isConnected) return;
+    const card = (id, body) => { const d = itemDef(id); return `<div class="item-card ${d?.rare ? 'rare' : ''}"><img class="item-icon" src="${esc(d?.icon || '')}" alt=""><div class="item-text"><strong>${esc(itemName(id))}${d?.rare ? ` <span class="pill rare-pill">${esc(t('inv.rare'))}</span>` : ''}</strong><small>${esc(loc(d?.description))}</small></div>${body}</div>`; };
+    const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
+    const pick = (x) => {
+      const d = itemDef(x.id);
+      const opts = d?.revive ? (data.targets?.letter || []).map((p) => [p, p]) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : null;
+      if (!opts) return '';
+      return opts.length ? `<select class="item-target" data-target-for="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : `<small class="muted">${esc(t(d.revive ? 'inv.noFallen' : 'inv.noFog'))}</small>`;
+    };
+    const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button></div>`)).join('')
+      : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
+    const shop = data.shop.map((x) => card(x.id, `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`)).join('');
+    view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}
+      <section class="card"><h2>${esc(t('inv.mine'))}</h2><p class="muted small">${esc(t('inv.hint'))}</p><div class="item-list">${inv}</div></section>
+      <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
+        <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>`;
+    bindClose(view);
+    const act = async (path, body, ok) => {
+      view.querySelectorAll('[data-use], [data-buy]').forEach((b) => { b.disabled = true; });
+      try {
+        const res = await api(path, body);
+        setMe(res);
+        if (res.map) setMap(res.map);
+        data = { items: res.items, shop: res.shop, targets: res.targets };
+        draw(ok(res));
+      } catch (err) {
+        if (err.status === 401) return sessionLost();
+        draw();
+        flash(err.message, 'error');
+      }
+    };
+    view.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => act('/item/use', { item: b.dataset.use, target: view.querySelector(`[data-target-for="${b.dataset.use}"]`)?.value }, (res) => {
+      const u = res.used;
+      const n = itemName(u.item);
+      if (u.hp) return t('inv.usedHp', { name: n, hp: u.hp });
+      if (u.endsAt) return t('inv.usedRush', { name: n });
+      if (u.fog) return t(u.battle ? 'inv.usedFogBattle' : 'inv.usedFog', { name: n });
+      if (u.pct) return t('inv.usedBanner', { name: n, n: u.pct });
+      if (u.revived) return t('inv.usedLetter', { name: n, pseudo: u.revived });
+      if (u.actions) return t('inv.usedRations', { name: n, n: u.actions });
+      if (u.building) return t('inv.usedPowder', { name: n });
+      if (u.generals) return t('inv.usedOrders', { name: n, n: u.generals.length });
+      if (u.territory && itemDef(u.item)?.teleport) return t('inv.usedWing', { name: n, territory: terrName(u.territory) });
+      if (u.territory) return t('inv.usedTorch', { name: n, territory: terrName(u.territory) });
+      return t('inv.used', { name: n });
+    })));
+    view.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => act('/shop/buy', { item: b.dataset.buy }, () => t('inv.bought', { name: itemName(b.dataset.buy) }))));
+  };
+  draw();
+}
 
 // Signaler un bug : un court message (500 caractères au plus) envoyé à l'équipe.
 function renderBug() {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7e4fd1"/><stop offset="1" stop-color="#3b1f78"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#d9a12b"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="32" cy="34" r="30" fill="url(#glow)"/>
+  <path d="M8 28c0-10 10-16 24-16s24 6 24 16z" fill="url(#w)" stroke="#1d0f3d" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="8" y="28" width="48" height="26" rx="3" fill="url(#w)" stroke="#1d0f3d" stroke-width="2.5"/>
+  <path d="M8 28h48" stroke="url(#o)" stroke-width="3"/>
+  <path d="M18 14v40M46 14v40" stroke="url(#o)" stroke-width="4.5"/>
+  <path d="M8 51h48" stroke="url(#o)" stroke-width="3"/>
+  <path d="M32 21l2.6 5.4 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z" fill="url(#o)" stroke="#7a4a00" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M10 8l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM54 4l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" fill="#fff6c9"/>
+</svg>

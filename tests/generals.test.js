@@ -165,7 +165,11 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     await restart({ GEN_ATTACK_CHANCE: '0' });
     map = (await clients.Rouge1('/map')).d;
     const lv = (pseudo) => terrOf(map, 'hresvelg').occupants.find((o) => o.pseudo === pseudo).level;
-    // Formule : base = médiane de tous les actifs × 0,7 + médiane de la faction × 0,3 ; × guerre (territoires) ; × nombre (joueurs actifs).
+    // Formule : base = moyenne de tous les actifs × (1 - own) + moyenne de la faction × own ; × guerre (territoires) ; × nombre (joueurs actifs).
+    // 7 Aigles au niveau 10 et 2 Lions au niveau 0 : moyenne générale 70 / 9.
+    const gMean = 70 / 9;
+    const lvBaseR = gMean * (1 - GAME.generals.level.own) + 10 * GAME.generals.level.own;
+    const lvBaseB = gMean * (1 - GAME.generals.level.own);
     const LV = GAME.generals.level;
     const lvClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     const heldNow = (m) => { const h = { rouge: 0, bleue: 0, jaune: 0 }; for (const t of m.territories) if (!t.annex && h[t.faction] !== undefined) h[t.faction] += 1; return h; };
@@ -174,11 +178,11 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     const expect = (base, f, n, coef, h) => Math.max(LV.min, Math.round(base * warOf(h, f) * numOf(n) * (LV.base + LV.perCoef * coef)));
     const h0 = heldNow(map);
     check('Aigles (médiane 10, la plus haute) : base 10, freinés par leur nombre (7 actifs contre 4,5 en moyenne) ; coef 2, 1 et 0,5',
-      lv('Edelgard') === expect(10, 'rouge', 7, 2, h0) && lv('Hubert') === expect(10, 'rouge', 7, 1, h0) && lv('Dorothea') === expect(10, 'rouge', 7, 0.5, h0),
-      [lv('Edelgard'), lv('Hubert'), lv('Dorothea'), expect(10, 'rouge', 7, 2, h0)].join('/'));
+      lv('Edelgard') === expect(lvBaseR, 'rouge', 7, 2, h0) && lv('Hubert') === expect(lvBaseR, 'rouge', 7, 1, h0) && lv('Dorothea') === expect(lvBaseR, 'rouge', 7, 0.5, h0),
+      [lv('Edelgard'), lv('Hubert'), lv('Dorothea'), expect(lvBaseR, 'rouge', 7, 2, h0)].join('/'));
     check('un indépendant suit la moyenne de tous les joueurs (coef 2 : ×1)', (() => { const l = terrOf(map, 'brigid').occupants[0].level; return l >= 1 && l <= 10; })());
     const annette = terrOf(map, 'dominic').occupants.find((o) => o.pseudo === 'Annette');
-    check('Lions (médiane 0, 2 actifs) : base 7 (médiane générale 10 pour 70 %), relevés par leur petit nombre', annette && annette.level === expect(7, 'bleue', 2, 2, h0) && annette.level > 7, String(annette?.level));
+    check('Lions (médiane 0, 2 actifs) : base 7 (médiane générale 10 pour 70 %), relevés par leur petit nombre', annette && annette.level === expect(lvBaseB, 'bleue', 2, 2, h0) && annette.level > Math.round(lvBaseB), String(annette?.level));
     // Le cours de la guerre : les Aigles prennent presque toutes les terres des Lions ; leurs généraux baissent, ceux des Lions montent.
     const lionsLand = map.territories.filter((t) => t.faction === 'bleue' && !t.annex).map((t) => t.id);
     const keep = new Set(['blaiddyd', 'dominic']);
@@ -188,8 +192,8 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     const h1 = heldNow(map2);
     const ed2 = terrOf(map2, 'hresvelg').occupants.find((o) => o.pseudo === 'Edelgard').level;
     const an2 = terrOf(map2, 'dominic').occupants.find((o) => o.pseudo === 'Annette')?.level;
-    check('faction dominante : ses généraux baissent', ed2 === expect(10, 'rouge', 7, 2, h1) && ed2 < lv('Edelgard'), [lv('Edelgard'), ed2].join(' → '));
-    check('faction qui perd la guerre : ses généraux montent', an2 === expect(7, 'bleue', 2, 2, h1) && an2 > annette.level, [annette.level, an2].join(' → '));
+    check('faction dominante : ses généraux baissent', ed2 === expect(lvBaseR, 'rouge', 7, 2, h1) && ed2 < lv('Edelgard'), [lv('Edelgard'), ed2].join(' → '));
+    check('faction qui perd la guerre : ses généraux montent', an2 === expect(lvBaseB, 'bleue', 2, 2, h1) && an2 > annette.level, [annette.level, an2].join(' → '));
     withDb((d) => { const up = d.prepare("UPDATE territories SET faction = 'bleue' WHERE id = ?"); for (const id of lionsLand) up.run(id); });
     await restart({ GEN_ATTACK_CHANCE: '0' });
     map = (await clients.Rouge1('/map')).d;
@@ -291,6 +295,7 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     check('Petra, épargnable par les Aigles, attend leur verdict', gen('petra').status === 'captive');
     v = await clients.Rouge1('/general/verdict', { general: 'petra', spare: true });
     check('épargnée, elle rejoint les Aigles de jais', gen('petra').faction === 'rouge' && gen('petra').spared === 1);
+    check("l'épargner donne +15 points de soutien avec elle", withDb((d) => d.prepare("SELECT points FROM relations WHERE gid = 'petra' AND user_id = (SELECT user_id FROM characters WHERE pseudo = 'Rouge1')").get()?.points) === 15);
     // Exception : les Aigles de jais peuvent toujours épargner Petra, même déjà épargnée (ici par les Lions, deux fois).
     withDb((d) => d.exec("DELETE FROM battles; DELETE FROM contributions; DELETE FROM general_contribs; UPDATE generals SET faction = 'bleue', spared = 2, status = 'alive', territory = 'brigid' WHERE gid = 'petra'; UPDATE territories SET faction = 'bleue' WHERE id = 'brigid'"));
     insertBattle({ territory: 'brigid', attacker: 'rouge', defender: 'bleue' }, [['Rouge1', 'attack', 1]], 1500);

@@ -344,6 +344,21 @@ module.exports = function createCampaign(ctx) {
       until     INTEGER NOT NULL,
       PRIMARY KEY (territory, faction)
     );
+    -- Effets posés sur un territoire pour une faction (Engrais : récolte triplée).
+    CREATE TABLE IF NOT EXISTS territory_effects (
+      territory TEXT NOT NULL,
+      faction   TEXT NOT NULL,
+      kind      TEXT NOT NULL,
+      until     INTEGER NOT NULL,
+      PRIMARY KEY (territory, faction, kind)
+    );
+    -- Marteau : joueurs qui ne peuvent plus attaquer ni défendre sur un territoire jusqu'à until.
+    CREATE TABLE IF NOT EXISTS territory_bans (
+      user_id   INTEGER NOT NULL,
+      territory TEXT NOT NULL,
+      until     INTEGER NOT NULL,
+      PRIMARY KEY (user_id, territory)
+    );
     -- Sceau de trêve : territoire insaisissable jusqu'à until.
     CREATE TABLE IF NOT EXISTS truces (
       territory TEXT PRIMARY KEY,
@@ -511,6 +526,12 @@ module.exports = function createCampaign(ctx) {
     addTreasure: db.prepare('INSERT INTO treasures (territory, faction, rarity, spawned_at, expires_at) VALUES (?, ?, ?, ?, ?)'),
     takeTreasure: db.prepare('DELETE FROM treasures WHERE id = ?'),
     purgeTreasures: db.prepare('DELETE FROM treasures WHERE expires_at <= ?'),
+    effectAt: db.prepare('SELECT until FROM territory_effects WHERE territory = ? AND faction = ? AND kind = ? AND until > ?'),
+    setEffect: db.prepare('INSERT OR REPLACE INTO territory_effects (territory, faction, kind, until) VALUES (?, ?, ?, ?)'),
+    banAt: db.prepare('SELECT until FROM territory_bans WHERE user_id = ? AND territory = ? AND until > ?'),
+    setBan: db.prepare('INSERT OR REPLACE INTO territory_bans (user_id, territory, until) VALUES (?, ?, ?)'),
+    enemyActions: db.prepare("SELECT DISTINCT user_id FROM contributions WHERE battle_id = ? AND side = ? AND kind = 'action'"),
+    dropActions: db.prepare("DELETE FROM contributions WHERE battle_id = ? AND side = ? AND kind = 'action'"),
     buffsOf: db.prepare('SELECT faction, kind, pct FROM battle_buffs WHERE battle_id = ?'),
     addBuff: db.prepare('INSERT OR IGNORE INTO battle_buffs (battle_id, faction, kind, pct) VALUES (?, ?, ?, ?)'),
     truceGet: db.prepare('SELECT until FROM truces WHERE territory = ?'),
@@ -855,6 +876,13 @@ module.exports = function createCampaign(ctx) {
     q.setMeta.run(`buff:${f}`, String(Date.now() + lordMs(lord)));
     journal('lord_ability', { faction: f, lord: lord.id });
     for (const c of q.chars.all()) notify(c.user_id, 'lord_ability', { faction: f, lord: lord.id }); // tout le monde est prévenu, dans l'app
+    // Claude : prime d'or pour ceux de la faction qui ont un soutien avec lui.
+    for (const p of q.factionPlayers.all(f)) {
+      const cb = relBonuses(p.user_id).find((x) => x.kind === 'gaugeBoost' && x.goldValue);
+      if (!cb) continue;
+      grant(p.user_id, cb.goldValue, 0, 'relation');
+      notify(p.user_id, 'support_gold', { general: cb.gid, gold: cb.goldValue });
+    }
   }
   const lordMult = (f, side) => { const b = activeBuff(f); return b && b.kind === 'power' && (b.side === 'both' || b.side === side) ? 1 + b.pct / 100 : 1; };
   const hireFactor = (f) => { const b = activeBuff(f); return b && b.kind === 'hireCost' ? 1 - b.pct / 100 : 1; };
@@ -1058,7 +1086,9 @@ module.exports = function createCampaign(ctx) {
   // Prix en boutique : moitié prix pendant l'Overdrive pour les factions en Overdrive+ (minoritaires, coalition).
   function shopOf(userId, t = Date.now()) {
     const cut = overdriveOf(userId, t) === 'plus' ? IT.shopOverdriveDiscountPct || 0 : 0;
-    return IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
+    const regular = IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
+    const secret = cut ? IT.list.filter((x) => x.secretPrice > 0).map((x) => ({ id: x.id, base: x.secretPrice, price: x.secretPrice, discountPct: 0, secret: true })) : [];
+    return [...regular, ...secret];
   }
   // Brouillard actif sur un territoire (et nettoyé s'il a expiré).
   function fogAt(T, t = Date.now()) {
@@ -1080,6 +1110,19 @@ module.exports = function createCampaign(ctx) {
     if (ps && ps.status !== 'dead' && ctx.statOf && ctx.statOf(userId, 'item_spyglass_until') > t && neighbors(ps.territory).includes(T)) return 'ally';
     return 'hidden';
   }
+  // Points cumulés de toutes les campagnes (table faction_points) : une faction à capitale en dessous de behindPct % de la meilleure
+  // est « en retard aux points ».
+  const BEHIND_PCT = IT.pointsBehindPct ?? 70;
+  function pointsBehind() {
+    const pts = new Map(q.points.all().map((r) => [r.faction, r.points]));
+    const capF = Object.keys(C.capitals || {}).filter((f) => PLAYABLE.has(f));
+    const best = Math.max(0, ...capF.map((f) => pts.get(f) || 0));
+    return new Set(best > 0 ? capF.filter((f) => (pts.get(f) || 0) < best * BEHIND_PCT / 100) : []);
+  }
+  // Factions désavantagées : objets offerts, coffres, Marteau utilisable.
+  const disadvantaged = () => new Set([...warState().desperate.keys(), ...pointsBehind()]);
+  const hours = (h, env) => Math.round(h * (process.env[env] !== undefined ? Number(process.env[env]) : 3_600_000));
+
   // Tirage pondéré dans une table { objet: poids } (TEST_ITEM_ROLL fixe le tirage pour les tests).
   function rollFrom(pool) {
     const list = Object.entries(pool || {}).filter(([id, w]) => ITEM.has(id) && w > 0);
@@ -1103,14 +1146,18 @@ module.exports = function createCampaign(ctx) {
     const ws = warState();
     const live = q.treasuresAll.all(t);
     const rnd = () => (process.env.TEST_TREASURE_ROLL !== undefined ? Number(process.env.TEST_TREASURE_ROLL) : Math.random());
-    for (const f of ws.desperate.keys()) {
-      if (live.filter((x) => x.faction === f).length >= TR.maxPerFaction) continue;
-      const spots = TERR.filter((x) => !ANNEX.has(x.id) && ws.owners.get(x.id) === f && !live.some((c) => c.territory === x.id));
-      if (!spots.length) continue;
-      const spot = spots[Math.floor(rnd() * spots.length) % spots.length].id;
-      const rarity = rnd() < TR.rareChance ? 'rare' : 'common';
-      q.addTreasure.run(spot, f, rarity, t, t + (process.env.TREASURE_LIFE_MS !== undefined ? Number(process.env.TREASURE_LIFE_MS) : TR.hours * 3_600_000));
-      for (const p of q.factionPlayers.all(f)) notify(p.user_id, 'treasure_spawned', { territory: spot, rarity });
+    for (const f of disadvantaged()) {
+      for (let k = 0; k < (TR.perSpawn || 1); k += 1) {
+        if (live.filter((x) => x.faction === f).length >= TR.maxPerFaction) break;
+        const spots = TERR.filter((x) => !ANNEX.has(x.id) && ws.owners.get(x.id) === f && !live.some((c) => c.territory === x.id));
+        if (!spots.length) break;
+        const spot = spots[Math.floor(rnd() * spots.length) % spots.length].id;
+        const rarity = rnd() < TR.rareChance ? 'rare' : 'common';
+        const until = t + (process.env.TREASURE_LIFE_MS !== undefined ? Number(process.env.TREASURE_LIFE_MS) : TR.hours * 3_600_000);
+        q.addTreasure.run(spot, f, rarity, t, until);
+        live.push({ territory: spot, faction: f });
+        for (const p of q.factionPlayers.all(f)) notify(p.user_id, 'treasure_spawned', { territory: spot, rarity });
+      }
     }
   }
   // Contenu d'un coffre : un nombre d'objets entre items[0] et items[1], tirés dans pool ; le coffre rare garantit un objet de `guaranteed`.
@@ -1132,13 +1179,13 @@ module.exports = function createCampaign(ctx) {
     if (!last) { q.setMeta.run('item_gift_at', String(t)); return; }
     if (t - last < every) return;
     q.setMeta.run('item_gift_at', String(t));
-    const ws = warState();
-    if (!ws.desperate.size) return;
+    const dis = disadvantaged();
+    if (!dis.size) return;
     const roll = () => rollFrom(IT.giftPool);
     if (!roll()) return;
     const since = new Date(t - (IT.giftActiveDays || 2) * 86_400_000).toISOString();
     for (const r of q.giftPlayers.all(since)) {
-      if (!ws.desperate.has(r.faction)) continue;
+      if (!dis.has(r.faction)) continue;
       const item = roll();
       giveItem(r.user_id, item);
       notify(r.user_id, 'item_gift', { item });
@@ -1402,7 +1449,7 @@ module.exports = function createCampaign(ctx) {
   function hpOn() {
     if (process.env.HP_ON !== undefined) return process.env.HP_ON === '1'; // tests
     if (!HP.enabled) return false;
-    return HP.start === 'now' || !!q.meta.get('hp_from');
+    return (process.env.HP_START || HP.start) === 'now' || !!q.meta.get('hp_from'); // HP_START : tests
   }
   function hpMaxOf(classId) {
     let m = HP.max[tierOfClass(classId)] ?? HP.max.base ?? 30;
@@ -1691,7 +1738,9 @@ module.exports = function createCampaign(ctx) {
       by.get(r.faction).push(l);
       if (active) act.get(r.faction).push(l);
     }
-    const pick = (a, b) => (a.length ? median(a) : median(b));
+    const avgOf = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const statOf = G.level.ref === 'median' ? median : avgOf;
+    const pick = (a, b) => (a.length ? statOf(a) : statOf(b));
     const global = pick(allAct, all);
     const own = G.level.own ?? 0.3;
     const W = { weight: 0.6, min: 0.6, max: 1.6, ...(G.level.war || {}) };
@@ -1716,11 +1765,7 @@ module.exports = function createCampaign(ctx) {
       target.set(f, base * war * num);
       factors[f] = { war: Math.round(war * 100) / 100, numbers: Math.round(num * 100) / 100 };
     }
-    if (!smooth) { try { smooth = JSON.parse(q.meta.get('glvl')?.value || '{}'); } catch { smooth = {}; } }
-    const alpha = process.env.GLVL_ALPHA !== undefined ? Number(process.env.GLVL_ALPHA) : (G.level.smoothing ?? 0.15);
-    const step = now - smoothAt >= SMOOTH_MS;
-    for (const [f, v] of target) smooth[f] = smooth[f] === undefined ? v : step ? smooth[f] + (v - smooth[f]) * alpha : smooth[f];
-    if (step) { smoothAt = now; q.setMeta.run('glvl', JSON.stringify(smooth)); }
+    smooth = Object.fromEntries(target); // recalcul direct (pas de lissage) : la carte décide
     // Meilleur joueur actif (à défaut, de tous) : référence des généraux de l'Église de Seiros.
     const top = (allAct.length ? Math.max(...allAct) : all.length ? Math.max(...all) : 0);
     levelCache = { at: now, all: global, top, factors, by: new Map([...target.keys()].map((f) => [f, smooth[f]])) };
@@ -2296,6 +2341,7 @@ module.exports = function createCampaign(ctx) {
       journal('general_spared', { general: gid, faction: v.winner }, t);
       if (userId) {
         cm(userId, 'spare');
+        addSupport(userId, gid, R.spareSupport ?? 15, t); // +15 de soutien avec le général épargné
         const xp = relSum(relBonuses(userId), 'spareXp'); // Ashe
         if (xp) grant(userId, 0, xp, 'relation');
       }
@@ -2498,10 +2544,14 @@ module.exports = function createCampaign(ctx) {
     const holy = here.defense.flatMap((p) => p.effects).find((e) => e.kind === 'holyKnight');
     if (holy && bossPower > 0 && b.attacker === boss) bossPower /= holy.bossDivisor || 1;
     if (bossPower > 0 && b.attacker === boss) bossPower *= 1 - Math.min(90, Math.max(0, ...[...who.defense].filter((id) => typeof id === 'number').map((id) => relSum(relMemo(id), 'bossShield')))) / 100; // Hapi
-    const attack = bossPower + sums.attack;
+    // Drapeau : +X % au total du camp de la faction qui l'a planté.
+    const flags = new Map(q.buffsOf.all(b.id).filter((x) => x.kind === 'flag').map((x) => [x.faction, x.pct]));
+    const flagOf = (fs) => 1 + Math.max(0, ...fs.map((f) => flags.get(f) || 0)) / 100;
+    const attack = (bossPower + sums.attack) * flagOf([b.attacker]);
     // Capitale d'origine tenue par sa faction : plus elle a de territoires, plus sa capitale est dure à prendre.
     const defense = (C.baseDefense * importance(T) + (C.npcDefense[b.defender] || 0) + sums.defense) * (1 + buildEffect(T, 'defensePct') / 100) * capitalGuard(T, owners0)
-      * (supplyCut(T, ws0) ? 1 - CBS.defensePct / 100 : 1); // lignes de ravitaillement de la faction en tête
+      * (supplyCut(T, ws0) ? 1 - CBS.defensePct / 100 : 1) // lignes de ravitaillement de la faction en tête
+      * flagOf(camp.defense);
     // Bonus bruts de soutien (Hubert en attaque, Dedue en défense) : le meilleur de chaque camp s'ajoute aux chances.
     const rawOf = (side, kind) => Math.max(0, ...[...who[side]].filter((id) => typeof id === 'number').map((id) => relSum(relMemo(id), kind)));
     const raw = attack / (attack + defense) + (b.help || 0) / 100 + (rawOf('attack', 'rawAttack') - rawOf('defense', 'rawDefense')) / 100;
@@ -2548,6 +2598,13 @@ module.exports = function createCampaign(ctx) {
     const { chance, decisive } = battleDetail(b);
     const success = roll() < chance;
     q.closeBattle.run(t, success ? 1 : 0, chance, b.id);
+    battleSupport(b, success ? 'attack' : 'defense', t); // +20 de soutien avec les généraux alliés vainqueurs
+    {
+      const winSide = success ? [b.attacker] : defenseCamps(b.defender, b.attacker);
+      const fl = q.buffsOf.all(b.id).find((x) => x.kind === 'flag' && winSide.includes(x.faction));
+      const def = fl && IT.list.find((x) => x.flagPct);
+      if (fl) q.truceSet.run(b.territory, t + hours(def?.flagShieldHours ?? 24, 'ITEM_FLAG_MS'));
+    }
     metric(success ? 'battles_attack_won' : 'battles_defense_won', 1);
     const scale = importance(b.territory);
     const wsB = warState(); // avant le changement de maître
@@ -2566,6 +2623,7 @@ module.exports = function createCampaign(ctx) {
     const shown = (uid, pd) => ({ gold: Math.round(pd.gold * exileMult(uid)), xp: Math.round(pd.xp * exileMult(uid)) });
     if (success) {
       q.setOwner.run(b.attacker, iso(), b.territory);
+      levelCache = null; // niveaux des généraux recalculés après chaque conquête
       battleWear(b, true, decisive, t); // PV : après le changement de camp, un défenseur à 0 PV ne réapparaît pas sur le territoire perdu
       q.setMeta.run('conquest', '1'); // les généraux ne partent en campagne qu'après une première conquête
       q.buildClear.run(b.territory); // les constructions ne survivent pas à la conquête
@@ -2896,6 +2954,21 @@ module.exports = function createCampaign(ctx) {
         rankGold: rank && rank <= podium.length ? C.ranking.rewards[rank - 1] : 0, exileGold, at: t,
       }));
     }
+    // Objets offerts aux participants des factions qui n'ont pas gagné (la dernière en reçoit un rare en plus).
+    {
+      const CI = { items: 2, lastRare: 1, ...(IT.campaignEnd || {}) };
+      const losers = Object.keys(gained).filter((f) => PLAYABLE.has(f) && f !== winner);
+      const last = losers.sort((x, y) => gained[x] - gained[y])[0];
+      for (const f of losers) {
+        for (const { user_id: uid } of q.participants.all(campaign.id, f)) {
+          const got = [];
+          for (let k = 0; k < CI.items; k += 1) { const it = rollFrom(IT.giftPool); if (it) got.push(it); }
+          if (f === last) for (let k = 0; k < CI.lastRare; k += 1) { const it = rollFrom(TR.rare?.guaranteed); if (it) got.push(it); }
+          for (const it of got) giveItem(uid, it);
+          if (got.length) notify(uid, 'campaign_items', { items: got.join(',') });
+        }
+      }
+    }
     // Objectif de faction atteint : prime d'or pour ses participants.
     for (const f of PLAYABLE) {
       const obj = objectiveStatus(f, owners);
@@ -2942,7 +3015,7 @@ module.exports = function createCampaign(ctx) {
     q.newCampaign.run(iso());
     // PV : activés à la première campagne d'une nouvelle saison (start = 'season').
     const nid = currentCampaign().id;
-    if (HP.enabled && HP.start === 'season' && !q.meta.get('hp_from') && (nid - 1) % C.season.campaigns === 0) q.setMeta.run('hp_from', String(nid));
+    if (HP.enabled && (process.env.HP_START || HP.start) === 'season' && !q.meta.get('hp_from') && (nid - 1) % C.season.campaigns === 0) q.setMeta.run('hp_from', String(nid));
     resetGenerals(t);
     journal('campaign_ended', { faction: winner }, t);
     updateFactions(ownersMap(), t);
@@ -3050,14 +3123,14 @@ module.exports = function createCampaign(ctx) {
     };
     for (const r of q.occupants.all()) {
       if (r.user_id !== userId && !r.exile_faction && hidden.has(`${r.faction}:${r.territory}`) && !engaged.has(`${r.user_id}:${r.territory}`)) continue;
-      seat(r.territory, { pseudo: r.pseudo, avatar: r.avatar, faction: r.faction, class: r.class, level: renown(r.xp).level, me: r.user_id === userId, retreating: r.status === 'retreating', hp: hpOnMap ? hpPct(playerHp(r.user_id) || { frac: 1 }) : null });
+      seat(r.territory, { pseudo: r.pseudo, avatar: r.avatar, faction: r.faction, class: r.class, level: renown(r.xp).level, me: r.user_id === userId, retreating: r.status === 'retreating', ...(hpOnMap ? (() => { const h = playerHp(r.user_id) || { cur: 0, max: 0, frac: 1 }; return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }) });
     }
     // Les généraux se voient comme les joueurs ; ceux des factions cachées sur leur base ne se montrent que s'ils y combattent.
     const genEngaged = new Set(q.generalsEngaged.all().map((r) => `${r.gid}:${r.territory}`));
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.faction === C.boss.faction) continue;
       if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
-      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, retreating: false, general: true, lord: isLord(g.gid), hp: hpOnMap ? hpPct(genHpOf(g)) : null, ordered: ordered.has(g.gid) });
+      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, retreating: false, general: true, lord: isLord(g.gid), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid) });
     }
     for (const list of occupants.values()) list.sort((a, b) => (b.me - a.me) || (b.level - a.level) || a.pseudo.localeCompare(b.pseudo));
     const campaign = currentCampaign();
@@ -3344,7 +3417,7 @@ module.exports = function createCampaign(ctx) {
       const partnerOk = !def.partner || levelIdx(pts.get(def.partner) || 0) >= R.levels.findIndex((l) => l.id === (def.partnerLevel || 'C'));
       if (!partnerOk && !def.partnerValues) continue;
       const extra = def.partnerValues && partnerOk ? def.partnerValues[i] || 0 : 0;
-      out.push({ ...def, gid: g.gid, value: def.values[i] + extra, base: def.values[i], extra, partnerOk, ...(def.hp ? { hpValue: def.hp[i] || 0 } : {}) });
+      out.push({ ...def, gid: g.gid, value: def.values[i] + extra, base: def.values[i], extra, partnerOk, ...(def.hp ? { hpValue: def.hp[i] || 0 } : {}), ...(def.power ? { powerValue: def.power[i] || 0 } : {}), ...(def.gold ? { goldValue: def.gold[i] || 0 } : {}) });
     }
     return out;
   }
@@ -3383,7 +3456,11 @@ module.exports = function createCampaign(ctx) {
     let add = 0;
     for (const r of rb) {
       const k = r.kind;
-      const ok = (k === 'vsChurch' && (b.attacker === CH.faction || b.defender === CH.faction))
+      // Claude : tant que l'aptitude du seigneur de ma faction est active, +powerValue % de puissance.
+      if (k === 'gaugeBoost') { if (r.powerValue && activeBuff(mine)) add += r.powerValue; continue; }
+      // Edelgard : contre les factions de sa fiche (factions ; par défaut l'Église), que l'on attaque ou défende.
+      const vsList = config.relations?.bonuses?.[r.gid]?.factions || [CH.faction];
+      const ok = (k === 'vsChurch' && vsList.includes(atk ? b.defender : b.attacker))
         || (k === 'withGeneral' && (rows.some((w) => w.user_id === `g:${r.gid}` && w.side === side) || here[side].some((p) => p.id === `g:${r.gid}`)))
         || (k === 'nearChurch' && [T, ...neighbors(T)].some((n) => owners.get(n) === CH.faction))
         || (k === 'annexAttack' && atk && ANNEX.has(T))
@@ -3416,7 +3493,7 @@ module.exports = function createCampaign(ctx) {
     const exiled = !!ps?.exile_faction;
     for (const id of fx.pathOf(ch)) if (config.classes.find((c) => c.id === id)?.effectText) out.push({ type: 'class', class: id, tone: 'buff' });
     const pts = relPoints(userId);
-    for (const b of relBonuses(userId)) out.push({ type: 'support', general: b.gid, kind: b.kind, value: b.value, base: b.base, extra: b.extra || 0, hp: b.hpValue || 0, territory: b.territory || null, partner: b.partner || null, partnerLevel: b.partnerLevel || null, level: relLevel(pts.get(b.gid) || 0), tone: 'buff' });
+    for (const b of relBonuses(userId)) out.push({ type: 'support', general: b.gid, kind: b.kind, value: b.value, base: b.base, extra: b.extra || 0, hp: b.hpValue || 0, power: b.powerValue || 0, gold: b.goldValue || 0, territory: b.territory || null, partner: b.partner || null, partnerLevel: b.partnerLevel || null, level: relLevel(pts.get(b.gid) || 0), tone: 'buff' });
     const links = side ? playerRelList(userId).filter((x) => x.level && x.faction === side) : [];
     if (links.length) out.push({ type: 'playerSupport', n: links.length, names: links.slice(0, 3).map((x) => x.pseudo).join(', '), cap: RP.bonus.capPct, tone: 'buff' });
     const od = overdriveOf(userId);
@@ -3532,6 +3609,30 @@ module.exports = function createCampaign(ctx) {
     if (row.faction && PLAYABLE.has(row.faction) && capitalLost(row.faction, ownersMap())) out.push({ type: 'capitalLost', pct: C.capital.lossPct || 0, tone: 'debuff' });
     if (row.status === 'alive' && hpOn()) { const h = genHpOf(row); const m = hpMalus(h.frac); if (m) out.push({ type: 'hpLow', pct: m, hp: hpPct(h), tone: 'debuff' }); }
     return out;
+  }
+
+  // Points de soutien gagnés autrement qu'en offrande (bataille gagnée côte à côte), avec le même plafond (un seul S).
+  function addSupport(userId, gid, n, t) {
+    if (!n || !befriendable(gid)) return 0;
+    const pts = relPoints(userId);
+    const cur = pts.get(gid) || 0;
+    const sElsewhere = [...pts].some(([id, v]) => id !== gid && v >= S_POINTS);
+    const next = Math.min(sElsewhere ? S_POINTS - 1 : S_POINTS, cur + n);
+    if (next <= cur) return 0;
+    db.prepare(`INSERT INTO relations (user_id, gid, points, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id, gid) DO UPDATE SET points = excluded.points, updated_at = excluded.updated_at`).run(userId, gid, next, t);
+    return next - cur;
+  }
+  // Bataille gagnée : chaque joueur du camp vainqueur gagne des points de soutien avec les généraux alliés qui y ont combattu.
+  function battleSupport(b, winSide, t) {
+    const n = R.battleWin ?? 20;
+    if (!n) return;
+    const gens = q.generalContribs.all(b.id).filter((c) => c.side === winSide).map((c) => q.general.get(c.gid)).filter((g) => g && g.status === 'alive');
+    if (!gens.length) return;
+    for (const { user_id: uid } of q.sideActors.all(b.id, winSide)) {
+      const side = effFaction(uid);
+      for (const g of gens) if (g.faction === side) addSupport(uid, g.gid, n, t);
+    }
   }
 
   // Offrir une fleur ou envoyer une lettre : 1 action et de l'or, à un général vivant allié à son camp.
@@ -3764,6 +3865,7 @@ module.exports = function createCampaign(ctx) {
         if (db.prepare("SELECT COUNT(*) AS n FROM contributions WHERE battle_id = ? AND side = ? AND user_id <> ? AND kind = 'action'").get(b.id, side, user.id).n) relGold('joinGold', relSum(rb, 'joinGold'));
       };
       const homeXp = () => { const xp = relSum(rb, 'homeXp', (x) => x.territory === here); if (xp) { grant(user.id, 0, xp, 'relation'); relFx.push({ kind: 'homeXp', xp }); } };
+      if ((action === 'attack' || action === 'defend') && q.banAt.get(user.id, here, t)) throw new HttpError(409, 'hammered');
       if (action === 'attack') {
         if (owner === ch.faction || guardians[ch.faction] === owner) throw new HttpError(409, 'invalid_action');
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
@@ -3779,7 +3881,7 @@ module.exports = function createCampaign(ctx) {
         q.addContribution.run(b.id, here, user.id, ch.faction, 'attack', power(ch), t, null, 'action', streak);
         score(user.id, C.ranking.combat);
         addGauge(ch.faction, C.gauge.perAction);
-        if (relRoll() * 100 < relSum(rb, 'gaugeBoost')) addGauge(ch.faction, C.gauge.perAction); // Claude
+        addGauge(ch.faction, relSum(rb, 'gaugeBoost')); // Claude : points de jauge en plus, garantis
         onEvent(user.id, 'combat');
         if (ps.exile_faction) { onEvent(user.id, 'exile_combat'); q.addExileCombat.run(currentCampaign().id, user.id); }
         q.tickDebuff.run(user.id);
@@ -3797,7 +3899,7 @@ module.exports = function createCampaign(ctx) {
           battle ? null : t + C.battleTurns * TURN_MS, 'action', streak);
         score(user.id, C.ranking.combat);
         addGauge(ch.faction, C.gauge.perAction);
-        if (relRoll() * 100 < relSum(rb, 'gaugeBoost')) addGauge(ch.faction, C.gauge.perAction); // Claude
+        addGauge(ch.faction, relSum(rb, 'gaugeBoost')); // Claude : points de jauge en plus, garantis
         onEvent(user.id, 'combat');
         if (ps.exile_faction) { onEvent(user.id, 'exile_combat'); q.addExileCombat.run(currentCampaign().id, user.id); }
         q.tickDebuff.run(user.id);
@@ -3806,7 +3908,9 @@ module.exports = function createCampaign(ctx) {
         if (battle) throw new HttpError(409, 'battle_here');
         bonus = spend(ps, t);
         const m = 1 + relSum(rb, 'territoryBoost', (x) => x.territory === here) / 100; // Petra (le malus d'exil passe par grant)
-        grant(user.id, Math.round(C.gather.gold * m * (1 + buildEffect(here, 'goldPct') / 100)), Math.round(C.gather.xp * m * (1 + buildEffect(here, 'xpPct') / 100)), 'gather');
+        const fert = q.effectAt.get(here, ch.faction, 'fertilizer', t) ? (IT.list.find((x) => x.gatherFactor)?.gatherFactor || 3) : 1; // Engrais
+        grant(user.id, Math.round(C.gather.gold * m * fert * (1 + buildEffect(here, 'goldPct') / 100)), Math.round(C.gather.xp * m * fert * (1 + buildEffect(here, 'xpPct') / 100)), 'gather');
+        if (fert > 1) relFx.push({ kind: 'fertilizer', factor: fert });
         homeXp(); // Monica
         score(user.id, C.ranking.gather);
         onEvent(user.id, 'gather');
@@ -4174,6 +4278,35 @@ module.exports = function createCampaign(ctx) {
         const cancelled = leaveEngagements(user.id, here, true, t);
         q.setTerritory.run(spot, user.id);
         effect = { territory: spot, cancelled };
+      } else if (it.hammer) {
+        // Marteau : seulement pour une faction désavantagée ; les actions ennemies de la bataille d'ici sont annulées,
+        // et ces joueurs ne peuvent plus attaquer ni défendre ici pendant un temps.
+        if (!disadvantaged().has(side)) throw new HttpError(409, 'item_not_disadvantaged');
+        const b = battleHere();
+        const foeSide = b.attacker === side ? 'defense' : 'attack';
+        const foes = q.enemyActions.all(b.id, foeSide).map((r) => r.user_id).filter((u) => effFaction(u) !== side);
+        if (!foes.length) throw new HttpError(409, 'item_no_enemy_action');
+        q.invTake.run(user.id, item);
+        q.dropActions.run(b.id, foeSide);
+        const until = t + hours(it.banHours || 1, 'ITEM_BAN_MS');
+        for (const u of foes) { q.setBan.run(u, here, until); notify(u, 'hammered', { territory: here, pseudo: ch.pseudo }); }
+        journal('hammer', { pseudo: ch.pseudo, territory: here, faction: side, n: foes.length }, t);
+        effect = { cancelled: foes.length, until };
+      } else if (it.flagPct) {
+        // Drapeau : +X % au total de mon camp dans la bataille d'ici ; si ma faction gagne, territoire insaisissable.
+        const b = battleHere();
+        if (q.addBuff.run(b.id, side, 'flag', it.flagPct).changes !== 1) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        journal('flag', { pseudo: ch.pseudo, territory: here, faction: side }, t);
+        effect = { pct: it.flagPct, flag: true };
+      } else if (it.gatherFactor) {
+        // Engrais : récolte multipliée sur ce territoire de ma faction pendant un temps.
+        if ((owners.get(here) ?? null) !== side) throw new HttpError(409, 'item_not_mine');
+        if (q.effectAt.get(here, side, 'fertilizer', t)) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        const until = t + hours(it.effectHours || 1, 'ITEM_FERT_MS');
+        q.setEffect.run(here, side, 'fertilizer', until);
+        effect = { factor: it.gatherFactor, until };
       } else if (it.refillActions) {
         // Energy drink : la réserve d'actions est remplie au maximum.
         const n = refillActions(user.id);

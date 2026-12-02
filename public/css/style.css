@@ -549,6 +549,10 @@ html { touch-action: manipulation; } /* pas de zoom au double tap (le pincement 
 .rar-legendary { border-color: #f6d77a; color: #f6d77a; }
 .pf-weapon { display: inline-flex; align-items: center; gap: 6px; }
 .pf-weapon .inv-img { width: 22px; height: 22px; }
+.who-hp { display: inline-flex; align-items: center; gap: 4px; }
+.who-hp small { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.hp-pool { pointer-events: none; }
+.secret-shop { border-color: #8e5cff; background: linear-gradient(180deg, #24183f, var(--panel)); }
 .item-card.rare { border-color: #b48cff; box-shadow: 0 0 10px #8e5cff33; }
 .rare-pill { font-size: .66rem; padding: 1px 6px; border-color: #b48cff; color: #d9c6ff; vertical-align: middle; }
 .item-target { max-width: 140px; font: inherit; font-size: .8rem; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }

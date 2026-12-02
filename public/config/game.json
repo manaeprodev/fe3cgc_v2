@@ -86,8 +86,8 @@
         "en": "Hit points"
       },
       "text": {
-        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -12, défense perdue -10. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV.\n\nLes PV remontent seuls, à chaque heure pleine : +3, +6 sur un territoire allié sans bataille, +2 de plus par niveau d'Infirmerie (nouveau bâtiment), et deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas. Fiole : 150 or pour +8 PV, sans action, 3 par jour.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 3 PV de plus (5 face à un Cavalier archer), une fois par vainqueur. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
-        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -12, defence lost -10. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP.\n\nHP come back on their own, every full hour: +3, +6 on an allied territory without a battle, +2 more per Infirmary level (new building), and twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack. Vulnerary: 150 gold for +8 HP, no action, 3 per day.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 3 more HP (5 against a Bow Knight), once per victor. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
+        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -12, défense perdue -10. Le vainqueur perd plus ou moins selon ses chances de victoire : ×0,5 avec 90 % de chances ou plus, ×1 à 50 %, jusqu'à ×2,5 avec 10 % ou moins (gagner sur un coup de chance coûte cher). Un attaquant vainqueur qui tombe à 0 PV n'est pas mis hors de combat : il reste à 1 PV et doit se replier. Si tous les attaquants (joueurs et généraux) tombent, c'est une victoire à la Pyrrhus : le territoire n'est pas conquis et les défenseurs l'emportent. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV. Un joueur tombé à 0 PV (y compris après une victoire) ne peut plus attaquer avant d'avoir remonté ses PV à 15.\n\nLes PV remontent seuls, à chaque heure pleine : +3, +6 sur un territoire allié sans bataille, +2 de plus par niveau d'Infirmerie (nouveau bâtiment), et deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas. Fiole : 150 or pour +8 PV, sans action, 3 par jour.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 3 PV de plus (5 face à un Cavalier archer), une fois par vainqueur. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
+        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -12, defence lost -10. The winner loses more or less depending on their odds of victory: ×0.5 with 90% odds or more, ×1 at 50%, up to ×2.5 with 10% or less (a lucky win costs dearly). A winning attacker who drops to 0 HP is not knocked out: they stay at 1 HP and must retreat. If every attacker (players and generals) falls, it is a Pyrrhic victory: the territory is not conquered and the defenders win. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP. A player who fell to 0 HP (even after a win) cannot attack again until their HP are back to 15.\n\nHP come back on their own, every full hour: +3, +6 on an allied territory without a battle, +2 more per Infirmary level (new building), and twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack. Vulnerary: 150 gold for +8 HP, no action, 3 per day.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 3 more HP (5 against a Bow Knight), once per victor. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
       }
     },
     {
@@ -2940,6 +2940,7 @@
         "overdriveFactor": 2
       },
       "koReturnPct": 50,
+      "healLock": 15,
       "heal": {
         "monk": 6,
         "priest": 9,
@@ -2968,6 +2969,30 @@
         "free": 2,
         "perBattle": 1,
         "max": 6
+      },
+      "winOdds": {
+        "points": [
+          [
+            0.1,
+            2.5
+          ],
+          [
+            0.3,
+            1.75
+          ],
+          [
+            0.5,
+            1
+          ],
+          [
+            0.7,
+            0.75
+          ],
+          [
+            0.9,
+            0.5
+          ]
+        ]
       }
     },
     "comeback": {
@@ -3309,6 +3334,10 @@
             {
               "fr": "Fatigue : au-delà de 2 attaques en 3 heures, chaque attaque coûte de plus en plus de PV.",
               "en": "Fatigue: beyond 2 attacks in 3 hours, each attack costs more and more HP."
+            },
+            {
+              "fr": "PV du vainqueur selon ses chances : gagner sur un coup de chance coûte jusqu'à 2,5 fois plus de PV, une victoire nette moitié moins. Un attaquant vainqueur à 0 PV doit se replier, et un joueur tombé à 0 PV ne peut plus attaquer avant d'être soigné jusqu'à 15 PV ; si tous les attaquants tombent, victoire à la Pyrrhus : le territoire reste aux défenseurs.",
+              "en": "Winner's HP by odds: a lucky win costs up to 2.5 times more HP, a clear win half as much. A winning attacker at 0 HP must retreat, and a player who fell to 0 HP cannot attack again until healed back to 15 HP; if every attacker falls, it is a Pyrrhic victory: the territory stays with the defenders."
             }
           ]
         },

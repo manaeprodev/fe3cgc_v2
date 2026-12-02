@@ -408,6 +408,7 @@ module.exports = function createCampaign(ctx) {
     if (!cols('generals').includes('hp')) db.exec('ALTER TABLE generals ADD COLUMN hp REAL NOT NULL DEFAULT 1');
     // PV en points entiers (patch 2.0) : vide = pleine santé ; remplace la fraction « hp » (laissée de côté, plus lue).
     if (!cols('player_state').includes('hp_pts')) db.exec('ALTER TABLE player_state ADD COLUMN hp_pts INTEGER');
+    if (!cols('player_state').includes('heal_lock')) db.exec('ALTER TABLE player_state ADD COLUMN heal_lock INTEGER NOT NULL DEFAULT 0');
     if (!cols('generals').includes('hp_pts')) db.exec('ALTER TABLE generals ADD COLUMN hp_pts INTEGER');
     if (!cols('generals').includes('reinforcing')) db.exec('ALTER TABLE generals ADD COLUMN reinforcing INTEGER');
   }
@@ -744,6 +745,7 @@ module.exports = function createCampaign(ctx) {
     if (hpOn()) {
       const hh = playerHp(uid);
       if (hh) storePlayerHp(uid, Math.max(hh.cur, hpUp((hh.max * HP.koReturnPct) / 100)), hh.max);
+      if (byHp) setHealLock(uid);
       const mar = relSum(relBonuses(uid), 'woundHeal'); // Marianne : soin immédiat après une blessure
       if (mar > 0) healed = healPlayer(uid, mar);
     }
@@ -1468,6 +1470,17 @@ module.exports = function createCampaign(ctx) {
   // soutiens). Tous les gains et toutes les pertes sont des entiers, arrondis au-dessus.
   const hpUp = (n) => Math.max(0, Math.ceil((Number(n) || 0) - 1e-9));
   const ptsOf = (stored, max) => (stored == null ? max : Math.max(0, Math.min(max, Math.round(stored))));
+  // Tombé à 0 PV : plus d'attaque tant que les PV ne sont pas remontés à `healLock` (plafonné aux PV max).
+  function setHealLock(uid) { db.prepare('UPDATE player_state SET heal_lock = 1 WHERE user_id = ?').run(uid); }
+  function healLockNeed(uid) {
+    if (!hpOn()) return 0;
+    const ps = q.state.get(uid);
+    if (!ps || !ps.heal_lock) return 0;
+    const h = playerHp(uid, ps);
+    const need = Math.min(HP.healLock ?? 15, h ? h.max : 0);
+    if (!h || h.cur >= need) { db.prepare('UPDATE player_state SET heal_lock = 0 WHERE user_id = ?').run(uid); return 0; }
+    return need;
+  }
   function playerHp(uid, ps = q.state.get(uid), ch = q.char.get(uid)) {
     if (!ps || !ch) return null;
     const max = hpMaxPlayer(uid, ch.class);
@@ -1558,15 +1571,29 @@ module.exports = function createCampaign(ctx) {
     for (const c of q.generalContribs.all(b.id)) if (GEN.has(c.gid)) parts.push({ id: `g:${c.gid}`, side: c.side, eff: genEffects(c.gid), desp: despPct(q.general.get(c.gid)?.faction, ws) });
     return parts;
   }
-  function wearOf(part, parts, success, decisive) {
+  // PV perdus par le vainqueur selon ses chances de victoire (hp.winOdds : points [chances, multiplicateur], interpolés) :
+  // gagner avec peu de chances coûte cher, une victoire nette presque rien.
+  function oddsFactor(p) {
+    const pts = (HP.winOdds?.points || [[0.1, 2.5], [0.3, 1.75], [0.5, 1], [0.7, 0.75], [0.9, 0.5]]).slice().sort((a, b) => a[0] - b[0]);
+    if (p <= pts[0][0]) return pts[0][1];
+    if (p >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+    for (let i = 1; i < pts.length; i += 1) {
+      const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i];
+      if (p <= x1) return y0 + (y1 - y0) * ((p - x0) / (x1 - x0));
+    }
+    return 1;
+  }
+  function wearOf(part, parts, success, decisive, chance = null) {
     const won = (part.side === 'attack') === success;
     const best = (list, kind, field) => Math.max(0, ...list.flatMap((x) => x.eff.filter((e) => e.kind === kind).map((e) => Number(e[field]) || 0)));
     const mates = parts.filter((x) => x.side === part.side);
     const foes = parts.filter((x) => x.side !== part.side);
-    let loss = hpLoss(part.side, success, decisive) - best(mates, 'hpGuard', 'pts') + (won ? 0 : best(foes, 'hpWound', 'pts'));
+    let base = hpLoss(part.side, success, decisive);
+    if (won && chance != null && process.env.TEST_NO_ODDS !== '1') base = hpUp(base * oddsFactor(part.side === 'attack' ? chance : 1 - chance)); // chances du vainqueur
+    let loss = base - best(mates, 'hpGuard', 'pts') + (won ? 0 : best(foes, 'hpWound', 'pts'));
     if (!won && part.desp) loss -= CBD.hpLessLoss; // Force du désespoir
     loss += best(foes, 'hpCut', 'pts'); // dague : les ennemis perdent des PV en plus, quelle que soit l'issue
-    if (part.side === 'attack' && typeof part.id === 'number') loss += fatigueOf(part.id); // fatigue des attaques à la chaîne
+    if (part.side === 'attack' && typeof part.id === 'number') loss += fatigueOf(part.id, Date.now(), 1); // fatigue (la bataille en cours compte)
     const dodge = best([part], 'hpDodge', 'pct');
     if (dodge && hpRoll() * 100 < dodge) loss = 0;
     let gain = 0;
@@ -1576,30 +1603,59 @@ module.exports = function createCampaign(ctx) {
     }
     return { loss: Math.max(0, loss), gain };
   }
+  // Usure de tous les combattants d'une bataille (joueurs et généraux), tirée une seule fois (l'esquive est aléatoire).
+  function computeWear(b, success, decisive, chance) {
+    const parts = wearParts(b);
+    return new Map(parts.map((p) => [p.id, { ...wearOf(p, parts, success, decisive, chance), side: p.side }]));
+  }
+  // Tomberait-il à 0 PV avec cette usure ? (Bouclier sacré : non.)
+  function wouldFall(id, w) {
+    if (typeof id === 'number') {
+      const h = playerHp(id);
+      if (!h) return false;
+      if (h.cur - hpUp(w.loss) > 0) return false;
+      return !(ctx.statOf && ctx.statOf(id, 'item_shield'));
+    }
+    const g = q.general.get(String(id).slice(2));
+    if (!g || g.status !== 'alive') return true;
+    if (isLord(g.gid) || g.gid === CH.lord || g.gid === CH.immaculate) return false; // ils restent à 1 PV
+    return genHpOf(g).cur - hpUp(w.loss) <= 0;
+  }
   // Usure d'une bataille pour les joueurs qui y ont agi. Renvoie ceux qui sont tombés à 0 PV (déjà mis hors de combat).
-  function battleWear(b, success, decisive, t) {
+  // Un attaquant vainqueur qui tombe n'est pas mis hors de combat : il reste à 1 PV et doit se replier.
+  function battleWear(b, success, decisive, t, wear = null) {
     const ko = new Set();
     if (!hpOn()) return ko;
-    const parts = wearParts(b);
-    for (const part of parts) {
-      if (typeof part.id !== 'number') continue;
-      const w = wearOf(part, parts, success, decisive);
-      if (hurtPlayer(part.id, w.loss, t)) ko.add(part.id);
-      else if (w.gain) healPlayer(part.id, w.gain);
+    const W = wear || computeWear(b, success, decisive, null);
+    for (const [id, w] of W) {
+      if (typeof id !== 'number') continue;
+      if (success && w.side === 'attack') {
+        const h = playerHp(id);
+        if (h && h.cur - hpUp(w.loss) <= 0 && !(ctx.statOf && ctx.statOf(id, 'item_shield'))) {
+          storePlayerHp(id, 1, h.max);
+          setHealLock(id);
+          forceRetreat([id], b.attacker, C.revive.attackerMultiplier ?? 1, [], t);
+          notify(id, 'fell_after_win', { territory: b.territory });
+          continue;
+        }
+      }
+      if (hurtPlayer(id, w.loss, t)) ko.add(id);
+      else if (w.gain) healPlayer(id, w.gain);
     }
     return ko;
   }
   // Usure des généraux encore debout après la bataille. À 0 PV, un général meurt d'épuisement, sauf les seigneurs (et l'Immaculée),
   // qui restent à 1 PV.
-  function generalsWear(b, success, decisive, t) {
+  function generalsWear(b, success, decisive, t, wear = null) {
     if (!hpOn()) return;
     const parts = wearParts(b);
+    const W = wear || computeWear(b, success, decisive, null);
     for (const c of q.generalContribs.all(b.id)) {
       const row = q.general.get(c.gid);
       if (!row || row.status !== 'alive' || !GEN.has(row.gid)) continue;
       const h = genHpOf(row);
       if (fellBack.has(row.gid)) continue; // replié et soigné après un renfort perdu
-      const w = wearOf(parts.find((x) => x.id === `g:${c.gid}`) || { id: `g:${c.gid}`, side: c.side, eff: [] }, parts, success, decisive);
+      const w = W.get(`g:${c.gid}`) || wearOf(parts.find((x) => x.id === `g:${c.gid}`) || { id: `g:${c.gid}`, side: c.side, eff: [] }, parts, success, decisive);
       const left = h.cur - hpUp(w.loss);
       if (left > 0) { storeGenHp(row, Math.min(h.max, left + hpUp(w.gain)), h.max); continue; }
       if (isLord(row.gid) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); continue; }
@@ -2596,7 +2652,18 @@ module.exports = function createCampaign(ctx) {
 
   function resolveBattle(b, t) {
     const { chance, decisive } = battleDetail(b);
-    const success = roll() < chance;
+    let success = roll() < chance;
+    let wear = hpOn() ? computeWear(b, success, decisive, chance) : null;
+    // Victoire à la Pyrrhus : tous les attaquants (joueurs et généraux) tomberaient : le territoire n'est pas conquis.
+    if (success && wear) {
+      const atk = [...wear].filter(([, w]) => w.side === 'attack');
+      if (atk.length && atk.every(([id, w]) => wouldFall(id, w))) {
+        success = false;
+        wear = computeWear(b, false, decisive, chance);
+        journal('pyrrhic', { territory: b.territory, attacker: b.attacker, faction: b.defender }, t);
+        for (const [id] of atk) if (typeof id === 'number') notify(id, 'pyrrhic', { territory: b.territory });
+      }
+    }
     q.closeBattle.run(t, success ? 1 : 0, chance, b.id);
     battleSupport(b, success ? 'attack' : 'defense', t); // +20 de soutien avec les généraux alliés vainqueurs
     {
@@ -2624,7 +2691,7 @@ module.exports = function createCampaign(ctx) {
     if (success) {
       q.setOwner.run(b.attacker, iso(), b.territory);
       levelCache = null; // niveaux des généraux recalculés après chaque conquête
-      battleWear(b, true, decisive, t); // PV : après le changement de camp, un défenseur à 0 PV ne réapparaît pas sur le territoire perdu
+      battleWear(b, true, decisive, t, wear); // PV : après le changement de camp, un défenseur à 0 PV ne réapparaît pas sur le territoire perdu
       q.setMeta.run('conquest', '1'); // les généraux ne partent en campagne qu'après une première conquête
       q.buildClear.run(b.territory); // les constructions ne survivent pas à la conquête
       fp(b.attacker, 'conquests');
@@ -2680,13 +2747,13 @@ module.exports = function createCampaign(ctx) {
         forceRetreat(present, b.defender, 1, attackers.flatMap((uid) => effectsOfUser(uid)), t);
       }
       settleGenerals(b, true, null, t);
-      generalsWear(b, true, decisive, t);
+      generalsWear(b, true, decisive, t, wear);
       if (b.general === CH.immaculate && b.territory === CH.seat && awakening()) awakeningOver(true, b, t);
     } else {
       // Défense assurée en partie par les gardiens du territoire (Loups de cendre pour l'Église) : c'est eux qui en profitent.
       const guard = Object.keys(guardians).find((f) => guardians[f] === b.defender && q.defenderFactions.all(b.id).some((r) => r.faction === f));
       if (guard) q.setCredit.run(guard, b.id);
-      battleWear(b, false, decisive, t); // PV : un attaquant à 0 PV est déjà mis hors de combat, il n'a pas à se replier
+      battleWear(b, false, decisive, t, wear); // PV : un attaquant à 0 PV est déjà mis hors de combat, il n'a pas à se replier
       // Une attaque ratée a un prix : les attaquants restés sur place doivent se replier à temps, sinon ils tombent (retour plus cher).
       const stuck = q.sideActors.all(b.id, 'attack').map((r) => r.user_id).filter((uid) => {
         const st = q.state.get(uid);
@@ -2694,7 +2761,7 @@ module.exports = function createCampaign(ctx) {
       });
       forceRetreat(stuck, b.attacker, C.revive.attackerMultiplier ?? 1, q.sideActors.all(b.id, 'defense').flatMap((r) => effectsOfUser(r.user_id)), t);
       settleGenerals(b, false, guard || b.defender, t);
-      generalsWear(b, false, decisive, t);
+      generalsWear(b, false, decisive, t, wear);
       // Raid des Serpents mené par un général : repoussé, il meurt.
       if (b.general === CH.immaculate) {
         if (b.territory === CH.seat) waveRepelled(b, guard || b.defender, t); // assaut de l'Immaculée repoussé
@@ -3868,6 +3935,8 @@ module.exports = function createCampaign(ctx) {
       if ((action === 'attack' || action === 'defend') && q.banAt.get(user.id, here, t)) throw new HttpError(409, 'hammered');
       if (action === 'attack') {
         if (owner === ch.faction || guardians[ch.faction] === owner) throw new HttpError(409, 'invalid_action');
+        const lockNeed = healLockNeed(user.id);
+        if (lockNeed) throw new HttpError(409, 'needs_heal');
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
         if (shieldUntil(here, owners, t)) throw new HttpError(409, 'untouchable');
         if (phase(t) === 'closing') throw new HttpError(409, 'campaign_closing');

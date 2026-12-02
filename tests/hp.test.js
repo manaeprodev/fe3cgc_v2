@@ -300,10 +300,19 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     await C.Rouge1('/map');
     check('un général vainqueur perd aussi des PV (Ferdinand, Paladin : 5 - 2)', near(genHp('ferdinand').hp, 1 - 3 / fMax), JSON.stringify(genHp('ferdinand')));
     resetMap();
-    run("UPDATE generals SET territory = 'aegir', status = 'alive' WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 3 / fMax);
+    // Seul attaquant, il tomberait en gagnant : victoire à la Pyrrhus, le territoire n'est pas conquis.
+    run("UPDATE generals SET territory = 'rowe', status = 'alive' WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 3 / fMax);
     battle('rowe', 'rouge', 'bleue', [], -1000, [['ferdinand', 'attack']]);
     await C.Rouge1('/map');
-    check('à 0 PV, un général meurt d\'épuisement', genHp('ferdinand').status === 'dead', JSON.stringify(genHp('ferdinand')));
+    check('seul attaquant à bout de forces : victoire à la Pyrrhus, Rowe reste aux Lions', row("SELECT faction FROM territories WHERE id = 'rowe'").faction === 'bleue' && (await C.Rouge1('/journal')).d.events.some((e) => e.type === 'pyrrhic' && e.params.territory === 'rowe'));
+    check('… et Ferdinand est vaincu', genHp('ferdinand').status !== 'alive', JSON.stringify(genHp('ferdinand')));
+    // Avec un joueur attaquant encore debout, la conquête tient et le général meurt d'épuisement.
+    resetMap();
+    run("UPDATE generals SET territory = 'rowe', status = 'alive' WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 3 / fMax);
+    set('Rouge1', "UPDATE player_state SET territory = 'rowe', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 1);
+    battle('rowe', 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge']], -1000, [['ferdinand', 'attack']]);
+    await C.Rouge1('/map');
+    check('à 0 PV, un général meurt d\'épuisement (la conquête tient grâce à Rouge1)', genHp('ferdinand').status === 'dead' && row("SELECT faction FROM territories WHERE id = 'rowe'").faction === 'rouge', JSON.stringify(genHp('ferdinand')));
     check('journal : mort d\'épuisement', (await C.Rouge1('/journal')).d.events.some((e) => e.type === 'general_exhausted' && e.params.general === 'ferdinand'));
     resetMap();
     const eMax = maxOf(genClass('edelgard'));

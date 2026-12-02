@@ -17,6 +17,7 @@ const start = (env = {}) => {
   delete base.HP_ON;
   delete base.LEVEL_UP_GOLD;
   delete base.LEVEL_UP_REFILL;
+  base.HP_START = 'season'; // la suite vérifie l'activation à la nouvelle saison
   server = spawn(process.execPath, [serverFile], {
     env: { ...base, PORT: String(PORT), DATA_DIR: dataDir, TURN_SECONDS: '2', BOSS_CHANCE: '0', CADENCE_GOLD: '0', TEST_HOUR: '12', GEN_ATTACK_CHANCE: '0', TEST_RAID_ROLL: '1', TEST_ROLL: '0', TEST_MOVE_ROLL: '0.999', TEST_REL_ROLL: '0.999', ...env },
     stdio: ['ignore', 'ignore', 'inherit'],

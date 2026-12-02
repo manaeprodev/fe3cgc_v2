@@ -160,7 +160,7 @@ const notes = async (n) => (await C[n]('/notifications')).d.notifications;
     await restart({ ITEM_GIFT_MS: '0', TEST_END_AT: String(Date.now() + 10 * 3_600_000), OVERDRIVE_HOURS: '24' });
     const shopJ = (await C.Jaune1('/inventory')).d.shop;
     const shopB = (await C.Bleu1('/inventory')).d.shop;
-    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425', shopJ.map((x) => x.price).join(',') === '250,425' && shopJ.every((x) => x.discountPct === 50), JSON.stringify(shopJ));
+    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425', shopJ.filter((x) => !x.secret).map((x) => x.price).join(',') === '250,425' && shopJ.filter((x) => !x.secret).every((x) => x.discountPct === 50), JSON.stringify(shopJ));
     check('Lions : plein tarif', shopB.map((x) => x.price).join(',') === '500,850', JSON.stringify(shopB));
   } catch (e) {
     failures += 1;

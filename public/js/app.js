@@ -786,6 +786,27 @@ async function renderMap() {
         for (const g of groups.values()) if (g[i]) { others.push(g[i]); added = true; }
         if (!added) break;
       }
+      // Jauge de PV par faction sous les pastilles : PV cumulés de tous ses membres présents (joueurs et généraux).
+      const pools = new Map();
+      for (const o of st.occupants || []) {
+        if (!o.hpMax) continue;
+        const k = o.faction || '_';
+        const p = pools.get(k) || { cur: 0, max: 0 };
+        p.cur += o.hpCur; p.max += o.hpMax;
+        pools.set(k, p);
+      }
+      if (pools.size) {
+        const w = 34 * u, h = 4.2 * u, gap = 2 * u;
+        let gy = s.y + (others.length ? 33 : 14) * u;
+        for (const [f, p] of pools) {
+          const pct = Math.max(0, Math.min(1, p.cur / p.max));
+          const col = pct < 0.25 ? '#e5484d' : pct < 0.5 ? '#f5a524' : '#4caf7a';
+          parts.push(`<g class="hp-pool"><title>${esc(t('hp.pool', { faction: loc(faction(f)?.name) || '', hp: p.cur, max: p.max }))}</title>
+            <rect x="${s.x - w / 2 - 0.8 * u}" y="${gy - 0.8 * u}" width="${w + 1.6 * u}" height="${h + 1.6 * u}" rx="${1.6 * u}" fill="#12141cd9" stroke="${esc(faction(f)?.color || '#888')}" stroke-width="${0.9 * u}"/>
+            <rect x="${s.x - w / 2}" y="${gy}" width="${w * pct}" height="${h}" rx="${1 * u}" fill="${col}"/></g>`);
+          gy += h + gap + 1.6 * u;
+        }
+      }
       if (others.length) {
         const shown = others.slice(0, 3);
         const extra = others.length > 3;
@@ -1052,7 +1073,7 @@ async function renderMap() {
     return `<span class="who ${o.me ? 'me' : ''} ${o.general ? 'general' : ''}" style="--c:${esc(of?.color || '#888')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
         <img src="${occImg(o)}" alt=""><span><b>${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>
         <small>${flag(o.faction)}<img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${o.general ? `<em>${esc(t('camp.general'))}</em> · ` : ''}${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</small>
-        ${o.hp != null ? `<i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>` : ''}</span></span>`;
+        ${o.hp != null ? `<span class="who-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>\u2764\uFE0F ${o.hpCur}/${o.hpMax}</small>` : ''}</span>` : ''}</span></span>`;
   }).join('')}</div>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}
@@ -1429,6 +1450,7 @@ function notifText(n) {
   if (n.type === 'general_order') p.order = t(`order.kind.${n.params.kind}`);
   if (p.distinction) p.distinction = loc((state.config.distinctions || []).find((x) => x.id === p.distinction)?.name) || p.distinction;
   if (p.item) p.item = itemName(n.params.item);
+  if (n.type === 'campaign_items' && p.items) p.items = String(n.params.items).split(',').map(itemName).join(', ');
   if (n.type === 'feat' && p.feat) p.feat = `${featDef(n.params.feat)?.icon || ''} ${featLabel(n.params.feat, n.params.tier)}`.trim();
   for (const k of ['territory', 'home']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
   for (const k of ['gold', 'xp', 'points', 'rank']) if (typeof p[k] === 'number') p[k] = fmtNum(p[k]);
@@ -1911,7 +1933,7 @@ function relBonusHtml(g, idx) {
   const lv = state.relations.levels;
   const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
   const i = Math.max(0, idx);
-  const text = t(`relb.${bd.kind}`, { v: fmtNum(bd.values[i]), w: fmtNum(bd.partnerValues?.[i] ?? 0), hp: fmtNum(bd.hp?.[i] ?? 0), name: g.name, partner: bd.partner ? generalName(bd.partner) : '', level: bd.partnerLevel || '', territory: bd.territory ? terrName(bd.territory) : '' });
+  const text = t(`relb.${bd.kind}`, { v: fmtNum(bd.values[i]), w: fmtNum(bd.partnerValues?.[i] ?? 0), hp: fmtNum(bd.hp?.[i] ?? 0), p: fmtNum(bd.power?.[i] ?? 0), g: fmtNum(bd.gold?.[i] ?? 0), name: g.name, partner: bd.partner ? generalName(bd.partner) : '', level: bd.partnerLevel || '', territory: bd.territory ? terrName(bd.territory) : '' });
   const status = g.state !== 'allied' ? t('rel.bonusInactive') : idx < 0 ? t('rel.bonusLocked') : t('rel.bonusActive');
   return `<div class="rel-bonus ${g.state === 'allied' && idx >= 0 ? 'on' : ''}"><strong>\u2728 ${esc(t('rel.bonus'))}</strong>
     <p class="small">${esc(text)}</p>
@@ -2017,7 +2039,7 @@ function modText(m) {
   const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
   switch (m.type) {
     case 'class': return `${className(m.class)} : ${effectText(klass(m.class))}`;
-    case 'support': return `${generalName(m.general)} (${m.level}) : ${t(`relb.${m.kind}`, { v: fmtNum(m.base ?? m.value), w: fmtNum(m.extra || 0), hp: fmtNum(m.hp || 0), name: generalName(m.general), partner: m.partner ? generalName(m.partner) : '', level: m.partnerLevel || '', territory: m.territory ? terrName(m.territory) : '' })}`;
+    case 'support': return `${generalName(m.general)} (${m.level}) : ${t(`relb.${m.kind}`, { v: fmtNum(m.base ?? m.value), w: fmtNum(m.extra || 0), hp: fmtNum(m.hp || 0), p: fmtNum(m.power || 0), g: fmtNum(m.gold || 0), name: generalName(m.general), partner: m.partner ? generalName(m.partner) : '', level: m.partnerLevel || '', territory: m.territory ? terrName(m.territory) : '' })}`;
     case 'perk': return t(`perk.${m.perk}`, { n: m.n, max: m.max, hp: m.hp, faction: m.faction ? loc(faction(m.faction)?.name) : '', place: m.place ? terrName(m.place) : '' });
     case 'lord': { const ab = state.config.campaign?.lords?.[m.faction]?.ability; return t('mods.lordActive', { title: loc(ab?.title), effect: loc(ab?.description) }); }
     case 'overdrive': return t(m.level === 'plus' ? 'mods.overdrivePlus' : 'mods.overdrive', m);
@@ -2178,8 +2200,10 @@ async function renderInventory() {
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
-    const shop = data.shop.map((x) => card(x.id, `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`)).join('');
+    const shopRow = (x) => card(x.id, `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`);
+    const shop = data.shop.filter((x) => !x.secret).map(shopRow).join('');
     view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}
+      ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
       <section class="card"><h2>${esc(t('inv.mine'))}</h2><p class="muted small">${esc(t('inv.hint'))}</p><div class="item-list">${inv}</div></section>
       <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
         <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>`;
@@ -2204,6 +2228,9 @@ async function renderInventory() {
       if (u.hp) return t('inv.usedHp', { name: n, hp: u.hp });
       if (u.endsAt) return t('inv.usedRush', { name: n });
       if (u.fog) return t(u.battle ? 'inv.usedFogBattle' : 'inv.usedFog', { name: n });
+      if (u.flag) return t('inv.usedFlag', { name: n, n: u.pct });
+      if (u.cancelled != null) return t('inv.usedHammer', { name: n, n: u.cancelled });
+      if (u.factor) return t('inv.usedFertilizer', { name: n, n: u.factor });
       if (u.pct) return t('inv.usedBanner', { name: n, n: u.pct });
       if (u.revived) return t('inv.usedLetter', { name: n, pseudo: u.revived });
       if (u.actions && itemDef(u.item)?.refillActions) return t('inv.usedEnergy', { name: n, n: u.actions });

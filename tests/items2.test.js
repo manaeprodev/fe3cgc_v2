@@ -64,7 +64,7 @@ const freeOf = (f, skip = []) => MAP.territories.filter((t) => t.faction === f &
     await mk('Bleu1', 'bleue'); await mk('Bleu2', 'bleue');
     const R = freeOf('rouge');
     const B = freeOf('bleue');
-    check('17 objets dans la config, ravitaillement toutes les 12 h', GAME.items.list.length === 17 && GAME.items.giftHours === 12);
+    check('20 objets dans la config, ravitaillement toutes les 12 h', GAME.items.list.length === 20 && GAME.items.giftHours === 12);
 
     console.log('# Élixir, Rations');
     place('Rouge1', R[0]);

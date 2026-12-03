@@ -1032,5 +1032,7 @@
   "journal.loot_chest": "{general} lâche {weapon} dans un coffre à {territory}.",
   "journal.loot_opened": "{pseudo} ({faction}) récupère {weapon} à {territory} !",
   "journal.lord_fallback": "{general}, vaincu, se replie à {territory}.",
-  "journal.nabatean_breath": "Le Souffle des Nabatéens de l'Immaculée emporte {territory} ({from})."
+  "journal.nabatean_breath": "Le Souffle des Nabatéens de l'Immaculée emporte {territory} ({from}).",
+  "teaser.label": "Bientôt",
+  "teaser.gotIt": "J'ai hâte !"
 }

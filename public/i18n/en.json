@@ -1027,5 +1027,7 @@
   "journal.loot_chest": "{general} drops {weapon} in a chest at {territory}.",
   "journal.loot_opened": "{pseudo} ({faction}) takes {weapon} at {territory}!",
   "journal.lord_fallback": "{general}, defeated, falls back to {territory}.",
-  "journal.nabatean_breath": "The Immaculate One's Breath of the Nabateans sweeps {territory} ({from})."
+  "journal.nabatean_breath": "The Immaculate One's Breath of the Nabateans sweeps {territory} ({from}).",
+  "teaser.label": "Coming soon",
+  "teaser.gotIt": "Can't wait!"
 }

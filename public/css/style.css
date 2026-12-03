@@ -1010,3 +1010,24 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 .tri-line { margin: .25rem 0 0; }
 .tri-line.good { color: #6fd08c; }
 .tri-line.bad { color: #ff8a8d; }
+
+/* Teaser de la prochaine mise à jour */
+.teaser-modal, .teaser-card { border: 1px solid #c9a25a; background: radial-gradient(120% 80% at 50% 0%, #3b2c14 0%, var(--panel) 60%); }
+.teaser-modal .patch-modal-body { padding-top: 16px; }
+.teaser-modal .patch-hero + .patch-modal-body { padding-top: 12px; }
+/* L'illustration du teaser porte son propre texte en bas : affichée en entier, sans fondu ni recadrage. */
+.teaser-modal .patch-hero, .teaser-card .patch-hero { margin: 0; max-height: none; aspect-ratio: auto; }
+.teaser-card { overflow: hidden; }
+.teaser-card .patch-hero { margin: -14px -14px 0; }
+.teaser-modal .patch-hero img, .teaser-card .patch-hero img { height: auto; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+.teaser-modal .patch-hero::after, .teaser-card .patch-hero::after { display: none; }
+.teaser-list { list-style: none; padding-left: 0; display: grid; gap: 6px; }
+.teaser-outro { font-style: italic; color: #f6d77a; margin: 6px 0 0; }
+
+/* Illustration d'une mise à jour qui porte son propre texte : affichée en entier, sans fondu ni recadrage. */
+.patch-hero.full { margin: 0; max-height: none; aspect-ratio: auto; }
+.patch.has-hero .patch-hero.full { margin: -14px -14px 0; }
+.patch.has-hero:has(.patch-hero.full) { overflow: hidden; }
+.patch-hero.full img { height: auto; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+.patch-hero.full::after { display: none; }
+.patch-modal .patch-hero.full + .patch-modal-body { padding-top: 12px; }

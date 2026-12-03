@@ -508,6 +508,16 @@ function fmtLeft(ms) {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 // Phrase traduite contenant un compte à rebours vivant à la place de {time}.
+// Coffre de butin d'un général : titre (mythique, butin, ordinaire) et arme qu'il contient.
+function chestTitle(c) {
+  if (c.rarity === 'mythic') return t('treasure.mythic');
+  if (c.weapon) return t('treasure.loot');
+  return t(c.rarity === 'rare' ? 'treasure.rare' : 'treasure.common');
+}
+function chestLoot(c) {
+  const g = c.general ? (state.config.generals?.roster || []).find((x) => x.id === c.general) : null;
+  return t('treasure.lootOf', { weapon: loc(weaponDef(c.weapon)?.name) || c.weapon, general: g ? loc(g.name) : '?' });
+}
 function withTimer(key, params, until) {
   return esc(t(key, { ...params, time: '\u0001' })).replace('\u0001', `<span data-until="${until}">${fmtLeft(until - serverNow())}</span>`);
 }
@@ -809,7 +819,7 @@ async function renderMap() {
       // Trésor : un coffre (classique ou rare) à côté du centre.
       if (st.treasure) {
         const k = 15 * u;
-        parts.push(`<image class="treasure-mark ${st.treasure.rarity}" href="assets/items/${st.treasure.rarity === 'rare' ? 'chest_rare' : 'chest'}.svg" x="${s.x + 12 * u}" y="${s.y - 4 * u}" width="${k}" height="${k}"/>`);
+        parts.push(`<image class="treasure-mark ${st.treasure.rarity}" href="assets/items/${st.treasure.rarity !== 'common' ? 'chest_rare' : 'chest'}.svg" x="${s.x + 12 * u}" y="${s.y - 4 * u}" width="${k}" height="${k}"/>`);
       }
       // Signalements de ma faction.
       const pingsHere =(state.map?.pings || []).filter((x) => x.territory === st.id);
@@ -1039,7 +1049,7 @@ async function renderMap() {
         : withTimer(numKey('camp.battle', bt.attacker), { attacker: loc(faction(bt.attacker)?.name), chance: bt.chance }, bt.endsAt)}
         · ${esc(t('camp.forces', { attackers: bt.attackers, defenders: bt.defenders }))}</p>
         <div class="odds ${tone}"><span class="odds-bar"><i style="width:${pct}%"></i></span><b>${esc(label)} · ${pct} %</b></div>
-        <p class="muted">${esc(t('camp.oddsLine', { attack: bt.power.attack, defense: bt.power.defense }))}</p></div>`;
+        <p class="muted">${esc(t('camp.oddsLine', { attack: bt.power.attack, defense: bt.power.defense }))}</p>${triHtml(bt.triangle)}</div>`;
     };
     // Construction : un dépliant compact. Fermé, il montre le bâtiment, son niveau et son bonus ; ouvert, le bonus de chaque
     // niveau et l'amélioration. Sur son territoire sans bâtiment, il propose les spécialités (hors bataille, jusqu'au niveau 3).
@@ -1121,15 +1131,15 @@ async function renderMap() {
     const of = faction(o.faction);
     return `<span class="who ${o.me ? 'me' : ''} ${o.general ? 'general' : ''}" style="--c:${esc(of?.color || '#888')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
         <img src="${occImg(o)}" alt=""><span><b>${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>
-        <small>${flag(o.faction)}<img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${o.general ? `<em>${esc(t('camp.general'))}</em> · ` : ''}${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</small>
+        <small>${flag(o.faction)}<img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${occWeapon(o)}${o.general ? `<em>${esc(t('camp.general'))}</em> · ` : ''}${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</small>
         ${o.hp != null ? `<span class="who-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}</span></span>`;
   }).join('')}</div>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}
       ${st.fog?.hidden ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${esc(t('fog.hidden'))}</p>` : st.fog ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${st.fog.until ? withTimer('fog.allyTimer', {}, st.fog.until) : esc(t('fog.allyBattle'))}</p>` : ''}
       ${st.treasure ? (here && st.faction === myFaction() && p.status === 'alive'
-        ? `<div class="treasure-box ${st.treasure.rarity}"><img src="assets/items/${st.treasure.rarity === 'rare' ? 'chest_rare' : 'chest'}.svg" alt=""><div><strong>${esc(t(st.treasure.rarity === 'rare' ? 'treasure.rare' : 'treasure.common'))}</strong><small>${withTimer('treasure.until', {}, st.treasure.until)}</small></div><button type="button" class="btn compact" data-treasure>${esc(t('treasure.open'))}</button></div>`
-        : `<p class="small note">${esc(t(st.treasure.rarity === 'rare' ? 'treasure.seenRare' : 'treasure.seen', { faction: loc(faction(st.treasure.faction)?.name) }))}</p>`) : ''}
+        ? `<div class="treasure-box ${st.treasure.rarity}"><img src="assets/items/${st.treasure.rarity !== 'common' ? 'chest_rare' : 'chest'}.svg" alt=""><div><strong>${esc(chestTitle(st.treasure))}</strong><small>${st.treasure.weapon ? esc(chestLoot(st.treasure)) : withTimer('treasure.until', {}, st.treasure.until)}</small></div><button type="button" class="btn compact" data-treasure>${esc(t('treasure.open'))}</button></div>`
+        : `<p class="small note">${esc(st.treasure.weapon ? t('treasure.seenLoot', { chest: chestTitle(st.treasure), loot: chestLoot(st.treasure), faction: loc(faction(st.faction)?.name) || '?' }) : t(st.treasure.rarity === 'rare' ? 'treasure.seenRare' : 'treasure.seen', { faction: loc(faction(st.treasure.faction)?.name) }))}</p>`) : ''}
       ${st.supplyCut ? `<p class="small note">${esc(t('camp.supplyCut', { pct: state.config.campaign?.comeback?.supply?.defensePct ?? 15 }))}</p>` : ''}
       ${st.counter && !shielded ? `<p class="small note">${esc(t('camp.counter', { pct: st.counterPct || counterBonus }))}</p>` : ''}
       ${p.rewardDebuff > 0 ? `<p class="small note">${esc(t('camp.rewardDebuff', { n: p.rewardDebuff }))}</p>` : ''}
@@ -1150,7 +1160,7 @@ async function renderMap() {
         const res = await api('/treasure/open', {});
         setMe(res);
         setMap(res.map);
-        flash(t(res.treasure.rarity === 'rare' ? 'treasure.openedRare' : 'treasure.opened', { items: res.treasure.loot.map(itemName).join(', ') }));
+        flash(t(res.treasure.rarity === 'mythic' ? 'treasure.openedMythic' : res.treasure.rarity === 'rare' ? 'treasure.openedRare' : 'treasure.opened', { items: [...res.treasure.loot.map(itemName), ...(res.treasure.weapons || []).map((w) => `\u{2694}\u{FE0F} ${loc(weaponDef(w)?.name) || w}`)].join(', ') }));
       } catch (err) {
         if (err.status === 401) return sessionLost();
         flash(err.message, 'error');
@@ -1164,7 +1174,7 @@ async function renderMap() {
         setMe(res);
         setMap(res.map);
         if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
-        flash(t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }));
+        flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : ''].filter(Boolean).join(' '));
       } catch (err) {
         if (err.status === 401) return sessionLost();
         flash(err.message, 'error');
@@ -1500,6 +1510,8 @@ function notifText(n) {
   if (n.type === 'general_order') p.order = t(`order.kind.${n.params.kind}`);
   if (p.distinction) p.distinction = loc((state.config.distinctions || []).find((x) => x.id === p.distinction)?.name) || p.distinction;
   if (p.item) p.item = itemName(n.params.item);
+  if (p.weapon) p.weapon = loc(weaponDef(n.params.weapon)?.name) || p.weapon;
+  if (p.type) p.type = loc(weaponType(n.params.type)?.name) || p.type;
   if (n.type === 'campaign_items' && p.items) p.items = String(n.params.items).split(',').map(itemName).join(', ');
   if (n.type === 'feat' && p.feat) p.feat = `${featDef(n.params.feat)?.icon || ''} ${featLabel(n.params.feat, n.params.tier)}`.trim();
   for (const k of ['territory', 'home']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
@@ -1682,6 +1694,7 @@ async function renderJournal() {
     for (const k of ['faction', 'attacker', 'defender', 'from']) if (p[k]) p[k] = `\u0001${p[k]}\u0002${loc(faction(p[k])?.name) || p[k]}\u0003`;
     if (p.territory) p.territory = terrName(p.territory);
     if (p.general) p.general = generalName(p.general);
+    if (p.weapon) p.weapon = loc(weaponDef(p.weapon)?.name) || p.weapon;
     let key = 'journal.' + e.type;
     if (e.type === 'battle_started' && p.general) key = e.params.attacker === 'eglise' ? 'journal.battle_started_immaculate' : 'journal.battle_started_general';
     if (['general_fell', 'general_exhausted', 'serpents_gone', 'immaculate_fell'].includes(e.type) && !p.faction) key += '_none';
@@ -2157,7 +2170,8 @@ async function showProfile(target) {
       ${d.type === 'player' && d.relation ? row(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
       ${ordersHtml(d)}
       ${closestHtml(d)}
-      ${d.weapon && weaponDef(d.weapon) ? `<div class="pf-row"><span>${esc(t('weap.equipped'))}</span><b class="pf-weapon">${weaponImg(weaponDef(d.weapon))} ${esc(loc(weaponDef(d.weapon).name))}</b></div>` : ''}
+      ${d.trophy ? row(t('weap.trophyRow'), `${weaponImg(weaponDef(d.trophy.weapon))} ${esc(loc(weaponDef(d.trophy.weapon)?.name))} <span class="pill rar-${weaponDef(d.trophy.weapon)?.rarity}">${esc(t(`weap.rarity.${weaponDef(d.trophy.weapon)?.rarity}`))}</span> · ${d.trophy.holder ? `\u{1F3C6} ${esc(d.trophy.holder)}` : esc(t(!d.trophy.drop ? 'weap.noDrop' : d.trophy.chest ? 'weap.inChest' : 'weap.dropsOnDeath'))}<br><small class="muted">${esc(loc(weaponDef(d.trophy.weapon)?.description))}</small>`) : ''}
+      ${d.weapon && !d.trophy && weaponDef(d.weapon) ? `<div class="pf-row"><span>${esc(t('weap.equipped'))}</span><b class="pf-weapon">${weaponImg(weaponDef(d.weapon))} ${esc(loc(weaponDef(d.weapon).name))}</b></div>` : ''}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
       ${dists ? `<h3>${esc(t('menu.distinctions'))}</h3><div class="pf-dists">${dists}</div>` : ''}
       <details class="pf-mods"><summary>${esc(t('mods.button', { n: (d.mods || []).length }))}</summary>
@@ -2230,6 +2244,19 @@ const itemDef = (id) => (state.config.items?.list || []).find((x) => x.id === id
 const itemName = (id) => loc(itemDef(id)?.name) || id;
 const weaponDef = (id) => (state.config.weapons || []).find((w) => w.id === id);
 const weaponImg = (w, cls = 'inv-img') => `<img class="${cls}" src="${esc(weaponType(w?.type)?.icon || '')}" alt="">`;
+// Arme d'un présent (joueur : arme équipée ; général : son arme, sinon le type de sa classe).
+const occWeapon = (o) => {
+  const w = o.weapon ? weaponDef(o.weapon) : null;
+  const ty = weaponType(w?.type || o.wtype);
+  return ty ? `<img class="weapon-icon tiny ${w?.rarity === 'legendary' || w?.rarity === 'mythic' ? 'legend' : ''}" src="${esc(ty.icon)}" alt="" title="${esc(w ? loc(w.name) : loc(ty.name))}">` : '';
+};
+// Triangle des armes dans une bataille : avantage, désavantage ou neutre.
+const triHtml = (tr) => {
+  if (!tr) return '';
+  const ty = loc(weaponType(tr.type)?.name) || '';
+  const key = tr.pct > 0 ? 'tri.adv' : tr.pct < 0 ? 'tri.dis' : 'tri.even';
+  return `<p class="tri-line ${tr.pct > 0 ? 'good' : tr.pct < 0 ? 'bad' : ''}"><img class="weapon-icon tiny" src="${esc(weaponType(tr.type)?.icon || '')}" alt=""> ${esc(t(key, { type: ty, pct: Math.abs(tr.pct), adv: tr.adv, dis: tr.dis }))}</p>`;
+};
 async function renderInventory() {
   const view = document.getElementById('view');
   view.className = 'view scroll';
@@ -2255,13 +2282,18 @@ async function renderInventory() {
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
-    const shopRow = (x) => card(x.id, `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`);
-    const shop = data.shop.filter((x) => !x.secret && !x.overdrive).map(shopRow).join('');
+    const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`;
+    // Armes en boutique : icône du type, rareté, et si ta classe la manie.
+    const usableNow = new Set(arm.usableTypes || []);
+    const weaponCard = (x) => { const w = weaponDef(x.id); if (!w) return ''; return `<div class="item-card weapon-card ${w.rarity !== 'common' ? 'rare' : ''}">${weaponImg(w, 'item-icon')}<div class="item-text"><strong>${esc(loc(w.name))} <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${usableNow.has(w.type) ? '' : ` <span class="pill muted">${esc(t('weap.notYours'))}</span>`}</strong><small>${esc(loc(weaponType(w.type)?.name))} · ${esc(loc(w.description))}</small></div>${buyBtn(x)}</div>`; };
+    const shopRow = (x) => (x.weapon ? weaponCard(x) : card(x.id, buyBtn(x)));
+    const shop = data.shop.filter((x) => !x.secret && !x.overdrive && !x.weapon).map(shopRow).join('');
+    const weaponShop = data.shop.filter((x) => x.weapon && !x.overdrive).map(shopRow).join('');
     const odShop = data.shop.filter((x) => x.overdrive);
     // Emplacements équipés (arme, objet), grilles d'icônes, et détail de la sélection.
     const eqW = arm.weapons.find((x) => x.id === arm.equipped.weapon);
     const slot = (label, inner) => `<div class="eq-slot ${inner ? 'full' : ''}"><span class="eq-label">${esc(label)}</span>${inner || '<span class="eq-empty">—</span>'}</div>`;
-    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.id === arm.equipped.weapon ? 'equipped' : ''} ${w.rarity === 'legendary' ? 'legendary' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${x.id === arm.equipped.weapon ? '<i class="inv-eq">E</i>' : ''}</button>`; };
+    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${x.id === arm.equipped.weapon ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${x.id === arm.equipped.weapon ? '<i class="inv-eq">E</i>' : ''}${x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
     const iTile = (x) => { const d = itemDef(x.id); return `<button type="button" class="inv-tile ${d?.rare ? 'rare' : ''} ${selected?.kind === 'item' && selected.id === x.id ? 'sel' : ''}" data-pick-item="${esc(x.id)}" title="${esc(itemName(x.id))}"><img class="inv-img" src="${esc(d?.icon || '')}" alt="">${x.qty > 1 ? `<b class="inv-qty">${x.qty}</b>` : ''}</button>`; };
     let detail = `<p class="muted small">${esc(t('inv.pickHint'))}</p>`;
     if (selected?.kind === 'weapon') {
@@ -2270,14 +2302,17 @@ async function renderInventory() {
       if (w) {
         const wt = weaponType(w.type);
         const staff = w.type === 'staff';
-        const tags = `<span class="pill">${esc(loc(wt?.name))}</span> <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${x.uses != null ? ` <span class="pill">${esc(t('weap.uses', { n: x.uses }))}</span>` : ''}`;
+        const tags = `<span class="pill">${esc(loc(wt?.name))}</span> <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${x.maxUses ? ` <span class="pill ${x.broken ? 'danger' : ''}">${esc(x.broken ? t('weap.broken') : t('weap.durability', { n: x.uses, max: x.maxUses }))}</span>` : x.uses != null ? ` <span class="pill">${esc(t('weap.uses', { n: x.uses }))}</span>` : ''}${x.trophy ? ` <span class="pill rar-mythic">\u{1F3C6} ${esc(t('weap.trophy'))}</span>` : ''}`;
+        const step = (arm.skill?.steps || []).find((s) => s.type === w.type && !s.unlocked);
+        const repair = x.repair ? `<button type="button" class="btn compact ghost" data-repair="${x.id}" ${(state.me.character.gold || 0) < x.repair ? 'disabled' : ''}>${esc(t('weap.repair', { gold: fmtNum(x.repair) }))}</button>` : '';
         let actionsW = '';
-        if (!x.usable) actionsW = `<p class="small note">${esc(t('weap.locked'))}</p>`;
+        if (!x.usable) actionsW = `<p class="small note">${esc(step ? t('weap.lockedSkill', { need: step.need, pts: arm.skill.pts }) : t('weap.locked'))}</p>`;
+        else if (x.broken) actionsW = `<p class="small note">${esc(t('weap.brokenHint'))}</p>`;
         else if (staff && (w.fortify || w.ward)) actionsW = `<button type="button" class="btn compact" data-staff="${x.id}">${esc(t('weap.useStaff'))}</button>`;
         else if (staff) actionsW = `<p class="small muted">${esc(t('weap.staffOnMap'))}</p>`;
         else if (x.id === arm.equipped.weapon) actionsW = `<p class="small muted">${esc(t('weap.isEquipped'))}</p>`;
         else actionsW = `<button type="button" class="btn compact" data-equip="${x.id}">${esc(t('weap.equip'))}</button>`;
-        detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}${actionsW}`;
+        detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${x.trophy ? `<p class="small muted">${esc(t('weap.trophyHint'))}</p>` : ''}${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}<div class="row">${actionsW}${repair}</div>`;
       }
     } else if (selected?.kind === 'item') {
       const x = data.items.find((y) => y.id === selected.id);
@@ -2289,16 +2324,18 @@ async function renderInventory() {
       ${odShop.length ? `<section class="card od-shop"><h2>\u{26A1} ${esc(t('inv.odShop'))}</h2><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></section>` : ''}
       <section class="card eq-card"><h2>${esc(t('weap.equipment'))}</h2>
         <div class="eq-slots">${slot(t('weap.slotWeapon'), eqW ? `${weaponImg(weaponDef(eqW.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqW.weapon).name))}</b>` : '')}${slot(t('weap.slotGear'), '')}</div>
-        <p class="muted small">${esc(t('weap.typesYou'))} ${weaponIcons(klass(state.me.character.class), state.me.character.path || [])}</p></section>
+        <p class="muted small">${esc(t('weap.typesYou'))} ${weaponIcons(klass(state.me.character.class), state.me.character.path || [])}</p>
+        ${arm.skill?.steps?.length ? `<div class="skill-box"><p class="small"><b>${esc(t('weap.skillPts', { n: arm.skill.pts }))}</b> <small class="muted">${esc(t('weap.skillHint'))}</small></p>${arm.skill.steps.map((s) => `<div class="skill-step ${s.unlocked ? 'on' : ''}"><img class="weapon-icon" src="${esc(weaponType(s.type)?.icon || '')}" alt=""><span>${esc(loc(weaponType(s.type)?.name))}</span><i class="skill-bar"><b style="width:${Math.min(100, Math.round((Math.min(arm.skill.pts, s.need) / s.need) * 100))}%"></b></i><small>${s.unlocked ? '\u2714' : `${Math.min(arm.skill.pts, s.need)}/${s.need}`}</small></div>`).join('')}</div>` : ''}</section>
       <section class="card"><div class="inv-detail">${detail}</div>
         <h3 class="inv-h">${esc(t('weap.weapons'))}</h3><div class="inv-grid">${arm.weapons.map(wTile).join('') || `<p class="muted small">${esc(t('weap.none'))}</p>`}</div>
         <h3 class="inv-h">${esc(t('inv.mine'))}</h3><div class="inv-grid">${data.items.map(iTile).join('') || `<p class="muted small">${esc(t('inv.empty'))}</p>`}</div>
         <p class="muted small">${esc(t('inv.hint'))}</p></section>
       <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
+        ${weaponShop ? `<h3 class="inv-h">\u{2694}\u{FE0F} ${esc(t('inv.weaponShop'))}</h3><div class="item-list">${weaponShop}</div>` : ''}
         <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>`;
     bindClose(view);
     const act = async (path, body, ok) => {
-      view.querySelectorAll('[data-use], [data-buy]').forEach((b) => { b.disabled = true; });
+      view.querySelectorAll('[data-use], [data-buy], [data-repair]').forEach((b) => { b.disabled = true; });
       try {
         const res = await api(path, body);
         setMe(res);
@@ -2332,7 +2369,8 @@ async function renderInventory() {
       if (u.territory) return t('inv.usedTorch', { name: n, territory: terrName(u.territory) });
       return t('inv.used', { name: n });
     })));
-    view.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => act('/shop/buy', { item: b.dataset.buy }, () => t('inv.bought', { name: itemName(b.dataset.buy) }))));
+    view.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => act('/shop/buy', { item: b.dataset.buy, weapon: !!b.dataset.weapon }, () => t('inv.bought', { name: b.dataset.weapon ? loc(weaponDef(b.dataset.buy)?.name) : itemName(b.dataset.buy) }))));
+    view.querySelector('[data-repair]')?.addEventListener('click', (e) => act('/weapon/repair', { id: Number(e.currentTarget.dataset.repair) }, (res) => t('weap.repaired', { name: loc(weaponDef(res.repaired.weapon)?.name), gold: fmtNum(res.repaired.cost) })));
     view.querySelectorAll('[data-pick-weapon]').forEach((b) => b.addEventListener('click', () => { selected = { kind: 'weapon', id: Number(b.dataset.pickWeapon) }; draw(); }));
     view.querySelectorAll('[data-pick-item]').forEach((b) => b.addEventListener('click', () => { selected = { kind: 'item', id: b.dataset.pickItem }; draw(); }));
     view.querySelector('[data-equip]')?.addEventListener('click', (e) => act('/equip', { id: Number(e.currentTarget.dataset.equip) }, () => t('weap.equippedNow', { name: loc(weaponDef(arm.weapons.find((y) => y.id === selected.id)?.weapon)?.name) })));

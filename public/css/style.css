@@ -547,6 +547,7 @@ html { touch-action: manipulation; } /* pas de zoom au double tap (le pincement 
 .inv-detail-head { display: flex; gap: 10px; align-items: center; }
 .inv-detail-img { width: 44px; height: 44px; }
 .rar-legendary { border-color: #f6d77a; color: #f6d77a; }
+.rar-mythic { border-color: #ff8a65; color: #ffab91; }
 .pf-weapon { display: inline-flex; align-items: center; gap: 6px; }
 .pf-weapon .inv-img { width: 22px; height: 22px; }
 .who-hp { display: inline-flex; align-items: center; gap: 4px; }
@@ -562,6 +563,10 @@ html { touch-action: manipulation; } /* pas de zoom au double tap (le pincement 
 @media (prefers-reduced-motion: reduce) { .treasure-mark.rare { animation: none; } }
 .treasure-box { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border-radius: 12px; border: 1px solid #c58b4a; background: linear-gradient(180deg, #3a2a16, var(--panel-2)); }
 .treasure-box.rare { border-color: #b48cff; background: linear-gradient(180deg, #2c1f4a, var(--panel-2)); }
+.treasure-box.mythic { border-color: #ff7a59; background: linear-gradient(180deg, #4a1f1a, var(--panel-2)); box-shadow: 0 0 10px #ff7a5955; }
+.treasure-mark.mythic { animation: treasure-mythic 1.2s ease-in-out infinite alternate; }
+@keyframes treasure-mythic { from { filter: drop-shadow(0 0 3px #ffb199) hue-rotate(-40deg); } to { filter: drop-shadow(0 0 9px #ff5a36) hue-rotate(-40deg); } }
+@media (prefers-reduced-motion: reduce) { .treasure-mark.mythic { animation: none; filter: drop-shadow(0 0 4px #ff5a36) hue-rotate(-40deg); } }
 .treasure-box img { width: 44px; height: 44px; }
 .treasure-box div { display: grid; gap: 2px; }
 .treasure-box small { color: var(--muted); }
@@ -986,3 +991,22 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .strike-anim *, .res.hp.poisoned .heart { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 .od-shop { border-color: #e5a13d; background: linear-gradient(180deg, #3a2a12, var(--panel)); }
+/* Patch 3.0 : armes */
+.rar-rare { border-color: #7aa7f6; color: #9cc0ff; }
+.inv-tile.rare { border-color: #7aa7f6; }
+.inv-tile.broken { filter: grayscale(1); opacity: .6; }
+.inv-tile.broken::after { content: "\2715"; position: absolute; inset: 0; display: grid; place-items: center; color: #e5484d; font-size: 1.6rem; font-weight: 700; }
+.inv-trophy { position: absolute; left: 2px; top: 0; font-style: normal; font-size: .75rem; }
+.pill.danger { border-color: #e5484d; color: #ff8a8d; }
+.weapon-icon { width: 18px; height: 18px; vertical-align: middle; }
+.weapon-icon.tiny { width: 14px; height: 14px; margin: 0 2px; }
+.weapon-icon.legend { filter: drop-shadow(0 0 3px #f6d77a); }
+.weapon-card .item-icon { padding: 4px; }
+.skill-box { margin-top: .5rem; display: grid; gap: .35rem; }
+.skill-step { display: grid; grid-template-columns: 20px auto 1fr auto; align-items: center; gap: .5rem; font-size: .85rem; }
+.skill-bar { display: block; height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden; }
+.skill-bar b { display: block; height: 100%; background: #7aa7f6; }
+.skill-step.on .skill-bar b { background: #46a758; }
+.tri-line { margin: .25rem 0 0; }
+.tri-line.good { color: #6fd08c; }
+.tri-line.bad { color: #ff8a8d; }

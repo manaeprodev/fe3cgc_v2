@@ -86,8 +86,18 @@
         "en": "Hit points"
       },
       "text": {
-        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -20, défense perdue -16. Le vainqueur perd plus ou moins selon ses chances de victoire : ×0,5 avec 90 % de chances ou plus, ×1 à 50 %, jusqu'à ×2,5 avec 10 % ou moins (gagner sur un coup de chance coûte cher). Un attaquant vainqueur qui tombe à 0 PV n'est pas mis hors de combat : il reste à 1 PV et doit se replier. Si tous les attaquants (joueurs et généraux) tombent, c'est une victoire à la Pyrrhus : le territoire n'est pas conquis et les défenseurs l'emportent. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV. Un joueur tombé à 0 PV (y compris après une victoire) ne peut plus attaquer avant d'avoir remonté ses PV à 15.\n\nLes PV remontent très lentement seuls : +1 PV toutes les 24 heures, à condition de n'avoir subi aucun dégât depuis 24 heures. L'Infirmerie (+2 PV par heure et par niveau sur un territoire allié sans bataille), les soins et les vulnéraires restent les vrais moyens de se soigner ; la régénération va deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 6 PV de plus (8 face à un Cavalier archer), une fois par vainqueur, et 10 % des frappes sont des coups critiques qui doublent les dégâts. Les classes robustes (chevalier blindé, chevalier forteresse, grand chevalier) ne subissent jamais de coup critique et encaissent 2 PV de moins. Un arc équipé frappe 1,5 fois plus fort une unité volante (le Cavalier archer : (6 + 2) × 1,5 = 12 PV).\n\nPoison : la Fiole de poison empoisonne les ennemis présents sur un territoire en bataille. Un joueur empoisonné (cœur violet) perd 2 PV par action dépensée jusqu'à sa mise hors de combat ou un Antidote (975 or en boutique). Un général empoisonné a 25 % de chances d'en guérir à chacune de ses actions. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
-        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -20, defence lost -16. The winner loses more or less depending on their odds of victory: ×0.5 with 90% odds or more, ×1 at 50%, up to ×2.5 with 10% or less (a lucky win costs dearly). A winning attacker who drops to 0 HP is not knocked out: they stay at 1 HP and must retreat. If every attacker (players and generals) falls, it is a Pyrrhic victory: the territory is not conquered and the defenders win. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP. A player who fell to 0 HP (even after a win) cannot attack again until their HP are back to 15.\n\nHP come back on their own very slowly: +1 HP every 24 hours, as long as you took no damage in the last 24 hours. The Infirmary (+2 HP per hour and per level on an allied territory without a battle), heals and vulneraries remain the real ways to heal; regeneration is twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 6 more HP (8 against a Bow Knight), once per victor, and 10% of strikes are critical hits that double the damage. Sturdy classes (armored knight, fortress knight, great knight) never take critical hits and take 2 less HP. An equipped bow strikes flying units 1.5 times harder (Bow Knight: (6 + 2) × 1.5 = 12 HP).\n\nPoison: the Poison vial poisons the enemies present on a territory in battle. A poisoned player (purple heart) loses 2 HP per action spent until knocked out or cured with an Antidote (975 gold in the shop). A poisoned general has a 25% chance to recover at each of its actions. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
+        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -20, défense perdue -16. Le vainqueur perd plus ou moins selon ses chances de victoire : ×0,5 avec 90 % de chances ou plus, ×1 à 50 %, jusqu'à ×2,5 avec 10 % ou moins (gagner sur un coup de chance coûte cher). Un attaquant vainqueur qui tombe à 0 PV n'est pas mis hors de combat : il reste à 1 PV et doit se replier. Si tous les attaquants (joueurs et généraux) tombent, c'est une victoire à la Pyrrhus : le territoire n'est pas conquis et les défenseurs l'emportent. Ta puissance suit tes PV : elle est multipliée par 50 % + 50 % × tes PV restants (75 % à mi-vie, 60 % à 20 % de PV). À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV. Un joueur tombé à 0 PV (y compris après une victoire) ne peut plus attaquer avant d'avoir remonté ses PV à 15.\n\nLes PV remontent très lentement seuls : +1 PV toutes les 24 heures, à condition de n'avoir subi aucun dégât depuis 24 heures. L'Infirmerie (+2 PV par heure et par niveau sur un territoire allié sans bataille), les soins et les vulnéraires restent les vrais moyens de se soigner ; la régénération va deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 6 PV de plus (8 face à un Cavalier archer), une fois par vainqueur, et 10 % des frappes sont des coups critiques qui doublent les dégâts. Les classes robustes (chevalier blindé, chevalier forteresse, grand chevalier) ne subissent jamais de coup critique et encaissent 2 PV de moins. Un arc équipé frappe 1,5 fois plus fort une unité volante (le Cavalier archer : (6 + 2) × 1,5 = 12 PV).\n\nPoison : la Fiole de poison empoisonne les ennemis présents sur un territoire en bataille. Un joueur empoisonné (cœur violet) perd 2 PV par action dépensée jusqu'à sa mise hors de combat ou un Antidote (975 or en boutique). Un général empoisonné a 25 % de chances d'en guérir à chacune de ses actions. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
+        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -20, defence lost -16. The winner loses more or less depending on their odds of victory: ×0.5 with 90% odds or more, ×1 at 50%, up to ×2.5 with 10% or less (a lucky win costs dearly). A winning attacker who drops to 0 HP is not knocked out: they stay at 1 HP and must retreat. If every attacker (players and generals) falls, it is a Pyrrhic victory: the territory is not conquered and the defenders win. Your power follows your HP: it is multiplied by 50% + 50% × your remaining HP (75% at half HP, 60% at 20% HP). At 0 HP you are knocked out (like a missed retreat) and come back with half your HP. A player who fell to 0 HP (even after a win) cannot attack again until their HP are back to 15.\n\nHP come back on their own very slowly: +1 HP every 24 hours, as long as you took no damage in the last 24 hours. The Infirmary (+2 HP per hour and per level on an allied territory without a battle), heals and vulneraries remain the real ways to heal; regeneration is twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 6 more HP (8 against a Bow Knight), once per victor, and 10% of strikes are critical hits that double the damage. Sturdy classes (armored knight, fortress knight, great knight) never take critical hits and take 2 less HP. An equipped bow strikes flying units 1.5 times harder (Bow Knight: (6 + 2) × 1.5 = 12 HP).\n\nPoison: the Poison vial poisons the enemies present on a territory in battle. A poisoned player (purple heart) loses 2 HP per action spent until knocked out or cured with an Antidote (975 gold in the shop). A poisoned general has a 25% chance to recover at each of its actions. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
+      }
+    },
+    {
+      "title": {
+        "fr": "Armes",
+        "en": "Weapons"
+      },
+      "text": {
+        "fr": "Chaque joueur équipe une arme (inventaire 🎒). Elle donne des PV max et des bonus en bataille, et change ton Strike down! : la dague double les coups critiques, la hache frappe 25 % plus fort mais rate deux fois plus de critiques, l'arc inflige x1,5 aux volants.\n\nTriangle des armes : épée > hache > lance > épée. Si ton arme domine plus d'ennemis présents qu'elle n'en craint, +10 % de pouvoir ; sinon -10 %. Le détail de la bataille te le montre.\n\nTa classe manie toujours son type principal. Ses types secondaires se débloquent avec des points de compétence : 70 pour le premier, 150 pour le second. Tu gagnes 1 point par bataille menée dans ta classe (2 si elle est gagnée) et 1 par soin au bâton ; changer de classe remet le compteur à zéro. Le bâton n'a pas besoin d'être débloqué.\n\nBoutique : armes en fer, tomes, bâtons. Pendant l'Overdrive : acier, argent, armes tueuses, braves, efficaces, Dague empoisonnée. Les coffres cachent aussi des armes. L'acier, l'argent et les armes spéciales s'usent (une utilisation par attaque, défense ou Strike down!) et se réparent contre de l'or ; le bronze et le fer sont inusables.\n\nButin : chaque général a une arme. Tué (pas épargné), il la lâche dans un coffre là où il tombe ; un seigneur lâche un coffre mythique. Le premier qui ouvre le coffre (sur un territoire de sa faction) garde l'arme. Les armes mythiques sont très puissantes mais chaque action coûte un pourcentage de tes PV max (jamais sous 1 PV) ; elles s'usent vite et sont rendues à la fin de la campagne. Les armes des Serpents et de l'Immaculée ne tombent jamais.",
+        "en": "Every player equips a weapon (inventory 🎒). It grants max HP and battle bonuses, and changes your Strike down!: daggers double critical hits, axes hit 25% harder but land half the crits, bows deal x1.5 to flyers.\n\nWeapon triangle: sword > axe > lance > sword. If your weapon beats more enemies present than it fears, +10% power; otherwise -10%. The battle detail shows it.\n\nYour class always wields its main type. Its secondary types unlock with skill points: 70 for the first, 150 for the second. You earn 1 point per battle fought in your class (2 if won) and 1 per staff heal; changing class resets the counter. Staves need no unlocking.\n\nShop: iron weapons, tomes, staves. During Overdrive: steel, silver, killer, brave and effective weapons, Poison Dagger. Chests hide weapons too. Steel, silver and special weapons wear out (one use per attack, defence or Strike down!) and are repaired for gold; bronze and iron never wear out.\n\nLoot: every general has a weapon. Killed (not spared), they drop it in a chest where they fall; a lord drops a mythic chest. The first to open the chest (on a territory of their faction) keeps the weapon. Mythic weapons are very powerful but every action costs a percentage of your max HP (never below 1 HP); they wear out fast and are returned at the end of the campaign. The Serpents' and the Immaculate One's weapons never drop."
       }
     },
     {
@@ -3014,7 +3024,8 @@
             0.5
           ]
         ]
-      }
+      },
+      "powerFloor": 0.5
     },
     "comeback": {
       "leadPct": 20,
@@ -3228,6 +3239,171 @@
     }
   ],
   "patches": [
+    {
+      "id": "3.0",
+      "title": {
+        "fr": "Patch 3.0 : les armes",
+        "en": "Patch 3.0: weapons"
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Les armes arrivent",
+            "en": "Weapons are here"
+          },
+          "items": [
+            {
+              "fr": "Chaque joueur reçoit les armes en bronze, Feu et Miasme, et en équipe une (inventaire 🎒). L'arme équipée donne des PV max et des bonus en bataille.",
+              "en": "Every player gets the bronze weapons, Fire and Miasma, and equips one (inventory 🎒). The equipped weapon grants max HP and battle bonuses."
+            },
+            {
+              "fr": "Les classes qui manient le bâton reçoivent un bâton Soin pour démarrer.",
+              "en": "Classes that wield staves get a Heal staff to start with."
+            },
+            {
+              "fr": "Nouvelles armes : fer (+3 % de pouvoir), acier (+6 %), argent (+10 %), armes tueuses (+25 % de critique au Strike down!), braves (deux coups au Strike down!), efficaces (Perce-armure, Masse d'armes contre les classes robustes, Tue-cheval contre les cavaliers), Dague empoisonnée, tomes Thoron et Bourbier.",
+              "en": "New weapons: iron (+3% power), steel (+6%), silver (+10%), killer weapons (+25% crit on Strike down!), brave weapons (two hits on Strike down!), effective weapons (Armorslayer, War Hammer against sturdy classes, Horseslayer against riders), Poison Dagger, Thoron and Mire tomes."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Où les trouver",
+            "en": "Where to find them"
+          },
+          "items": [
+            {
+              "fr": "Boutique (Armurerie) : armes en fer 600, tomes de base 500, bâtons Soin 500, Guérison 900, Fortification et Protection 1 200.",
+              "en": "Shop (Armoury): iron weapons 600, basic tomes 500, Heal staff 500, Mend 900, Fortify and Ward 1,200."
+            },
+            {
+              "fr": "Boutique de l'Overdrive : acier 1 500, efficaces et Dague empoisonnée 2 000, tueuses et tomes rares 2 500, argent 3 000, braves 3 500 (remise de l'Overdrive+ comprise).",
+              "en": "Overdrive shop: steel 1,500, effective weapons and Poison Dagger 2,000, killer weapons and rare tomes 2,500, silver 3,000, brave weapons 3,500 (Overdrive+ discount applies)."
+            },
+            {
+              "fr": "Coffres : une chance sur quatre de trouver une arme en fer ou un bâton dans un coffre, une sur deux d'une arme rare dans un coffre rare.",
+              "en": "Chests: one in four chance of an iron weapon or staff in a chest, one in two of a rare weapon in a rare chest."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Armes des généraux et butin",
+            "en": "Generals' weapons and loot"
+          },
+          "items": [
+            {
+              "fr": "Chaque général a désormais son arme (sa fiche la montre). Quand un général est tué (pas épargné), son arme tombe dans un coffre sur le territoire où il est tombé : le premier joueur qui l'ouvre la garde. Épargner un général ou récupérer son butin, à toi de choisir.",
+              "en": "Every general now has a weapon (shown on their profile). When a general is killed (not spared), their weapon drops in a chest on the territory where they fell: the first player to open it keeps it. Spare the general or take their loot, your call."
+            },
+            {
+              "fr": "À la mort d'un seigneur, un coffre mythique apparaît, annoncé à tous : il contient son arme et un butin de coffre rare. L'Épée de Seiros tombe à Garreg-Mach quand l'Immaculée tombe.",
+              "en": "When a lord dies, a mythic chest appears, announced to everyone: it holds their weapon and rare-chest loot. The Sword of Seiros drops at Garreg Mach when the Immaculate One falls."
+            },
+            {
+              "fr": "Comme les autres coffres, il s'ouvre sur place, sur un territoire tenu par ta faction. Il reste jusqu'à la fin de la campagne.",
+              "en": "Like other chests, it opens on the spot, on a territory held by your faction. It stays until the end of the campaign."
+            },
+            {
+              "fr": "Armes mythiques (Areadbhar, Labraunda, Failnaught, Épée de Seiros, Faux de Sariel, Fulgurante, Lúin, Broyeur, Vajra-Mushti…) : très puissantes, mais chaque action coûte 2 à 6 % de tes PV max (jamais sous 1 PV). 10 utilisations avant réparation, rendues à la fin de la campagne.",
+              "en": "Mythic weapons (Areadbhar, Labraunda, Failnaught, Sword of Seiros, Scythe of Sariel, Thunderbrand, Lúin, Crusher, Vajra-Mushti…): very powerful, but every action costs 2 to 6% of your max HP (never below 1 HP). 10 uses before repair, returned at the end of the campaign."
+            },
+            {
+              "fr": "Les armes des Serpents et le Souffle des Nabatéens de l'Immaculée ne tombent jamais. L'Immaculée (désormais Sainte) s'empare de 2 territoires voisins à chaque bataille qu'elle remporte.",
+              "en": "The Serpents' weapons and the Immaculate One's Breath of the Nabateans never drop. The Immaculate One (now a Saint) seizes 2 neighbouring territories with every battle she wins."
+            },
+            {
+              "fr": "Seuls les seigneurs, Rhea, l'Immaculée et les Serpents tirent leur puissance de leur arme ; pour les autres généraux, l'arme compte pour le triangle des armes.",
+              "en": "Only lords, Rhea, the Immaculate One and the Serpents draw power from their weapon; for other generals, the weapon counts for the weapon triangle."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Ordres au seigneur",
+            "en": "Orders to your lord"
+          },
+          "items": [
+            {
+              "fr": "Avec assez de soutien, tu peux maintenant donner des ordres à ton seigneur (attaquer, défendre, se déplacer). Vaincu loin de sa capitale, il s'y replie automatiquement et ne meurt pas. Il ne meurt que s'il tombe chez lui sans plus aucun allié.",
+              "en": "With enough support, you can now give orders to your lord (attack, defend, move). Defeated away from their capital, they fall back there automatically and do not die. They only die if they fall at home with no ally left."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "PV et puissance",
+            "en": "HP and power"
+          },
+          "items": [
+            {
+              "fr": "Les PV comptent en continu dans les batailles : ta puissance est multipliée par 50 % + 50 % x tes PV restants. À 50 % de PV tu pèses 75 %, à 20 % de PV 60 %. Un joueur blessé a donc moins de chances de gagner.",
+              "en": "HP now counts continuously in battles: your power is multiplied by 50% + 50% x your remaining HP. At 50% HP you weigh 75%, at 20% HP 60%. A wounded player is less likely to win."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Triangle des armes",
+            "en": "Weapon triangle"
+          },
+          "items": [
+            {
+              "fr": "Épée > hache > lance > épée : +10 % de pouvoir si ton arme domine plus d'ennemis présents qu'elle n'en craint, -10 % dans le cas contraire. Visible dans le détail de la bataille ; l'arme de chacun s'affiche sur sa fiche de présence.",
+              "en": "Sword > axe > lance > sword: +10% power if your weapon beats more enemies present than it fears, -10% otherwise. Shown in the battle detail; everyone's weapon appears on their presence card."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Strike down! selon l'arme",
+            "en": "Strike down! by weapon"
+          },
+          "items": [
+            {
+              "fr": "Dague : deux fois plus de coups critiques. Hache : +25 % de dégâts mais deux fois moins de critiques. Arc : x1,5 contre les volants.",
+              "en": "Dagger: twice the critical hits. Axe: +25% damage but half the crits. Bow: x1.5 against flyers."
+            },
+            {
+              "fr": "Dague empoisonnée : moitié moins de dégâts, mais la cible est empoisonnée.",
+              "en": "Poison Dagger: half the damage, but the target is poisoned."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Solidité et réparation",
+            "en": "Durability and repair"
+          },
+          "items": [
+            {
+              "fr": "Les armes en acier, en argent et spéciales s'usent : une utilisation par attaque, défense ou Strike down!. Cassées, elles ne servent plus jusqu'à leur réparation (or, au prorata de l'usure). Le bronze et le fer sont inusables.",
+              "en": "Steel, silver and special weapons wear out: one use per attack, defence or Strike down!. Broken, they are useless until repaired (gold, in proportion to the wear). Bronze and iron never wear out."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Types secondaires et points de compétence",
+            "en": "Secondary types and skill points"
+          },
+          "items": [
+            {
+              "fr": "Ta classe manie toujours son type principal. Ses types secondaires se débloquent avec des points de compétence : 70 pour le premier, 150 pour le second.",
+              "en": "Your class always wields its main type. Its secondary types unlock with skill points: 70 for the first, 150 for the second."
+            },
+            {
+              "fr": "On gagne 1 point par bataille menée dans sa classe actuelle (2 si elle est gagnée) et 1 par soin au bâton. Changer de classe remet le compteur à zéro, mais les types déjà débloqués d'une classe le restent.",
+              "en": "You earn 1 point per battle fought in your current class (2 if won) and 1 per staff heal. Changing class resets the counter, but types already unlocked for a class stay unlocked."
+            },
+            {
+              "fr": "Le bâton n'a pas besoin d'être débloqué : les soigneurs soignent dès le départ.",
+              "en": "Staves need no unlocking: healers heal from the start."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "2.2",
       "date": "2026-12-03",
@@ -4593,7 +4769,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/ashen_wolves/yuri.webp"
+        "avatar": "assets/characters/ashen_wolves/yuri.webp",
+        "weapon": "silver-sword"
       },
       {
         "id": "constance",
@@ -4613,7 +4790,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/ashen_wolves/constance.webp"
+        "avatar": "assets/characters/ashen_wolves/constance.webp",
+        "weapon": "talos-scroll"
       },
       {
         "id": "hapi",
@@ -4633,7 +4811,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/ashen_wolves/hapi.webp"
+        "avatar": "assets/characters/ashen_wolves/hapi.webp",
+        "weapon": "hrotti"
       },
       {
         "id": "balthus",
@@ -4653,7 +4832,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/ashen_wolves/balthus.webp"
+        "avatar": "assets/characters/ashen_wolves/balthus.webp",
+        "weapon": "vajra-mushti"
       },
       {
         "id": "edelgard",
@@ -4684,7 +4864,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/black_eagles/hubert.webp"
+        "avatar": "assets/characters/black_eagles/hubert.webp",
+        "weapon": "death"
       },
       {
         "id": "bernadetta",
@@ -4700,7 +4881,8 @@
           "bleue",
           "violette"
         ],
-        "avatar": "assets/characters/black_eagles/bernadetta.webp"
+        "avatar": "assets/characters/black_eagles/bernadetta.webp",
+        "weapon": "inexhaustible"
       },
       {
         "id": "caspar",
@@ -4714,7 +4896,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/black_eagles/caspar.webp"
+        "avatar": "assets/characters/black_eagles/caspar.webp",
+        "weapon": "silver-gauntlets"
       },
       {
         "id": "dorothea",
@@ -4733,7 +4916,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/black_eagles/dorothea.webp"
+        "avatar": "assets/characters/black_eagles/dorothea.webp",
+        "weapon": "levin-sword"
       },
       {
         "id": "ferdinand",
@@ -4750,7 +4934,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/black_eagles/ferdinand.webp"
+        "avatar": "assets/characters/black_eagles/ferdinand.webp",
+        "weapon": "silver-lance"
       },
       {
         "id": "jeritza",
@@ -4767,7 +4952,8 @@
         "spare": [
           "violette"
         ],
-        "avatar": "assets/characters/black_eagles/jeritza.webp"
+        "avatar": "assets/characters/black_eagles/jeritza.webp",
+        "weapon": "scythe-sariel"
       },
       {
         "id": "linhardt",
@@ -4784,7 +4970,8 @@
           "bleue",
           "violette"
         ],
-        "avatar": "assets/characters/black_eagles/linhardt.webp"
+        "avatar": "assets/characters/black_eagles/linhardt.webp",
+        "weapon": "nosferatu"
       },
       {
         "id": "manuela",
@@ -4801,7 +4988,8 @@
           "bleue",
           "jaune"
         ],
-        "avatar": "assets/characters/black_eagles/manuela.webp"
+        "avatar": "assets/characters/black_eagles/manuela.webp",
+        "weapon": "killing-edge"
       },
       {
         "id": "monica",
@@ -4815,7 +5003,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/black_eagles/monica.webp"
+        "avatar": "assets/characters/black_eagles/monica.webp",
+        "weapon": "wind-genesis"
       },
       {
         "id": "dimitri",
@@ -4847,7 +5036,8 @@
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/dedue.webp"
+        "avatar": "assets/characters/blue_lions/dedue.webp",
+        "weapon": "silver-axe"
       },
       {
         "id": "annette",
@@ -4855,12 +5045,14 @@
         "faction": "bleue",
         "home": "dominic",
         "path": [
-          "monk",
-          "priest"
+          "fighter",
+          "brigand",
+          "warrior"
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/annette.webp"
+        "avatar": "assets/characters/blue_lions/annette.webp",
+        "weapon": "crusher"
       },
       {
         "id": "ashe",
@@ -4879,7 +5071,8 @@
           "rouge",
           "violette"
         ],
-        "avatar": "assets/characters/blue_lions/ashe.webp"
+        "avatar": "assets/characters/blue_lions/ashe.webp",
+        "weapon": "silver-bow"
       },
       {
         "id": "felix",
@@ -4893,7 +5086,8 @@
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/felix.webp"
+        "avatar": "assets/characters/blue_lions/felix.webp",
+        "weapon": "sword-moralta"
       },
       {
         "id": "ingrid",
@@ -4909,7 +5103,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/blue_lions/ingrid.webp"
+        "avatar": "assets/characters/blue_lions/ingrid.webp",
+        "weapon": "luin"
       },
       {
         "id": "mercedes",
@@ -4926,7 +5121,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/blue_lions/mercedes.webp"
+        "avatar": "assets/characters/blue_lions/mercedes.webp",
+        "weapon": "ichor-scroll"
       },
       {
         "id": "rodrigue",
@@ -4941,7 +5137,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/rodrigue.webp"
+        "avatar": "assets/characters/blue_lions/rodrigue.webp",
+        "weapon": "silver-lance"
       },
       {
         "id": "sylvain",
@@ -4955,7 +5152,8 @@
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/blue_lions/sylvain.webp"
+        "avatar": "assets/characters/blue_lions/sylvain.webp",
+        "weapon": "lance-ruin"
       },
       {
         "id": "claude",
@@ -4989,7 +5187,8 @@
           "bleue",
           "violette"
         ],
-        "avatar": "assets/characters/golden_deer/hilda.webp"
+        "avatar": "assets/characters/golden_deer/hilda.webp",
+        "weapon": "freikugel"
       },
       {
         "id": "holst",
@@ -5006,7 +5205,8 @@
         "spare": [
           "bleue"
         ],
-        "avatar": "assets/characters/golden_deer/holst.webp"
+        "avatar": "assets/characters/golden_deer/holst.webp",
+        "weapon": "brave-sword"
       },
       {
         "id": "judith",
@@ -5021,7 +5221,8 @@
         "spare": [
           "bleue"
         ],
-        "avatar": "assets/characters/golden_deer/judith.webp"
+        "avatar": "assets/characters/golden_deer/judith.webp",
+        "weapon": "armorslayer"
       },
       {
         "id": "ignatz",
@@ -5037,7 +5238,8 @@
         "spare": [
           "rouge"
         ],
-        "avatar": "assets/characters/golden_deer/ignatz.webp"
+        "avatar": "assets/characters/golden_deer/ignatz.webp",
+        "weapon": "brave-bow"
       },
       {
         "id": "leonie",
@@ -5054,7 +5256,8 @@
         "spare": [
           "bleue"
         ],
-        "avatar": "assets/characters/golden_deer/leonie.webp"
+        "avatar": "assets/characters/golden_deer/leonie.webp",
+        "weapon": "killer-bow"
       },
       {
         "id": "lorenz",
@@ -5071,7 +5274,8 @@
         "spare": [
           "rouge"
         ],
-        "avatar": "assets/characters/golden_deer/lorenz.webp"
+        "avatar": "assets/characters/golden_deer/lorenz.webp",
+        "weapon": "silver-lance"
       },
       {
         "id": "marianne",
@@ -5086,7 +5290,8 @@
         "spare": [
           "bleue"
         ],
-        "avatar": "assets/characters/golden_deer/marianne.webp"
+        "avatar": "assets/characters/golden_deer/marianne.webp",
+        "weapon": "aura"
       },
       {
         "id": "lysithea",
@@ -5103,7 +5308,8 @@
           "rouge",
           "violette"
         ],
-        "avatar": "assets/characters/golden_deer/lysithea.webp"
+        "avatar": "assets/characters/golden_deer/lysithea.webp",
+        "weapon": "dark-spikes"
       },
       {
         "id": "raphael",
@@ -5119,7 +5325,8 @@
           "bleue",
           "rouge"
         ],
-        "avatar": "assets/characters/golden_deer/raphael.webp"
+        "avatar": "assets/characters/golden_deer/raphael.webp",
+        "weapon": "sturdy-gauntlets"
       },
       {
         "id": "petra",
@@ -5140,7 +5347,8 @@
         "avatar": "assets/characters/black_eagles/petra.webp",
         "alwaysSpare": [
           "rouge"
-        ]
+        ],
+        "weapon": "killing-edge"
       },
       {
         "id": "nader",
@@ -5156,7 +5364,8 @@
         "spare": [
           "jaune"
         ],
-        "avatar": "assets/characters/golden_deer/nader.webp"
+        "avatar": "assets/characters/golden_deer/nader.webp",
+        "weapon": "silver-axe"
       },
       {
         "id": "shadid",
@@ -5173,7 +5382,8 @@
         "spare": [
           "jaune"
         ],
-        "avatar": "assets/characters/golden_deer/shadid.webp"
+        "avatar": "assets/characters/golden_deer/shadid.webp",
+        "weapon": "killing-edge"
       },
       {
         "id": "cornelia",
@@ -5188,7 +5398,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/cornelia.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/cornelia.webp",
+        "weapon": "luna-tome"
       },
       {
         "id": "kronya",
@@ -5202,7 +5413,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/kronya.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/kronya.webp",
+        "weapon": "athame"
       },
       {
         "id": "solon",
@@ -5216,7 +5428,8 @@
         ],
         "coef": 1,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/solon.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/solon.webp",
+        "weapon": "banshee"
       },
       {
         "id": "thales",
@@ -5231,7 +5444,8 @@
         ],
         "coef": 1.5,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/thales.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/thales.webp",
+        "weapon": "quake"
       },
       {
         "id": "nemesis",
@@ -5245,7 +5459,8 @@
         ],
         "coef": 2,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/nemesis.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/nemesis.webp",
+        "weapon": "chaos-sword"
       },
       {
         "id": "epimenides",
@@ -5260,7 +5475,8 @@
         ],
         "coef": 3,
         "spare": [],
-        "avatar": "assets/characters/those_who_slither_in_the_dark/epimenides.webp"
+        "avatar": "assets/characters/those_who_slither_in_the_dark/epimenides.webp",
+        "weapon": "agartha-dark"
       },
       {
         "id": "rhea",
@@ -5294,7 +5510,8 @@
           "bleue",
           "jaune"
         ],
-        "avatar": "assets/characters/church_of_seiros/seteth.webp"
+        "avatar": "assets/characters/church_of_seiros/seteth.webp",
+        "weapon": "spear-assal"
       },
       {
         "id": "catherine",
@@ -5311,7 +5528,8 @@
           "bleue",
           "jaune"
         ],
-        "avatar": "assets/characters/church_of_seiros/catherine.webp"
+        "avatar": "assets/characters/church_of_seiros/catherine.webp",
+        "weapon": "thunderbrand"
       },
       {
         "id": "shamir",
@@ -5331,7 +5549,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/church_of_seiros/shamir.webp"
+        "avatar": "assets/characters/church_of_seiros/shamir.webp",
+        "weapon": "killer-bow"
       },
       {
         "id": "gilbert",
@@ -5348,7 +5567,8 @@
         "spare": [
           "bleue"
         ],
-        "avatar": "assets/characters/church_of_seiros/gilbert.webp"
+        "avatar": "assets/characters/church_of_seiros/gilbert.webp",
+        "weapon": "silver-axe"
       },
       {
         "id": "alois",
@@ -5368,7 +5588,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/church_of_seiros/alois.webp"
+        "avatar": "assets/characters/church_of_seiros/alois.webp",
+        "weapon": "silver-axe"
       },
       {
         "id": "hanneman",
@@ -5385,7 +5606,8 @@
           "rouge",
           "jaune"
         ],
-        "avatar": "assets/characters/church_of_seiros/hanneman.webp"
+        "avatar": "assets/characters/church_of_seiros/hanneman.webp",
+        "weapon": "thoron"
       },
       {
         "id": "cyril",
@@ -5403,7 +5625,8 @@
           "jaune",
           "violette"
         ],
-        "avatar": "assets/characters/church_of_seiros/cyril.webp"
+        "avatar": "assets/characters/church_of_seiros/cyril.webp",
+        "weapon": "steel-bow"
       },
       {
         "id": "flayn",
@@ -5420,7 +5643,8 @@
           "bleue",
           "jaune"
         ],
-        "avatar": "assets/characters/church_of_seiros/flayn.webp"
+        "avatar": "assets/characters/church_of_seiros/flayn.webp",
+        "weapon": "caduceus"
       },
       {
         "id": "immaculate",
@@ -5431,11 +5655,12 @@
           "monk",
           "priest",
           "bishop",
-          "holy-knight"
+          "saint"
         ],
         "coef": 4,
         "spare": [],
-        "avatar": "assets/characters/church_of_seiros/seiros.webp"
+        "avatar": "assets/characters/church_of_seiros/seiros.webp",
+        "weapon": "nabatean-breath"
       }
     ],
     "lords": {
@@ -5510,6 +5735,18 @@
         "description": {
           "fr": "Sur un territoire de ta faction, touche « Récolter » pour gagner de l'or et de l'expérience.",
           "en": "On your faction's territory, tap Gather to earn gold and experience."
+        }
+      },
+      {
+        "id": "weapon",
+        "event": "weapon_equipped",
+        "title": {
+          "fr": "Équipe ton arme",
+          "en": "Equip your weapon"
+        },
+        "description": {
+          "fr": "Ouvre l'inventaire (🎒), touche une arme de ta classe et « Équiper ». Épée > hache > lance > épée : choisis bien !",
+          "en": "Open the inventory (🎒), tap a weapon of your class and Equip. Sword > axe > lance > sword: choose well!"
         }
       },
       {
@@ -7603,7 +7840,95 @@
           "antidote": 8
         }
       },
-      "perSpawn": 2
+      "perSpawn": 2,
+      "weapons": {
+        "common": {
+          "chance": 0.25,
+          "pool": {
+            "iron-sword": 6,
+            "iron-lance": 6,
+            "iron-axe": 6,
+            "iron-bow": 5,
+            "iron-dagger": 4,
+            "iron-gauntlets": 4,
+            "heal": 8,
+            "mend": 4,
+            "wind": 2,
+            "thunder": 2,
+            "blizzard": 2
+          }
+        },
+        "rare": {
+          "chance": 0.5,
+          "pool": {
+            "steel-sword": 6,
+            "steel-lance": 6,
+            "steel-axe": 6,
+            "steel-bow": 5,
+            "steel-dagger": 4,
+            "steel-gauntlets": 4,
+            "silver-sword": 2,
+            "silver-lance": 2,
+            "silver-axe": 2,
+            "silver-bow": 2,
+            "killing-edge": 2,
+            "killer-lance": 2,
+            "killer-axe": 2,
+            "killer-bow": 2,
+            "brave-sword": 1,
+            "brave-lance": 1,
+            "brave-axe": 1,
+            "brave-bow": 1,
+            "armorslayer": 2,
+            "hammer-axe": 2,
+            "horseslayer": 2,
+            "poison-dagger": 2,
+            "thoron": 2,
+            "mire": 2,
+            "mend": 4,
+            "fortify": 3,
+            "ward": 3
+          }
+        }
+      },
+      "mythic": {
+        "items": [
+          2,
+          3
+        ],
+        "guaranteed": {
+          "elixir": 20,
+          "banner": 16,
+          "shield": 14,
+          "wing": 14,
+          "letter": 12,
+          "orders": 12,
+          "truce": 12,
+          "energy": 14,
+          "hammer": 12,
+          "flag": 14,
+          "poison": 12
+        },
+        "pool": {
+          "concoction": 20,
+          "vulnerary": 10,
+          "adrenaline": 12,
+          "fog": 12,
+          "rations": 10,
+          "horn": 8,
+          "torch": 6,
+          "spyglass": 6,
+          "powder": 6,
+          "elixir": 5,
+          "banner": 5,
+          "energy": 4,
+          "fertilizer": 8,
+          "flag": 4,
+          "hammer": 3,
+          "poison": 4,
+          "antidote": 8
+        }
+      }
     },
     "pointsBehindPct": 70,
     "campaignEnd": {
@@ -7706,6 +8031,189 @@
       ]
     },
     {
+      "id": "iron-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée en fer",
+        "en": "Iron Sword"
+      },
+      "description": {
+        "fr": "+4 PV max. +3 % de pouvoir (attaque et défense).",
+        "en": "+4 max HP. +3% power (attack and defence)."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "id": "steel-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée en acier",
+        "en": "Steel Sword"
+      },
+      "description": {
+        "fr": "+6 PV max. +6 % de pouvoir (attaque et défense). 30 utilisations avant réparation.",
+        "en": "+6 max HP. +6% power (attack and defence). 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 6
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
+        }
+      ]
+    },
+    {
+      "id": "silver-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée en argent",
+        "en": "Silver Sword"
+      },
+      "description": {
+        "fr": "+8 PV max. +10 % de pouvoir (attaque et défense). 20 utilisations avant réparation.",
+        "en": "+8 max HP. +10% power (attack and defence). 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 8
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        }
+      ]
+    },
+    {
+      "id": "killing-edge",
+      "type": "sword",
+      "name": {
+        "fr": "Tranchoir",
+        "en": "Killing Edge"
+      },
+      "description": {
+        "fr": "+4 PV max. +4 % de pouvoir (attaque et défense). +25 % de chances de coup critique au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. +4% power (attack and defence). +25% critical chance on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "killer",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "brave-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée brave",
+        "en": "Brave Sword"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir d'attaque. Frappe deux fois au Strike down!. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% attack power. Strikes twice on Strike down!. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "brave",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "strikeTwice"
+        }
+      ]
+    },
+    {
+      "id": "armorslayer",
+      "type": "sword",
+      "name": {
+        "fr": "Perce-armure",
+        "en": "Armorslayer"
+      },
+      "description": {
+        "fr": "+4 PV max. -15 % de pouvoir (attaque et défense) aux ennemis lourds (classes robustes), et dégâts x1,5 contre eux au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. -15% power (attack and defence) to heavy enemies (sturdy classes), and x1.5 damage against them on Strike down!. 25 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "effective",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 15,
+          "filter": {
+            "sturdy": true
+          }
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 1.5,
+          "filter": {
+            "sturdy": true
+          }
+        }
+      ]
+    },
+    {
       "id": "seiros-sword",
       "type": "sword",
       "name": {
@@ -7713,11 +8221,31 @@
         "en": "Sword of Seiros"
       },
       "description": {
-        "fr": "+15 PV max. Rend 1 PV toutes les 10 minutes.",
-        "en": "+15 max HP. Restores 1 HP every 10 minutes."
+        "fr": "+20 PV max. +20 % de pouvoir (attaque et défense). Rend 3 PV par heure. Arme mythique : chaque action coûte 4 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+20 max HP. +20% power (attack and defence). Restores 3 HP per hour. Mythic weapon: every action costs 4% of your max HP (never below 1 HP). 10 uses before repair."
       },
-      "rarity": "legendary",
+      "rarity": "mythic",
       "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 20
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 20
+        },
+        {
+          "kind": "hpRegenHour",
+          "pts": 3
+        },
+        {
+          "kind": "hpCost",
+          "pct": 4
+        }
+      ],
+      "trophy": true,
+      "lordEffects": [
         {
           "kind": "hpMax",
           "pts": 15
@@ -7726,7 +8254,10 @@
           "kind": "hpRegenHour",
           "pts": 6
         }
-      ]
+      ],
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000
     },
     {
       "id": "bronze-lance",
@@ -7748,6 +8279,193 @@
       ]
     },
     {
+      "id": "iron-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance en fer",
+        "en": "Iron Lance"
+      },
+      "description": {
+        "fr": "+4 PV max. +3 % de pouvoir (attaque et défense).",
+        "en": "+4 max HP. +3% power (attack and defence)."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "id": "steel-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance en acier",
+        "en": "Steel Lance"
+      },
+      "description": {
+        "fr": "+6 PV max. +6 % de pouvoir (attaque et défense). 30 utilisations avant réparation.",
+        "en": "+6 max HP. +6% power (attack and defence). 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 6
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
+        }
+      ]
+    },
+    {
+      "id": "silver-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance en argent",
+        "en": "Silver Lance"
+      },
+      "description": {
+        "fr": "+8 PV max. +10 % de pouvoir (attaque et défense). 20 utilisations avant réparation.",
+        "en": "+8 max HP. +10% power (attack and defence). 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 8
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        }
+      ]
+    },
+    {
+      "id": "killer-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance tueuse",
+        "en": "Killer Lance"
+      },
+      "description": {
+        "fr": "+4 PV max. +4 % de pouvoir (attaque et défense). +25 % de chances de coup critique au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. +4% power (attack and defence). +25% critical chance on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "killer",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "brave-lance",
+      "type": "lance",
+      "name": {
+        "fr": "Lance brave",
+        "en": "Brave Lance"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir d'attaque. Frappe deux fois au Strike down!. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% attack power. Strikes twice on Strike down!. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "brave",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "strikeTwice"
+        }
+      ]
+    },
+    {
+      "id": "horseslayer",
+      "type": "lance",
+      "name": {
+        "fr": "Tue-cheval",
+        "en": "Horseslayer"
+      },
+      "description": {
+        "fr": "+4 PV max. -15 % de pouvoir (attaque et défense) aux cavaliers (Cavalier dans l'arbre de classes), et dégâts x1,5 contre eux au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. -15% power (attack and defence) to riders (Cavalier in the class tree), and x1.5 damage against them on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "effective",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 15,
+          "filter": {
+            "lineage": [
+              "cavalier"
+            ]
+          }
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 1.5,
+          "filter": {
+            "lineage": [
+              "cavalier"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "areadbhar",
       "type": "lance",
       "name": {
@@ -7755,11 +8473,31 @@
         "en": "Areadbhar"
       },
       "description": {
-        "fr": "+15 PV max. +25 % de pouvoir d'attaque.",
-        "en": "+15 max HP. +25% attack power."
+        "fr": "+10 PV max. +35 % de pouvoir d'attaque. Strike down! : +2 dégâts. Arme mythique : chaque action coûte 6 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10 max HP. +35% attack power. Strike down!: +2 damage. Mythic weapon: every action costs 6% of your max HP (never below 1 HP). 10 uses before repair."
       },
-      "rarity": "legendary",
+      "rarity": "mythic",
       "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 10
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 35
+        },
+        {
+          "kind": "strikePts",
+          "pts": 2
+        },
+        {
+          "kind": "hpCost",
+          "pct": 6
+        }
+      ],
+      "trophy": true,
+      "lordEffects": [
         {
           "kind": "hpMax",
           "pts": 15
@@ -7769,7 +8507,10 @@
           "side": "attack",
           "pct": 25
         }
-      ]
+      ],
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000
     },
     {
       "id": "bronze-axe",
@@ -7791,6 +8532,189 @@
       ]
     },
     {
+      "id": "iron-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache en fer",
+        "en": "Iron Axe"
+      },
+      "description": {
+        "fr": "+4 PV max. +3 % de pouvoir (attaque et défense).",
+        "en": "+4 max HP. +3% power (attack and defence)."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "id": "steel-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache en acier",
+        "en": "Steel Axe"
+      },
+      "description": {
+        "fr": "+6 PV max. +6 % de pouvoir (attaque et défense). 30 utilisations avant réparation.",
+        "en": "+6 max HP. +6% power (attack and defence). 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 6
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
+        }
+      ]
+    },
+    {
+      "id": "silver-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache en argent",
+        "en": "Silver Axe"
+      },
+      "description": {
+        "fr": "+8 PV max. +10 % de pouvoir (attaque et défense). 20 utilisations avant réparation.",
+        "en": "+8 max HP. +10% power (attack and defence). 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 8
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        }
+      ]
+    },
+    {
+      "id": "killer-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache tueuse",
+        "en": "Killer Axe"
+      },
+      "description": {
+        "fr": "+4 PV max. +4 % de pouvoir (attaque et défense). +25 % de chances de coup critique au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. +4% power (attack and defence). +25% critical chance on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "killer",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "brave-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Hache brave",
+        "en": "Brave Axe"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir d'attaque. Frappe deux fois au Strike down!. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% attack power. Strikes twice on Strike down!. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "brave",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "strikeTwice"
+        }
+      ]
+    },
+    {
+      "id": "hammer-axe",
+      "type": "axe",
+      "name": {
+        "fr": "Masse d'armes",
+        "en": "War Hammer"
+      },
+      "description": {
+        "fr": "+4 PV max. -15 % de pouvoir (attaque et défense) aux ennemis lourds (classes robustes), et dégâts x1,5 contre eux au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. -15% power (attack and defence) to heavy enemies (sturdy classes), and x1.5 damage against them on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "effective",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 15,
+          "filter": {
+            "sturdy": true
+          }
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 1.5,
+          "filter": {
+            "sturdy": true
+          }
+        }
+      ]
+    },
+    {
       "id": "labraunda",
       "type": "axe",
       "name": {
@@ -7798,11 +8722,32 @@
         "en": "Labraunda"
       },
       "description": {
-        "fr": "+15 PV max. +25 % de pouvoir de défense.",
-        "en": "+15 max HP. +25% defence power."
+        "fr": "+15 PV max. +35 % de pouvoir de défense, +10 % d'attaque. Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+15 max HP. +35% defence power, +10% attack. Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
       },
-      "rarity": "legendary",
+      "rarity": "mythic",
       "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 15
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 35
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 10
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ],
+      "trophy": true,
+      "lordEffects": [
         {
           "kind": "hpMax",
           "pts": 15
@@ -7812,7 +8757,10 @@
           "side": "defense",
           "pct": 25
         }
-      ]
+      ],
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000
     },
     {
       "id": "bronze-bow",
@@ -7842,6 +8790,175 @@
       ]
     },
     {
+      "id": "iron-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc en fer",
+        "en": "Iron Bow"
+      },
+      "description": {
+        "fr": "+2 PV max. +2 % de pouvoir (attaque et défense). -10 % de pouvoir (attaque et défense) aux ennemis volants présents.",
+        "en": "+2 max HP. +2% power (attack and defence). -10% power (attack and defence) to flying enemies present."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 2
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 2
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "steel-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc en acier",
+        "en": "Steel Bow"
+      },
+      "description": {
+        "fr": "+4 PV max. +4 % de pouvoir (attaque et défense). -12 % de pouvoir (attaque et défense) aux ennemis volants présents. 30 utilisations avant réparation.",
+        "en": "+4 max HP. +4% power (attack and defence). -12% power (attack and defence) to flying enemies present. 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 12,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "silver-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc en argent",
+        "en": "Silver Bow"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir (attaque et défense). -15 % de pouvoir (attaque et défense) aux ennemis volants présents. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% power (attack and defence). -15% power (attack and defence) to flying enemies present. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 15,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "killer-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc tueur",
+        "en": "Killer Bow"
+      },
+      "description": {
+        "fr": "+4 PV max. +4 % de pouvoir (attaque et défense). +25 % de chances de coup critique au Strike down!. 25 utilisations avant réparation.",
+        "en": "+4 max HP. +4% power (attack and defence). +25% critical chance on Strike down!. 25 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "killer",
+      "uses": 25,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "id": "brave-bow",
+      "type": "bow",
+      "name": {
+        "fr": "Arc brave",
+        "en": "Brave Bow"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir d'attaque. Frappe deux fois au Strike down!. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% attack power. Strikes twice on Strike down!. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "brave",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "strikeTwice"
+        }
+      ]
+    },
+    {
       "id": "failnaught",
       "type": "bow",
       "name": {
@@ -7849,11 +8966,43 @@
         "en": "Failnaught"
       },
       "description": {
-        "fr": "+10 PV max. +10 % de pouvoir par ennemi volant présent. -20 % de pouvoir (attaque et défense) aux ennemis volants.",
-        "en": "+10 max HP. +10% power per flying enemy present. -20% power (attack and defence) to flying enemies."
+        "fr": "+15 % de pouvoir (attaque et défense), +15 % par ennemi volant présent. -25 % de pouvoir aux ennemis volants. Strike down! : +30 % de critique, x1,5 contre les volants (arc). Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+15% power (attack and defence), +15% per flying enemy present. -25% power to flying enemies. Strike down!: +30% crit, x1.5 against fliers (bow). Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
       },
-      "rarity": "legendary",
+      "rarity": "mythic",
       "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15
+        },
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "flying": true
+          },
+          "pct": 15,
+          "max": 60
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 25,
+          "filter": {
+            "flying": true
+          }
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 30
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ],
+      "trophy": true,
+      "lordEffects": [
         {
           "kind": "hpMax",
           "pts": 10
@@ -7874,30 +9023,10 @@
             "flying": true
           }
         }
-      ]
-    },
-    {
-      "id": "bronze-dagger",
-      "type": "dagger",
-      "name": {
-        "fr": "Dague en bronze",
-        "en": "Bronze Dagger"
-      },
-      "description": {
-        "fr": "+1 PV max. Les ennemis perdent 1 PV de plus après le combat.",
-        "en": "+1 max HP. Enemies lose 1 more HP after the battle."
-      },
-      "rarity": "common",
-      "effects": [
-        {
-          "kind": "hpMax",
-          "pts": 1
-        },
-        {
-          "kind": "hpCut",
-          "pts": 1
-        }
-      ]
+      ],
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000
     },
     {
       "id": "bronze-gauntlets",
@@ -7929,6 +9058,265 @@
       ]
     },
     {
+      "id": "iron-gauntlets",
+      "type": "gauntlet",
+      "name": {
+        "fr": "Gantelets en fer",
+        "en": "Iron Gauntlets"
+      },
+      "description": {
+        "fr": "+4 PV max. +3 % de pouvoir (attaque et défense). -5 % de pouvoir (attaque et défense) aux ennemis qui ont Moine dans leur arbre de classes.",
+        "en": "+4 max HP. +3% power (attack and defence). -5% power (attack and defence) to enemies with Monk in their class tree."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 3
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 5,
+          "filter": {
+            "lineage": [
+              "monk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "steel-gauntlets",
+      "type": "gauntlet",
+      "name": {
+        "fr": "Gantelets en acier",
+        "en": "Steel Gauntlets"
+      },
+      "description": {
+        "fr": "+6 PV max. +5 % de pouvoir (attaque et défense). -8 % de pouvoir (attaque et défense) aux ennemis qui ont Moine dans leur arbre de classes. 30 utilisations avant réparation.",
+        "en": "+6 max HP. +5% power (attack and defence). -8% power (attack and defence) to enemies with Monk in their class tree. 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 6
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 5
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 8,
+          "filter": {
+            "lineage": [
+              "monk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "silver-gauntlets",
+      "type": "gauntlet",
+      "name": {
+        "fr": "Gantelets en argent",
+        "en": "Silver Gauntlets"
+      },
+      "description": {
+        "fr": "+8 PV max. +8 % de pouvoir (attaque et défense). -10 % de pouvoir (attaque et défense) aux ennemis qui ont Moine dans leur arbre de classes. 20 utilisations avant réparation.",
+        "en": "+8 max HP. +8% power (attack and defence). -10% power (attack and defence) to enemies with Monk in their class tree. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 8
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 8
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10,
+          "filter": {
+            "lineage": [
+              "monk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "bronze-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague en bronze",
+        "en": "Bronze Dagger"
+      },
+      "description": {
+        "fr": "+1 PV max. Les ennemis perdent 1 PV de plus après le combat.",
+        "en": "+1 max HP. Enemies lose 1 more HP after the battle."
+      },
+      "rarity": "common",
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 1
+        },
+        {
+          "kind": "hpCut",
+          "pts": 1
+        }
+      ]
+    },
+    {
+      "id": "iron-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague en fer",
+        "en": "Iron Dagger"
+      },
+      "description": {
+        "fr": "+2 PV max. +2 % de pouvoir (attaque et défense). Les ennemis perdent 1 PV de plus après le combat.",
+        "en": "+2 max HP. +2% power (attack and defence). Enemies lose 1 more HP after the battle."
+      },
+      "rarity": "common",
+      "tier": "iron",
+      "price": 600,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 2
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 2
+        },
+        {
+          "kind": "hpCut",
+          "pts": 1
+        }
+      ]
+    },
+    {
+      "id": "steel-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague en acier",
+        "en": "Steel Dagger"
+      },
+      "description": {
+        "fr": "+3 PV max. +4 % de pouvoir (attaque et défense). Les ennemis perdent 2 PV de plus après le combat. 30 utilisations avant réparation.",
+        "en": "+3 max HP. +4% power (attack and defence). Enemies lose 2 more HP after the battle. 30 uses before repair."
+      },
+      "rarity": "common",
+      "tier": "steel",
+      "uses": 30,
+      "durable": true,
+      "overdrivePrice": 1500,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "hpCut",
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "id": "silver-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague en argent",
+        "en": "Silver Dagger"
+      },
+      "description": {
+        "fr": "+4 PV max. +6 % de pouvoir (attaque et défense). Les ennemis perdent 2 PV de plus après le combat. 20 utilisations avant réparation.",
+        "en": "+4 max HP. +6% power (attack and defence). Enemies lose 2 more HP after the battle. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "silver",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 3000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
+        },
+        {
+          "kind": "hpCut",
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "id": "poison-dagger",
+      "type": "dagger",
+      "name": {
+        "fr": "Dague empoisonnée",
+        "en": "Poison Dagger"
+      },
+      "description": {
+        "fr": "+1 PV max. Au Strike down!, frappe moitié moins fort mais empoisonne la cible (-2 PV par action jusqu'à un Antidote ou la mise hors de combat). 15 utilisations avant réparation.",
+        "en": "+1 max HP. On Strike down!, hits half as hard but poisons the target (-2 HP per action until an Antidote or being knocked out). 15 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "poison",
+      "uses": 15,
+      "durable": true,
+      "overdrivePrice": 2000,
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 1
+        },
+        {
+          "kind": "strikeFactor",
+          "factor": 0.5
+        },
+        {
+          "kind": "strikePoison"
+        }
+      ]
+    },
+    {
       "id": "fire",
       "type": "whiteTome",
       "name": {
@@ -7946,7 +9334,8 @@
           "side": "attack",
           "pct": 2
         }
-      ]
+      ],
+      "price": 500
     },
     {
       "id": "wind",
@@ -7969,7 +9358,8 @@
             "flying": true
           }
         }
-      ]
+      ],
+      "price": 500
     },
     {
       "id": "thunder",
@@ -7992,7 +9382,8 @@
             "sturdy": true
           }
         }
-      ]
+      ],
+      "price": 500
     },
     {
       "id": "blizzard",
@@ -8011,6 +9402,39 @@
           "kind": "power",
           "side": "defense",
           "pct": 2
+        }
+      ],
+      "price": 500
+    },
+    {
+      "id": "thoron",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Thoron",
+        "en": "Thoron"
+      },
+      "description": {
+        "fr": "+6 % de pouvoir d'attaque. -5 % de pouvoir (attaque et défense) aux ennemis lourds. 20 utilisations avant réparation.",
+        "en": "+6% attack power. -5% power (attack and defence) to heavy enemies. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 5,
+          "filter": {
+            "sturdy": true
+          }
         }
       ]
     },
@@ -8036,6 +9460,35 @@
             "dark-bishop"
           ]
         }
+      ],
+      "price": 500
+    },
+    {
+      "id": "mire",
+      "type": "darkTome",
+      "name": {
+        "fr": "Bourbier",
+        "en": "Mire"
+      },
+      "description": {
+        "fr": "+5 % de pouvoir (attaque et défense), doublé pour les Mages noirs et Évêques noirs. 20 utilisations avant réparation.",
+        "en": "+5% power (attack and defence), doubled for Dark Mages and Dark Bishops. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 5,
+          "doubleFor": [
+            "dark-mage",
+            "dark-bishop"
+          ]
+        }
       ]
     },
     {
@@ -8051,7 +9504,8 @@
       },
       "rarity": "common",
       "uses": 5,
-      "heal": 6
+      "heal": 6,
+      "price": 500
     },
     {
       "id": "mend",
@@ -8066,7 +9520,8 @@
       },
       "rarity": "common",
       "uses": 3,
-      "heal": 10
+      "heal": 10,
+      "price": 900
     },
     {
       "id": "fortify",
@@ -8081,7 +9536,8 @@
       },
       "rarity": "common",
       "uses": 1,
-      "fortify": 3
+      "fortify": 3,
+      "price": 1200
     },
     {
       "id": "ward",
@@ -8097,13 +9553,891 @@
       "rarity": "common",
       "uses": 1,
       "ward": 10,
-      "wardHours": 1
+      "wardHours": 1,
+      "price": 1200
+    },
+    {
+      "rarity": "rare",
+      "tier": "unique",
+      "uses": 20,
+      "durable": true,
+      "repairBase": 3000,
+      "id": "death",
+      "type": "darkTome",
+      "name": {
+        "fr": "Mort Γ",
+        "en": "Death Γ"
+      },
+      "description": {
+        "fr": "+20 % de pouvoir d'attaque, -10 % de défense. Strike down! : +25 % de critique. 20 utilisations avant réparation.",
+        "en": "+20% attack power, -10% defence. Strike down!: +25% crit. 20 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 20
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": -10
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "inexhaustible",
+      "type": "bow",
+      "name": {
+        "fr": "L'Inépuisable",
+        "en": "The Inexhaustible"
+      },
+      "description": {
+        "fr": "Rend 2 PV par heure. Strike down! : x1,5 contre les volants (arc). Arme mythique : chaque action coûte 2 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "Restores 2 HP per hour. Strike down!: x1.5 against fliers (bow). Mythic weapon: every action costs 2% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "hpRegenHour",
+          "pts": 2
+        },
+        {
+          "kind": "hpCost",
+          "pct": 2
+        }
+      ]
+    },
+    {
+      "rarity": "rare",
+      "tier": "unique",
+      "uses": 20,
+      "durable": true,
+      "repairBase": 3000,
+      "id": "levin-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée orage",
+        "en": "Levin Sword"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense) par ennemi lourd présent (classes robustes). 20 utilisations avant réparation.",
+        "en": "+10% power (attack and defence) per heavy enemy present (sturdy classes). 20 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "sturdy": true
+          },
+          "pct": 10,
+          "max": 50
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "scythe-sariel",
+      "type": "lance",
+      "name": {
+        "fr": "Faux de Sariel",
+        "en": "Scythe of Sariel"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense), x3 (+30 %) en infériorité numérique. Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% power (attack and defence), x3 (+30%) when outnumbered. Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "outnumbered",
+          "pct": 20
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ]
+    },
+    {
+      "rarity": "rare",
+      "tier": "unique",
+      "uses": 20,
+      "durable": true,
+      "repairBase": 3000,
+      "id": "nosferatu",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Nosferatu",
+        "en": "Nosferatu"
+      },
+      "description": {
+        "fr": "Après une bataille ou un Strike down!, rend 1/4 des dégâts que tu as infligés. 20 utilisations avant réparation.",
+        "en": "After a battle or a Strike down!, restores 1/4 of the damage you dealt. 20 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "lifesteal",
+          "pct": 25
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "wind-genesis",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Genèse du Héraut du vent",
+        "en": "Wind Caller's Genesis"
+      },
+      "description": {
+        "fr": "+15 % de pouvoir (attaque et défense), +15 % par ennemi volant présent. Strike down! : dégâts x2 contre les volants. Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+15% power (attack and defence), +15% per flying enemy present. Strike down!: x2 damage against fliers. Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15
+        },
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "flying": true
+          },
+          "pct": 15,
+          "max": 60
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 2,
+          "filter": {
+            "flying": true
+          }
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "crusher",
+      "type": "axe",
+      "name": {
+        "fr": "Broyeur",
+        "en": "Crusher"
+      },
+      "description": {
+        "fr": "+20 % de pouvoir d'attaque, -10 % de défense. Strike down! : +3 dégâts infligés, et +3 dégâts reçus. Arme mythique : chaque action coûte 4 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+20% attack power, -10% defence. Strike down!: +3 damage dealt, and +3 damage taken. Mythic weapon: every action costs 4% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 20
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": -10
+        },
+        {
+          "kind": "strikePts",
+          "pts": 3
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": 3
+        },
+        {
+          "kind": "hpCost",
+          "pct": 4
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "sword-moralta",
+      "type": "sword",
+      "name": {
+        "fr": "Épée de Moralta",
+        "en": "Sword of Moralta"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir d'attaque. Strike down! : +30 % de critique. Arme mythique : chaque action coûte 3 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% attack power. Strike down!: +30% crit. Mythic weapon: every action costs 3% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 10
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 30
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "luin",
+      "type": "lance",
+      "name": {
+        "fr": "Lúin",
+        "en": "Lúin"
+      },
+      "description": {
+        "fr": "+15 % de pouvoir (attaque et défense), +5 % par allié présent autour (jusqu'à +25 %). Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+15% power (attack and defence), +5% per ally around (up to +25%). Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15
+        },
+        {
+          "kind": "perAlly",
+          "pct": 5,
+          "max": 25
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "ichor-scroll",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Parchemin d'Ichor",
+        "en": "Ichor Scroll"
+      },
+      "description": {
+        "fr": "+20 % de pouvoir d'attaque, -10 % de défense. Après chaque bataille, rend 3 PV à chaque allié qui y a combattu à tes côtés. Arme mythique : chaque action coûte 4 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+20% attack power, -10% defence. After each battle, restores 3 HP to every ally who fought on your side. Mythic weapon: every action costs 4% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 20
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": -10
+        },
+        {
+          "kind": "allyHealAfter",
+          "pts": 3
+        },
+        {
+          "kind": "hpCost",
+          "pct": 4
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "lance-ruin",
+      "type": "lance",
+      "name": {
+        "fr": "Lance destruction",
+        "en": "Lance of Ruin"
+      },
+      "description": {
+        "fr": "-10 % de pouvoir d'attaque, +20 % de défense. Strike down! : 2 dégâts de moins reçus. Arme mythique : chaque action coûte 3 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "-10% attack power, +20% defence. Strike down!: 2 less damage taken. Mythic weapon: every action costs 3% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": -10
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 20
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -2
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "freikugel",
+      "type": "axe",
+      "name": {
+        "fr": "Freikugel",
+        "en": "Freikugel"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense). Strike down! : +2 dégâts. Arme mythique : chaque action coûte 3 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% power (attack and defence). Strike down!: +2 damage. Mythic weapon: every action costs 3% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "strikePts",
+          "pts": 2
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "rare",
+      "tier": "unique",
+      "uses": 20,
+      "durable": true,
+      "repairBase": 3000,
+      "id": "dark-spikes",
+      "type": "darkTome",
+      "name": {
+        "fr": "Piques noires",
+        "en": "Dark Spikes"
+      },
+      "description": {
+        "fr": "+40 % de pouvoir (attaque et défense) si un cavalier ennemi est présent. Strike down! : dégâts x2 contre les cavaliers. 20 utilisations avant réparation.",
+        "en": "+40% power (attack and defence) if an enemy rider is present. Strike down!: x2 damage against riders. 20 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "presence",
+          "filter": {
+            "lineage": [
+              "cavalier",
+              "bow-knight",
+              "great-knight",
+              "dark-knight",
+              "holy-knight"
+            ]
+          },
+          "pct": 40
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 2,
+          "filter": {
+            "lineage": [
+              "cavalier",
+              "bow-knight",
+              "great-knight",
+              "dark-knight",
+              "holy-knight"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rarity": "rare",
+      "tier": "unique",
+      "uses": 20,
+      "durable": true,
+      "repairBase": 3000,
+      "id": "aura",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Aura",
+        "en": "Aura"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense). 20 utilisations avant réparation.",
+        "en": "+10% power (attack and defence). 20 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        }
+      ]
+    },
+    {
+      "id": "sturdy-gauntlets",
+      "type": "gauntlet",
+      "rarity": "common",
+      "name": {
+        "fr": "Gantelets résistants",
+        "en": "Sturdy Gauntlets"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense) par ennemi présent ayant Moine dans son arbre de classes. Strike down! : 2 dégâts de moins reçus de ces ennemis.",
+        "en": "+10% power (attack and defence) per enemy present with Monk in their class tree. Strike down!: 2 less damage taken from them."
+      },
+      "effects": [
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "lineage": [
+              "monk"
+            ]
+          },
+          "pct": 10,
+          "max": 50
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -2,
+          "from": {
+            "lineage": [
+              "monk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "vajra-mushti",
+      "type": "gauntlet",
+      "name": {
+        "fr": "Vajra-Mushti",
+        "en": "Vajra-Mushti"
+      },
+      "description": {
+        "fr": "+15 % de pouvoir (attaque et défense). Strike down! : frappe deux fois, +1 dégât par coup. Arme mythique : chaque action coûte 5 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+15% power (attack and defence). Strike down!: strikes twice, +1 damage per hit. Mythic weapon: every action costs 5% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15
+        },
+        {
+          "kind": "strikeTwice"
+        },
+        {
+          "kind": "strikePts",
+          "pts": 1
+        },
+        {
+          "kind": "hpCost",
+          "pct": 5
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "talos-scroll",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Parchemin de Talos",
+        "en": "Scroll of Talos"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense). Tous les soins que tu donnes et que tu reçois rendent 4 PV de plus. Arme mythique : chaque action coûte 3 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% power (attack and defence). Every heal you give or receive restores 4 more HP. Mythic weapon: every action costs 3% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "healBoost",
+          "pts": 4
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "hrotti",
+      "type": "darkTome",
+      "name": {
+        "fr": "Hrotti",
+        "en": "Hrotti"
+      },
+      "description": {
+        "fr": "+40 % de pouvoir (attaque et défense) si un cavalier ennemi est présent. Strike down! : dégâts x2 contre les cavaliers. Arme mythique : chaque action coûte 4 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+40% power (attack and defence) if an enemy rider is present. Strike down!: x2 damage against riders. Mythic weapon: every action costs 4% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "presence",
+          "filter": {
+            "lineage": [
+              "cavalier",
+              "bow-knight",
+              "great-knight",
+              "dark-knight",
+              "holy-knight"
+            ]
+          },
+          "pct": 40
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 2,
+          "filter": {
+            "lineage": [
+              "cavalier",
+              "bow-knight",
+              "great-knight",
+              "dark-knight",
+              "holy-knight"
+            ]
+          }
+        },
+        {
+          "kind": "hpCost",
+          "pct": 4
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "spear-assal",
+      "type": "lance",
+      "name": {
+        "fr": "Lance d'Assal",
+        "en": "Spear of Assal"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir de défense. Rend 2 PV après chaque bataille. Strike down! : 2 dégâts de moins reçus. Arme mythique : chaque action coûte 3 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% defence power. Restores 2 HP after each battle. Strike down!: 2 less damage taken. Mythic weapon: every action costs 3% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 10
+        },
+        {
+          "kind": "hpAfterBattle",
+          "pts": 2
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -2
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "id": "thunderbrand",
+      "type": "sword",
+      "name": {
+        "fr": "Fulgurante",
+        "en": "Thunderbrand"
+      },
+      "description": {
+        "fr": "+10 % de pouvoir (attaque et défense). Strike down! : frappe deux fois. Arme mythique : chaque action coûte 4 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+10% power (attack and defence). Strike down!: strikes twice. Mythic weapon: every action costs 4% of your max HP (never below 1 HP). 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "strikeTwice"
+        },
+        {
+          "kind": "hpCost",
+          "pct": 4
+        }
+      ]
+    },
+    {
+      "id": "caduceus",
+      "type": "staff",
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "heal": 12,
+      "name": {
+        "fr": "Caducée",
+        "en": "Caduceus Staff"
+      },
+      "description": {
+        "fr": "Rend 12 PV à un allié présent. Tant que tu l'as, tous les soins que tu donnes et que tu reçois rendent 3 PV de plus. Arme mythique : chaque soin avec ce bâton te coûte 3 % de tes PV max. 10 utilisations.",
+        "en": "Restores 12 HP to an ally present. While you carry it, every heal you give or receive restores 3 more HP. Mythic weapon: each heal with this staff costs you 3% of your max HP. 10 uses."
+      },
+      "effects": [
+        {
+          "kind": "healBoost",
+          "pts": 3
+        },
+        {
+          "kind": "hpCost",
+          "pct": 3
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "nabatean-breath",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Souffle des Nabatéens",
+        "en": "Breath of the Nabateans"
+      },
+      "description": {
+        "fr": "Arme de l'Immaculée, impossible à récupérer. Quand elle remporte une bataille, elle s'empare aussi de 2 territoires voisins du camp vaincu.",
+        "en": "The Immaculate One's weapon, cannot be taken. When she wins a battle, she also seizes 2 neighbouring territories of the defeated side."
+      },
+      "effects": [
+        {
+          "kind": "breath",
+          "territories": 2
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "luna-tome",
+      "type": "darkTome",
+      "name": {
+        "fr": "Lunaire Λ",
+        "en": "Luna Λ"
+      },
+      "description": {
+        "fr": "Arme de Cornelia, impossible à récupérer. +20 % de pouvoir d'attaque, -10 % de défense aux ennemis.",
+        "en": "Cornelia's weapon, cannot be taken. +20% attack power, -10% defence to enemies."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 20
+        },
+        {
+          "kind": "debuff",
+          "target": "defense",
+          "pct": 10
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "athame",
+      "type": "sword",
+      "name": {
+        "fr": "Athame",
+        "en": "Athame"
+      },
+      "description": {
+        "fr": "Arme de Kronya, impossible à récupérer. +20 % de pouvoir d'attaque, +5 % par ennemi présent (jusqu'à +25 %).",
+        "en": "Kronya's weapon, cannot be taken. +20% attack power, +5% per enemy present (up to +25%)."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 20
+        },
+        {
+          "kind": "perEnemy",
+          "pct": 5,
+          "max": 25
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "banshee",
+      "type": "darkTome",
+      "name": {
+        "fr": "Banshee Θ",
+        "en": "Banshee Θ"
+      },
+      "description": {
+        "fr": "Arme de Solon, impossible à récupérer. -15 % de pouvoir (attaque et défense) aux ennemis présents.",
+        "en": "Solon's weapon, cannot be taken. -15% power (attack and defence) to enemies present."
+      },
+      "effects": [
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 15
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "quake",
+      "type": "darkTome",
+      "name": {
+        "fr": "Séisme Σ",
+        "en": "Quake Σ"
+      },
+      "description": {
+        "fr": "Arme de Thales, impossible à récupérer. +20 % de pouvoir (attaque et défense), +10 PV max.",
+        "en": "Thales's weapon, cannot be taken. +20% power (attack and defence), +10 max HP."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 20
+        },
+        {
+          "kind": "hpMax",
+          "pts": 10
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "chaos-sword",
+      "type": "sword",
+      "name": {
+        "fr": "Épée du Chaos",
+        "en": "Dark Creator Sword"
+      },
+      "description": {
+        "fr": "Arme de Nemesis, impossible à récupérer. +30 % de pouvoir (attaque et défense), +15 PV max.",
+        "en": "Nemesis's weapon, cannot be taken. +30% power (attack and defence), +15 max HP."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 30
+        },
+        {
+          "kind": "hpMax",
+          "pts": 15
+        }
+      ]
+    },
+    {
+      "rarity": "mythic",
+      "nodrop": true,
+      "id": "agartha-dark",
+      "type": "darkTome",
+      "name": {
+        "fr": "Ténèbres d'Agartha",
+        "en": "Agarthan Darkness"
+      },
+      "description": {
+        "fr": "Arme d'Epimenides, impossible à récupérer. +25 % de pouvoir (attaque et défense), -10 % aux ennemis présents.",
+        "en": "Epimenides's weapon, cannot be taken. +25% power (attack and defence), -10% to enemies present."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 25
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10
+        }
+      ]
     }
   ],
   "equipment": {
     "weaponSlots": 1,
     "itemSlots": 1,
-    "secondaryCarryOver": true,
     "defaultWeapons": [
       "bronze-sword",
       "bronze-lance",
@@ -8114,7 +10448,35 @@
       "fire",
       "miasma"
     ],
-    "secondaryUnlocked": true,
-    "staffNoMonkFactor": 0.5
+    "starterStaff": "heal",
+    "secondaryUnlocked": false,
+    "staffNoMonkFactor": 0.5,
+    "skill": {
+      "thresholds": [
+        70,
+        150
+      ],
+      "heal": 1,
+      "battle": 1,
+      "win": 2
+    },
+    "triangle": {
+      "pct": 10,
+      "beats": {
+        "sword": "axe",
+        "axe": "lance",
+        "lance": "sword"
+      }
+    },
+    "strike": {
+      "dagger": {
+        "critMult": 2
+      },
+      "axe": {
+        "damageMult": 1.25,
+        "critMult": 0.5
+      }
+    },
+    "repairPct": 40
   }
 }

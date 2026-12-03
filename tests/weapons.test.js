@@ -48,6 +48,7 @@ const setClass = (n, p) => run('UPDATE characters SET class = ?, class_path = ? 
 const place = (n, at, hp = null) => run("UPDATE player_state SET territory = ?, status = 'alive', actions = 8, actions_at = ?, retreat_until = NULL, hp_pts = ? WHERE user_id = ?", at, Date.now(), hp, uid(n));
 const armory = async (n) => (await C[n]('/inventory')).d.armory;
 const wid = async (n, weapon) => (await armory(n)).weapons.find((w) => w.weapon === weapon)?.id;
+const unlock = (n, cls, type) => run('INSERT OR IGNORE INTO weapon_unlocks (user_id, class, type) VALUES (?, ?, ?)', uid(n), cls, type);
 const giveW = (n, weapon, uses = null) => Number(run('INSERT INTO weapons_owned (user_id, weapon, uses) VALUES (?, ?, ?)', uid(n), weapon, uses).lastInsertRowid);
 const cid = () => row('SELECT id FROM campaigns WHERE ended_at IS NULL').id;
 const homes = new Set(GAME.generals.roster.map((g) => g.home));
@@ -86,8 +87,11 @@ const near = (a, b, e = 0.006) => Math.abs(a - b) < e;
     a = await armory('Rouge1');
     check('devenu Épéiste : l\'épée en bronze remplace la lance', a.weapons.find((x) => x.id === a.equipped.weapon)?.weapon === 'bronze-sword', JSON.stringify(a.equipped));
     setClass('Rouge1', ['soldier']);
-    // Types secondaires : ouverts en attendant les règles de déblocage (Cavalier : lance / hache, épée).
+    // Types secondaires : verrouillés jusqu'aux points de compétence (Cavalier : lance / hache, épée).
     setClass('Rouge1', ['soldier', 'cavalier']);
+    r = await C.Rouge1('/equip', { id: await wid('Rouge1', 'bronze-axe') });
+    check('Cavalier : la hache (secondaire) est verrouillée sans points', r.s === 409 && r.d.error === 'weapon_type_locked', JSON.stringify(r.d.error));
+    unlock('Rouge1', 'cavalier', 'axe');
     r = await C.Rouge1('/equip', { id: await wid('Rouge1', 'bronze-axe') });
     check('Cavalier : la hache (secondaire) s\'équipe', r.s === 200 && r.d.armory.weapons.find((x) => x.id === r.d.armory.equipped.weapon)?.weapon === 'bronze-axe', JSON.stringify(r.d.error));
     setClass('Rouge1', ['soldier']);
@@ -95,6 +99,7 @@ const near = (a, b, e = 0.006) => Math.abs(a - b) < e;
     console.log('# Effets en bataille');
     // Mage : Miasme (+3 %) contre Feu (+2 %) en attaque.
     setClass('Rouge3', ['monk', 'mage']);
+    unlock('Rouge3', 'mage', 'darkTome');
     place('Rouge3', B[0]);
     battle(B[0], 'rouge', 'bleue', [['Rouge3', 'attack', 'rouge']]);
     await C.Rouge3('/equip', { id: await wid('Rouge3', 'fire') });
@@ -109,6 +114,7 @@ const near = (a, b, e = 0.006) => Math.abs(a - b) < e;
 
     console.log('# Dague : PV en moins aux ennemis');
     setClass('Rouge3', ['myrmidon', 'thief']);
+    unlock('Rouge3', 'thief', 'dagger');
     await C.Rouge3('/equip', { id: await wid('Rouge3', 'bronze-dagger') });
     place('Rouge3', B[1]); place('Bleu1', B[1]);
     battle(B[1], 'rouge', 'bleue', [['Rouge3', 'attack', 'rouge'], ['Bleu1', 'defense', 'bleue']], 1200);
@@ -121,6 +127,8 @@ const near = (a, b, e = 0.006) => Math.abs(a - b) < e;
 
     console.log('# Bâtons');
     place('Rouge1', R[0], 10); place('Rouge2', R[0]);
+    check('Moine : bâton Soin offert au départ', !!row("SELECT 1 AS x FROM weapons_owned WHERE user_id = ? AND weapon = 'heal'", uid('Rouge2')));
+    run("DELETE FROM weapons_owned WHERE user_id = ? AND weapon = 'heal'", uid('Rouge2'));
     r = await C.Rouge2('/act', { action: 'heal', target: 'Rouge1' });
     check('sans bâton : pas de soin', r.s === 409 && r.d.error === 'no_staff');
     const heal = giveW('Rouge2', 'heal', 5);

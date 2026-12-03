@@ -143,12 +143,12 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     set('Bleu1', "UPDATE player_state SET territory = 'blaiddyd', status = 'alive' WHERE user_id = ?");
     battle('rowe', 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge']]);
     let b = (await C.Rouge1('/map')).d.territories.find((x) => x.id === 'rowe').battle;
-    check('sous 50 % de PV : puissance ×0,9', near(b.power.attack, 0.9, 0.011), String(b.power.attack));
+    check('40 % de PV : puissance ×(0,5 + 0,5 × 0,4) = ×0,7', near(b.power.attack, 0.7, 0.011), String(b.power.attack));
     setHp('Rouge1', 0.2);
     b = (await C.Rouge1('/map')).d.territories.find((x) => x.id === 'rowe').battle;
-    check('sous 25 % de PV : puissance ×0,8', near(b.power.attack, 0.8, 0.011), String(b.power.attack));
+    check('20 % de PV : puissance ×0,6', near(b.power.attack, 0.6, 0.011), String(b.power.attack));
     let pr = await C.Bleu1('/profile?pseudo=Rouge1');
-    check('profil : PV et malus affichés', pr.d.hp && pr.d.hp.hp === 6 && pr.d.mods.some((x) => x.type === 'hpLow' && x.pct === 20), JSON.stringify([pr.d.hp, pr.d.mods?.filter((x) => x.type === 'hpLow')]));
+    check('profil : PV et malus affichés', pr.d.hp && pr.d.hp.hp === 6 && pr.d.mods.some((x) => x.type === 'hpLow' && x.pct === 40), JSON.stringify([pr.d.hp, pr.d.mods?.filter((x) => x.type === 'hpLow')]));
 
     // À 0 PV : mise hors de combat, retour à 50 %.
     resetMap();

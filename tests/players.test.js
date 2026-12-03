@@ -161,7 +161,7 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Da
     pr = await C.Bleu1('/profile?general=ferdinand');
     check('un joueur d\'un autre camp ne commande pas', pr.d.command && !pr.d.command.can && pr.d.command.reason === 'camp', JSON.stringify(pr.d.command));
     pr = await C.Rouge1('/profile?general=edelgard');
-    check('un seigneur ne se commande pas', pr.d.command === null, JSON.stringify(pr.d.command));
+    check('patch 3.0 : son seigneur se commande aussi (soutien C requis)', pr.d.command && pr.d.command.reason === 'level', JSON.stringify(pr.d.command));
     const terrs = (await C.Rouge1('/map')).d.territories;
     const nb = terrs.find((x) => x.id === 'aegir').neighbors;
     const ownerOf = (id) => terrs.find((x) => x.id === id).faction;

@@ -993,6 +993,7 @@ const routes = {
     statAdd(user.id, 'gold_spent', tier.cost);
     metric('gold_out:class', tier.cost);
     q.logClass.run(user.id, ch.class, cls.id, tier.cost, now());
+    db.prepare('DELETE FROM skill_points WHERE user_id = ?').run(user.id); // patch 3.0 : le compteur de points de compétence repart de zéro
     notify(user.id, 'class_changed', { class: cls.id });
     send(res, 200, mePayload(user));
   },

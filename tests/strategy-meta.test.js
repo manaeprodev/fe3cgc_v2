@@ -278,7 +278,7 @@ const goldOf = async (n) => (await me(n)).character.gold;
     await clients.Neuf('/register', { email: 'neuf@example.test', password: 'mot-de-passe-Neuf', passwordConfirm: 'mot-de-passe-Neuf' });
     await clients.Neuf('/character', { pseudo: 'Neuf', birthday: '1995-04-12', class: 'soldier', avatar: 'avatar_1.webp', faction: 'rouge' });
     let tut = (await clients.Neuf('/me')).d.tutorial;
-    check('tutoriel : 7 étapes, aucune faite', tut && tut.steps.length === 7 && tut.steps.every((x) => !x.done) && !tut.complete, JSON.stringify(tut?.steps.map((x) => x.id)));
+    check('tutoriel : 8 étapes, aucune faite', tut && tut.steps.length === 8 && tut.steps.every((x) => !x.done) && !tut.complete, JSON.stringify(tut?.steps.map((x) => x.id)));
     await clients.Neuf('/events', { event: 'territory_viewed' });
     r = await clients.Neuf('/move', { to: 'varley' });
     r = await clients.Neuf('/act', { action: 'gather' });
@@ -293,6 +293,8 @@ const goldOf = async (n) => (await me(n)).character.gold;
     await clients.Neuf('/act', { action: 'defend' });
     await clients.Neuf('/journal');
     await clients.Neuf('/events', { event: 'rules_read' });
+    // Équiper une arme (TEST_NO_WEAPONS : pas d'arme dans cette suite, l'étape est cochée directement).
+    withDb((d) => d.prepare("INSERT INTO player_events (user_id, event, count) VALUES ((SELECT user_id FROM characters WHERE pseudo = 'Neuf'), 'weapon_equipped', 1)").run());
     tut = (await clients.Neuf('/me')).d.tutorial;
     check('toutes les étapes faites : récompense à récupérer', tut.complete === true && tut.steps.every((x) => x.done), JSON.stringify(tut.steps.filter((x) => !x.done)));
     const g0 = await goldOf('Neuf');

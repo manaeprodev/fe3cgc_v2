@@ -1104,7 +1104,13 @@ module.exports = function createCampaign(ctx) {
     const cut = overdriveOf(userId, t) === 'plus' ? IT.shopOverdriveDiscountPct || 0 : 0;
     const regular = IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
     const secret = cut ? IT.list.filter((x) => x.secretPrice > 0).map((x) => ({ id: x.id, base: x.secretPrice, price: x.secretPrice, discountPct: 0, secret: true })) : [];
-    return [...regular, ...secret];
+    // Boutique de l'Overdrive : objets à `overdrivePrice`, pour tous pendant l'Overdrive, avec la remise de l'Overdrive+.
+    // Un objet aussi en boutique secrète n'apparaît qu'une fois, au prix le plus bas.
+    const od = overdriveOf(userId, t) ? IT.list.filter((x) => x.overdrivePrice > 0).map((x) => ({ id: x.id, base: x.overdrivePrice, price: Math.round(x.overdrivePrice * (1 - cut / 100)), discountPct: cut, overdrive: true })) : [];
+    const odIds = new Map(od.map((x) => [x.id, x]));
+    const keepSecret = secret.filter((x) => !odIds.has(x.id) || x.price <= odIds.get(x.id).price);
+    const keptIds = new Set(keepSecret.map((x) => x.id));
+    return [...regular, ...keepSecret, ...od.filter((x) => !keptIds.has(x.id))];
   }
   // Brouillard actif sur un territoire (et nettoyé s'il a expiré).
   function fogAt(T, t = Date.now()) {

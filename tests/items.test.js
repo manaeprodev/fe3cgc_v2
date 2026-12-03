@@ -160,8 +160,12 @@ const notes = async (n) => (await C[n]('/notifications')).d.notifications;
     await restart({ ITEM_GIFT_MS: '0', TEST_END_AT: String(Date.now() + 10 * 3_600_000), OVERDRIVE_HOURS: '24' });
     const shopJ = (await C.Jaune1('/inventory')).d.shop;
     const shopB = (await C.Bleu1('/inventory')).d.shop;
-    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425, Antidote 488', shopJ.filter((x) => !x.secret).map((x) => x.price).join(',') === '250,425,488' && shopJ.filter((x) => !x.secret).every((x) => x.discountPct === 50), JSON.stringify(shopJ));
-    check('Lions : plein tarif', shopB.map((x) => x.price).join(',') === '500,850,975', JSON.stringify(shopB));
+    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425, Antidote 488', shopJ.filter((x) => !x.secret && !x.overdrive).map((x) => x.price).join(',') === '250,425,488' && shopJ.filter((x) => !x.secret).every((x) => x.discountPct === 50), JSON.stringify(shopJ));
+    check('Lions : plein tarif', shopB.filter((x) => !x.overdrive).map((x) => x.price).join(',') === '500,850,975', JSON.stringify(shopB));
+    const odB = Object.fromEntries(shopB.filter((x) => x.overdrive).map((x) => [x.id, x.price]));
+    check("Boutique de l'Overdrive pour tous : Torche 200, Faux ordres 6500, Fiole de poison 1475, sans Élixir ni Energy drink", odB.torch === 200 && odB.orders === 6500 && odB.poison === 1475 && !('elixir' in odB) && !('energy' in odB) && Object.keys(odB).length === 17, JSON.stringify(odB));
+    const odJ = Object.fromEntries(shopJ.filter((x) => x.overdrive).map((x) => [x.id, x.price]));
+    check("… avec la remise de l'Overdrive+ : Torche 100, Faux ordres 3250", odJ.torch === 100 && odJ.orders === 3250, JSON.stringify(odJ));
   } catch (e) {
     failures += 1;
     console.error('ERREUR', e);

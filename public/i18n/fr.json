@@ -983,5 +983,7 @@
   "anim.youStruck": "{pseudo} t'a frappé pendant ton repli de {territory} : -{hp} PV.",
   "anim.youKo": "{pseudo} t'a frappé pendant ton repli de {territory} : -{hp} PV, tu es mis hors de combat.",
   "anim.theyStruck": "Tu frappes {pseudo} : -{hp} PV.",
-  "anim.theyKo": "Tu frappes {pseudo} : -{hp} PV, hors de combat !"
+  "anim.theyKo": "Tu frappes {pseudo} : -{hp} PV, hors de combat !",
+  "inv.odShop": "Boutique de l'Overdrive",
+  "inv.odHint": "Ouverte à tous pendant l'Overdrive : les objets des coffres, à prix fixe."
 }

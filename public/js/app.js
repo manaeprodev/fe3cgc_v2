@@ -2239,9 +2239,11 @@ async function renderInventory() {
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
     const shopRow = (x) => card(x.id, `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`);
-    const shop = data.shop.filter((x) => !x.secret).map(shopRow).join('');
+    const shop = data.shop.filter((x) => !x.secret && !x.overdrive).map(shopRow).join('');
+    const odShop = data.shop.filter((x) => x.overdrive);
     view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}
       ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
+      ${odShop.length ? `<section class="card od-shop"><h2>\u{26A1} ${esc(t('inv.odShop'))}</h2><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></section>` : ''}
       <section class="card"><h2>${esc(t('inv.mine'))}</h2><p class="muted small">${esc(t('inv.hint'))}</p><div class="item-list">${inv}</div></section>
       <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
         <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>`;

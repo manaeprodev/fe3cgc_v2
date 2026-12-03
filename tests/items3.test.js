@@ -124,7 +124,8 @@ const powerOf = async (n, T) => (await C[n]('/map')).d.territories.find((t) => t
     const shopR = (await C.Rouge1('/inventory')).d.shop;
     const shopB = (await C.Bleu1('/inventory')).d.shop;
     const sec = shopR.filter((x) => x.secret).map((x) => `${x.id}:${x.price}`).join(',');
-    check('Aigles minoritaires (Overdrive+) : Marteau 1500, Drapeau 1000, Engrais 600', sec === 'hammer:1500,flag:1000,fertilizer:600', JSON.stringify(shopR));
+    check('Aigles minoritaires (Overdrive+) : Marteau 1500, Drapeau 1000 en boutique secrète', sec === 'hammer:1500,flag:1000', JSON.stringify(shopR));
+    check("… l'Engrais, moins cher en boutique de l'Overdrive avec la remise (400), n'apparaît qu'une fois", shopR.filter((x) => x.id === 'fertilizer').map((x) => `${x.price}:${!!x.overdrive}`).join(',') === '400:true', JSON.stringify(shopR.filter((x) => x.id === 'fertilizer')));
     check('Lions : pas de boutique secrète', !shopB.some((x) => x.secret));
   } catch (e) {
     failures += 1;

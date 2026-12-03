@@ -3079,6 +3079,22 @@
               "en": "Four HP distinctions: On the edge (dropping below 25% HP), Battle-scarred (HP lost), Poisoner (enemies poisoned) and Critical eye (Strike down! critical hits)."
             }
           ]
+        },
+        {
+          "title": {
+            "fr": "Boutique de l'Overdrive",
+            "en": "Overdrive shop"
+          },
+          "items": [
+            {
+              "fr": "Pendant l'Overdrive, presque tous les objets des coffres s'achètent : Torche 200, Longue-vue 175, Poudre noire 425, Corne de guerre 450, Engrais 800, Fog in a bottle 1 000, Lettre de Sothis 1 275, Sceau de trêve 1 275, Fiole de poison 1 475, Rations 1 575, Adrenaline Rush 1 800, Drapeau 2 500, Marteau 3 000, Bannière de ralliement 3 250, Bouclier sacré 3 550, Plume d'ange 4 500, Faux ordres 6 500. L'Élixir et l'Energy drink restent réservés aux coffres.",
+              "en": "During Overdrive, almost every chest item can be bought: Torch 200, Spyglass 175, Black powder 425, War horn 450, Fertilizer 800, Fog in a bottle 1,000, Letter from Sothis 1,275, Truce seal 1,275, Poison vial 1,475, Rations 1,575, Adrenaline Rush 1,800, Flag 2,500, Hammer 3,000, Rally banner 3,250, Sacred shield 3,550, Angel feather 4,500, False orders 6,500. Elixir and Energy drink stay chest-only."
+            },
+            {
+              "fr": "L'Overdrive+ applique aussi sa remise à ces objets.",
+              "en": "Overdrive+ applies its discount to these items too."
+            }
+          ]
         }
       ]
     },
@@ -6979,7 +6995,8 @@
         "description": {
           "fr": "La bataille du territoire où tu te trouves se termine dans 1 minute (tu dois être dans un des deux camps).",
           "en": "The battle on your territory ends in 1 minute (you must be on one of the two sides)."
-        }
+        },
+        "overdrivePrice": 1800
       },
       {
         "id": "fog",
@@ -6992,7 +7009,8 @@
         "description": {
           "fr": "Voile ton territoire aux autres factions pendant une heure, ou jusqu'à la fin de la bataille en cours : elles n'en voient plus rien et n'en reçoivent aucune nouvelle sans s'y rendre.",
           "en": "Veils your territory from other factions for an hour, or until the end of the current battle: they see nothing of it and get no news of it unless they go there."
-        }
+        },
+        "overdrivePrice": 1000
       },
       {
         "id": "elixir",
@@ -7020,7 +7038,8 @@
         "description": {
           "fr": "+15 % de puissance pour ta faction dans la bataille de ton territoire, jusqu'à sa fin (une bannière par faction et par bataille).",
           "en": "+15% power for your faction in the battle on your territory, until it ends (one banner per faction per battle)."
-        }
+        },
+        "overdrivePrice": 3250
       },
       {
         "id": "horn",
@@ -7033,7 +7052,8 @@
         "description": {
           "fr": "Lance un nouvel appel à l'aide dans la bataille de ton territoire, même si tu l'as déjà fait.",
           "en": "Sends a new call for help in the battle on your territory, even if you already did."
-        }
+        },
+        "overdrivePrice": 450
       },
       {
         "id": "powder",
@@ -7046,7 +7066,8 @@
         "description": {
           "fr": "Détruit un niveau de bâtiment sur le territoire ennemi où tu te trouves.",
           "en": "Destroys one building level on the enemy territory you are on."
-        }
+        },
+        "overdrivePrice": 425
       },
       {
         "id": "torch",
@@ -7059,7 +7080,8 @@
         "description": {
           "fr": "Dissipe un brouillard ennemi sur ton territoire ou un territoire voisin.",
           "en": "Clears an enemy fog on your territory or a neighbouring one."
-        }
+        },
+        "overdrivePrice": 200
       },
       {
         "id": "wing",
@@ -7073,7 +7095,8 @@
         "description": {
           "fr": "Te ramène aussitôt à ta capitale, sans action (un repli en cours est réussi).",
           "en": "Takes you back to your capital at once, without an action (an ongoing retreat succeeds)."
-        }
+        },
+        "overdrivePrice": 4500
       },
       {
         "id": "rations",
@@ -7086,7 +7109,8 @@
         "description": {
           "fr": "+3 actions tout de suite, même au-delà du maximum (une fois par jour).",
           "en": "+3 actions right away, even beyond the maximum (once a day)."
-        }
+        },
+        "overdrivePrice": 1575
       },
       {
         "id": "shield",
@@ -7100,7 +7124,8 @@
         "description": {
           "fr": "La prochaine fois que tes PV tombent à 0, tu restes à 1 PV au lieu d'être mis hors de combat.",
           "en": "The next time your HP drop to 0, you stay at 1 HP instead of being knocked out."
-        }
+        },
+        "overdrivePrice": 3550
       },
       {
         "id": "letter",
@@ -7114,7 +7139,8 @@
         "description": {
           "fr": "Sothis remonte le temps pour un allié tombé : il revient gratuitement à sa capitale.",
           "en": "Sothis turns back time for a fallen ally: they return to their capital for free."
-        }
+        },
+        "overdrivePrice": 1275
       },
       {
         "id": "spyglass",
@@ -7127,7 +7153,8 @@
         "description": {
           "fr": "Pendant 10 minutes, tu vois ce qui se passe sur les territoires voisins, même sous le brouillard.",
           "en": "For 10 minutes, you see what happens on neighbouring territories, even under fog."
-        }
+        },
+        "overdrivePrice": 175
       },
       {
         "id": "orders",
@@ -7141,7 +7168,8 @@
         "description": {
           "fr": "Les généraux ennemis présents sur ton territoire ne sortent plus pendant une heure.",
           "en": "Enemy generals on your territory make no sorties for an hour."
-        }
+        },
+        "overdrivePrice": 6500
       },
       {
         "id": "truce",
@@ -7155,7 +7183,8 @@
         "description": {
           "fr": "Ton territoire, s'il n'est pas en bataille, devient insaisissable pendant 30 minutes.",
           "en": "Your territory, if not in battle, becomes untouchable for 30 minutes."
-        }
+        },
+        "overdrivePrice": 1275
       },
       {
         "id": "energy",
@@ -7185,7 +7214,8 @@
         "description": {
           "fr": "Seulement si ta faction est désavantagée : toutes les actions d'attaque ou de défense des ennemis dans la bataille de ton territoire sont annulées, et ces joueurs ne peuvent plus y attaquer ni y défendre pendant 1 heure.",
           "en": "Only if your faction is at a disadvantage: all enemy attack or defence actions in the battle on your territory are cancelled, and those players cannot attack or defend there for 1 hour."
-        }
+        },
+        "overdrivePrice": 3000
       },
       {
         "id": "flag",
@@ -7201,7 +7231,8 @@
         "description": {
           "fr": "+10 % au total de la puissance de ton camp dans la bataille de ton territoire. Si ta faction gagne cette bataille, le territoire devient insaisissable pendant 24 heures.",
           "en": "+10% to your side's total power in the battle on your territory. If your faction wins that battle, the territory becomes untouchable for 24 hours."
-        }
+        },
+        "overdrivePrice": 2500
       },
       {
         "id": "fertilizer",
@@ -7216,7 +7247,8 @@
         "description": {
           "fr": "Pendant 1 heure, Récolter rapporte trois fois plus sur ce territoire de ta faction (pour toute ta faction).",
           "en": "For 1 hour, Gather yields three times as much on this territory of your faction (for your whole faction)."
-        }
+        },
+        "overdrivePrice": 800
       },
       {
         "id": "poison",
@@ -7230,7 +7262,8 @@
         "description": {
           "fr": "Sur un territoire en bataille : les ennemis présents (joueurs et généraux) sont empoisonnés jusqu'à leur mise hors de combat ou un antidote. Le poison fait perdre 2 PV par action dépensée ; un général a 25 % de chances d'en guérir à chacune de ses actions.",
           "en": "On a territory in battle: the enemies present (players and generals) are poisoned until they are knocked out or take an antidote. Poison costs 2 HP per action spent; a general has a 25% chance to recover at each of its actions."
-        }
+        },
+        "overdrivePrice": 1475
       },
       {
         "id": "antidote",

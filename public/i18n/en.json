@@ -946,5 +946,7 @@
   "anim.youStruck": "{pseudo} struck you while retreating from {territory}: -{hp} HP.",
   "anim.youKo": "{pseudo} struck you while retreating from {territory}: -{hp} HP, you are knocked out.",
   "anim.theyStruck": "You strike {pseudo}: -{hp} HP.",
-  "anim.theyKo": "You strike {pseudo}: -{hp} HP, knocked out!"
+  "anim.theyKo": "You strike {pseudo}: -{hp} HP, knocked out!",
+  "inv.odShop": "Overdrive shop",
+  "inv.odHint": "Open to everyone during Overdrive: chest items at a fixed price."
 }

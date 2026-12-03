@@ -953,3 +953,5 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 @keyframes sa-dmg { 0% { transform: translateY(14px) scale(.4); opacity: 0; } 25% { transform: translateY(0) scale(1.2); opacity: 1; } 100% { transform: translateY(-22px) scale(1); opacity: .9; } }
 @keyframes sa-pop { from { transform: scale(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .strike-anim *, .res.hp.poisoned .heart { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+.od-shop { border-color: #e5a13d; background: linear-gradient(180deg, #3a2a12, var(--panel)); }

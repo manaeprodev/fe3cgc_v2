@@ -63,7 +63,7 @@ const notes = async (n) => (await C[n]('/notifications')).d.notifications;
 
     console.log('# Boutique');
     let r = await C.Rouge1('/inventory');
-    check('inventaire vide, boutique : Vulnéraire 500 et Concoction 850', r.s === 200 && r.d.items.length === 0 && r.d.shop.map((x) => `${x.id}:${x.price}`).join(',') === 'vulnerary:500,concoction:850', JSON.stringify(r.d));
+    check('inventaire vide, boutique : Vulnéraire 500, Concoction 850, Antidote 975', r.s === 200 && r.d.items.length === 0 && r.d.shop.map((x) => `${x.id}:${x.price}`).join(',') === 'vulnerary:500,concoction:850,antidote:975', JSON.stringify(r.d));
     run('UPDATE characters SET gold = 1400 WHERE user_id = ?', uid('Rouge1'));
     r = await C.Rouge1('/shop/buy', { item: 'concoction' });
     check('achat d\'une Concoction : -850 or, dans l\'inventaire', r.s === 200 && gold('Rouge1') === 550 && qty('Rouge1', 'concoction') === 1 && r.d.items.some((x) => x.id === 'concoction' && x.qty === 1), JSON.stringify([r.s, r.d.error, gold('Rouge1')]));
@@ -160,8 +160,8 @@ const notes = async (n) => (await C[n]('/notifications')).d.notifications;
     await restart({ ITEM_GIFT_MS: '0', TEST_END_AT: String(Date.now() + 10 * 3_600_000), OVERDRIVE_HOURS: '24' });
     const shopJ = (await C.Jaune1('/inventory')).d.shop;
     const shopB = (await C.Bleu1('/inventory')).d.shop;
-    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425', shopJ.filter((x) => !x.secret).map((x) => x.price).join(',') === '250,425' && shopJ.filter((x) => !x.secret).every((x) => x.discountPct === 50), JSON.stringify(shopJ));
-    check('Lions : plein tarif', shopB.map((x) => x.price).join(',') === '500,850', JSON.stringify(shopB));
+    check('Cerfs (Overdrive+) : Vulnéraire 250, Concoction 425, Antidote 488', shopJ.filter((x) => !x.secret).map((x) => x.price).join(',') === '250,425,488' && shopJ.filter((x) => !x.secret).every((x) => x.discountPct === 50), JSON.stringify(shopJ));
+    check('Lions : plein tarif', shopB.map((x) => x.price).join(',') === '500,850,975', JSON.stringify(shopB));
   } catch (e) {
     failures += 1;
     console.error('ERREUR', e);

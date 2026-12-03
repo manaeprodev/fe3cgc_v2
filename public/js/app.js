@@ -131,6 +131,8 @@ document.addEventListener('click', (e) => {
   const tier = Number(el.dataset.tier ?? (mine ? (state.me?.feats || []).find((x) => x.id === id)?.tier : null) ?? (el.className.match(/\bt(\d)\b/)?.[1] || 0)) || 0;
   showFeat({ feat: id, tier, progress: mine && state.featProgress ? state.featProgress[id] ?? 0 : null });
 }, true);
+// Cœur des PV (violet avec une tête de mort quand on est empoisonné).
+const heartImg = (poisoned, size = '') => `<img class="heart ${size}" src="assets/ui/${poisoned ? 'heart-poison' : 'heart'}.svg" alt="" aria-hidden="true">`;
 const occImg = (o) => (o.general ? esc(o.avatar) : avatarUrl(o.avatar));
 const className = (id) => loc(klass(id)?.name) || id;
 // Carte de faction : drapeau de la maison, drapeau de sa nation en fondu à l'arrière-plan, et le seigneur en pied à droite.
@@ -509,9 +511,44 @@ function fmtLeft(ms) {
 function withTimer(key, params, until) {
   return esc(t(key, { ...params, time: '\u0001' })).replace('\u0001', `<span data-until="${until}">${fmtLeft(until - serverNow())}</span>`);
 }
+// Animation de Strike down! : portraits face à face, frappe, PV perdus. Les frappes subies passent l'une après l'autre,
+// puis sont marquées vues côté serveur.
+const strikeQueue = [];
+const strikeShown = new Set();
+let strikePlaying = false;
+function queueStrikeAnims(list) {
+  for (const a of list) if (!strikeShown.has(a.id)) { strikeShown.add(a.id); strikeQueue.push({ anim: a, victim: true }); }
+  runStrikeQueue();
+}
+function playStrikeAnim(anim, victim) { strikeQueue.push({ anim, victim }); runStrikeQueue(); }
+function runStrikeQueue() {
+  if (strikePlaying || !strikeQueue.length) return;
+  strikePlaying = true;
+  const { anim: a, victim } = strikeQueue.shift();
+  const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><img src="${avatarUrl(who.avatar)}" alt=""><b>${esc(who.pseudo)}</b></div>`;
+  const el = document.createElement('div');
+  el.className = `strike-anim ${a.crit ? 'crit' : ''} ${a.ko ? 'ko' : ''}`;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('anim.title'));
+  el.innerHTML = `<div class="sa-box"><p class="sa-title">${esc(t('anim.title'))}</p>
+    <div class="sa-stage">${side(a.attacker, 'sa-atk')}<div class="sa-slash" aria-hidden="true"></div>${side(a.victim, 'sa-vic')}<span class="sa-dmg">-${a.hp}</span></div>
+    ${a.crit ? `<p class="sa-crit">${esc(t('anim.crit'))}</p>` : ''}
+    <p class="sa-caption">${esc(t(victim ? (a.ko ? 'anim.youKo' : 'anim.youStruck') : (a.ko ? 'anim.theyKo' : 'anim.theyStruck'), { pseudo: victim ? a.attacker.pseudo : a.victim.pseudo, hp: a.hp, territory: loc(state.config.map.territories.find((x) => x.id === a.territory)?.name) || a.territory }))}</p></div>`;
+  document.body.appendChild(el);
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    el.classList.add('out');
+    setTimeout(() => { el.remove(); strikePlaying = false; if (victim && a.id && !strikeQueue.some((x) => x.victim)) api('/strike/seen', { upTo: Math.max(a.id, ...[...strikeShown]) }).catch(() => {}); runStrikeQueue(); }, 250);
+  };
+  el.addEventListener('click', close);
+  setTimeout(close, 2800);
+}
 // État de la carte reçu du serveur (territoires, batailles, joueur, campagne, points).
 function setMap(map) {
   state.map = map;
+  if (map.strikeAnims?.length) queueStrikeAnims(map.strikeAnims);
   state.territories = map.territories;
   syncClock(map);
   if (state.me && map.player) state.me.player = map.player;
@@ -587,12 +624,11 @@ function drawTopbar() {
       ${pl ? `<span class="res" title="${esc(pl.nextActionAt ? t('res.actionsNext', { time: fmtLeft(pl.nextActionAt - serverNow()) }) : t('res.actionsFull'))}">
         <img src="assets/ui/action.svg" alt="${esc(t('res.actions'))}"><strong>${pl.actions}</strong><small class="muted">/ ${pl.maxActions}</small>
         ${pl.nextActionAt ? `<small class="muted timer" data-until="${pl.nextActionAt}">${fmtLeft(pl.nextActionAt - serverNow())}</small>` : ''}</span>` : ''}
-      ${pl?.hp && pl.status !== 'dead' ? `<span class="res hp ${pl.hp.pct < 25 ? 'crit' : pl.hp.pct < 50 ? 'low' : ''}" title="${esc(t('hp.title', { hp: pl.hp.hp, max: pl.hp.max }))}">
-        <span class="hp-ico" aria-hidden="true">\u2764\uFE0F</span><strong>${pl.hp.hp}</strong><small class="muted">/ ${pl.hp.max}</small></span>` : ''}
+      ${pl?.hp && pl.status !== 'dead' ? `<span class="res hp ${pl.hp.pct < 25 ? 'crit' : pl.hp.pct < 50 ? 'low' : ''} ${pl.hp.poisoned ? 'poisoned' : ''}" title="${esc(t('hp.title', { hp: pl.hp.hp, max: pl.hp.max }) + (pl.hp.poisoned ? ' · ' + t('hp.poisonedHint') : ''))}">
+        ${heartImg(pl.hp.poisoned)}<strong>${pl.hp.hp}</strong><small class="muted">/ ${pl.hp.max}</small></span>` : ''}
       <span class="res grow" title="${esc(t('res.renown'))}"><img src="assets/ui/renown.svg" alt="${esc(t('res.renown'))}"><strong>${r.level}</strong>
         <span class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.needed}" aria-valuenow="${r.xp}"
-          aria-label="${esc(t('res.xpProgress'))}"><i style="width:${(r.xp / r.needed) * 100}%"></i></span>
-        <small class="muted">${esc(t('res.xp', r))}</small></span>
+          aria-label="${esc(t('res.xpProgress'))}"><i style="width:${(r.xp / r.needed) * 100}%"></i><em class="xp-label">${fmtNum(r.xp)} / ${fmtNum(r.needed)}</em></span></span>
     </div>`;
   bar.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(state.tab === b.dataset.go ? state.back || 'map' : b.dataset.go)));
 }
@@ -877,7 +913,7 @@ async function renderMap() {
   };
 
   // Les actions secondaires (renforts payés, appel à l'aide, retours alternatifs) ont un bouton discret.
-  const QUIET = new Set(['hire', 'rally', 'teleport', 'revive-renown', 'revive-ask', 'vial']);
+  const QUIET = new Set(['hire', 'rally', 'teleport', 'revive-renown', 'revive-ask']);
   const btn = (act, label, disabled) => `<button type="button" class="btn compact ${QUIET.has(act) || act.startsWith('heal') ? 'ghost' : ''}" data-act="${act}" ${disabled ? 'disabled' : ''}>${esc(label)}</button>`;
   const bindActs = (box) => {
     box.querySelectorAll('[data-act]').forEach((el) => el.addEventListener('click', () => {
@@ -937,20 +973,21 @@ async function renderMap() {
         if (home || (b && b.attacker === myFaction())) {
           const hired = b ? b.hired : st.garrisonHired;
           const price = home ? costs.fortify : costs.hire; // le Prêtre fortifie à moitié prix
-          actions += btn('hire', t(home ? 'camp.hireDefense' : 'camp.hireAttack', { gold: fmtNum(price) }), hired >= costs.hireMax || mine.gold < price);
+          actions += btn('hire', t(home ? 'camp.hireDefense' : 'camp.hireAttack', { gold: fmtNum(price) }), hired >= (home ? costs.fortifyMax ?? costs.hireMax : costs.hireMax) || mine.gold < price);
         }
         // … et appeler sa faction à l'aide, une fois par bataille.
         if (b && (b.attacker === myFaction() || b.defender === myFaction())) actions += btn('rally', t(b.rallied ? 'camp.rallied' : 'camp.rally'), b.rallied);
-        // Points de vie : se soigner soi-même (classes de soin) ou boire une fiole (or, sans action).
+        // Points de vie : se soigner soi-même (classes de soin).
         const hp = p.hp;
         if (hp && hp.pct < 100) {
           if (hp.selfHeal) actions += btn('heal-self', t('hp.healSelf', { hp: hp.selfHeal }), noAct);
-          actions += btn('vial', t('hp.vial', { gold: fmtNum(hp.vial.gold), hp: hp.vial.hp, left: hp.vial.left, max: hp.vial.perDay }), hp.vial.left < 1 || mine.gold < hp.vial.gold);
         }
       }
       // Évêque noir : se téléporter vers un territoire de sa faction ou voisin de sa faction, sans dépenser d'action.
       if (!here && costs.teleport != null && myEffects().some((e) => e.kind === 'teleport') && canEnter(tr.id)) {
-        actions += btn('teleport', t('camp.teleport', { gold: fmtNum(costs.teleport) }), mine.gold < costs.teleport);
+        actions += costs.teleportHp != null
+          ? btn('teleport', t('camp.teleportHp', { hp: costs.teleportHp }), (p.hp?.hp ?? 0) <= costs.teleportHp)
+          : btn('teleport', t(costs.teleport ? 'camp.teleport' : 'camp.teleportFree', { gold: fmtNum(costs.teleport) }), mine.gold < costs.teleport);
       }
     }
     // Généraux vaincus par ma faction : les épargner (ils rejoignent ma faction) ou les faire mourir.
@@ -1085,7 +1122,7 @@ async function renderMap() {
     return `<span class="who ${o.me ? 'me' : ''} ${o.general ? 'general' : ''}" style="--c:${esc(of?.color || '#888')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
         <img src="${occImg(o)}" alt=""><span><b>${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>
         <small>${flag(o.faction)}<img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${o.general ? `<em>${esc(t('camp.general'))}</em> · ` : ''}${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</small>
-        ${o.hp != null ? `<span class="who-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>\u2764\uFE0F ${o.hpCur}/${o.hpMax}</small>` : ''}</span>` : ''}</span></span>`;
+        ${o.hp != null ? `<span class="who-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}</span></span>`;
   }).join('')}</div>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}
@@ -1126,7 +1163,8 @@ async function renderMap() {
         const res = await api('/strike', { target: el.dataset.strike });
         setMe(res);
         setMap(res.map);
-        flash(t(res.strike.ko ? 'flash.strikeKo' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }));
+        if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
+        flash(t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }));
       } catch (err) {
         if (err.status === 401) return sessionLost();
         flash(err.message, 'error');
@@ -2274,6 +2312,8 @@ async function renderInventory() {
     view.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => act('/item/use', { item: b.dataset.use, target: view.querySelector(`[data-target-for="${b.dataset.use}"]`)?.value }, (res) => {
       const u = res.used;
       const n = itemName(u.item);
+      if (u.poisoned != null) return t('inv.usedPoison', { name: n, n: u.poisoned });
+      if (u.cured) return t('inv.usedAntidote', { name: n });
       if (u.hp) return t('inv.usedHp', { name: n, hp: u.hp });
       if (u.endsAt) return t('inv.usedRush', { name: n });
       if (u.fog) return t(u.battle ? 'inv.usedFogBattle' : 'inv.usedFog', { name: n });

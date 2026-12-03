@@ -14,7 +14,7 @@ const ANNEX = new Set(GAME.campaign.annex);
 let server;
 const start = (env = {}) => {
   server = spawn(process.execPath, [serverFile], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, TURN_SECONDS: '2', BOSS_CHANCE: '0', CADENCE_GOLD: '0', TEST_HOUR: '12', GEN_ATTACK_CHANCE: '0', TEST_RAID_ROLL: '1', TEST_ROLL: '0', TEST_MOVE_ROLL: '0.999', TEST_HP_ROLL: '0.999', HP_ON: '1', TEST_NO_ODDS: '0', ITEM_GIFT_MS: '0', TREASURE_MS: '0', ...env },
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, TURN_SECONDS: '2', BOSS_CHANCE: '0', CADENCE_GOLD: '0', TEST_HOUR: '12', GEN_ATTACK_CHANCE: '0', TEST_RAID_ROLL: '1', TEST_ROLL: '0', TEST_MOVE_ROLL: '0.999', TEST_HP_ROLL: '0.999', HP_ON: '1', TEST_NO_ODDS: '0', TEST_CRIT_ROLL: '0', ITEM_GIFT_MS: '0', TREASURE_MS: '0', ...env },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   return new Promise((r) => setTimeout(r, 1500));
@@ -109,6 +109,14 @@ const factor = (p) => {
     place('Rouge1', B[3], 15);
     r = await C.Rouge1('/act', { action: 'attack' });
     check('à 15 PV : attaque possible, verrou levé', r.s === 200 && row('SELECT heal_lock FROM player_state WHERE user_id = ?', uid('Rouge1')).heal_lock === 0, JSON.stringify([r.s, r.d.error]));
+    console.log('# Strike down! : coup critique');
+    place('Rouge2', B[4]); place('Bleu1', B[4]);
+    battle(B[4], 'rouge', 'bleue', [['Rouge2', 'attack', 'rouge', 40], ['Bleu1', 'defense', 'bleue', 1]], 1500);
+    await sleep(1900);
+    await C.Rouge2('/map');
+    const hb = hpPts('Bleu1') ?? 30;
+    r = await C.Rouge2('/strike', { target: 'Bleu1' });
+    check(`coup critique : dégâts doublés (${GAME.campaign.hp.strikeDown} × 2)`, r.s === 200 && r.d.strike.crit === true && r.d.strike.hp === Math.min(hb, GAME.campaign.hp.strikeDown * 2), JSON.stringify([r.s, r.d.error, r.d.strike, hb]));
     check('un joueur jamais tombé n\'a pas de verrou', row('SELECT heal_lock FROM player_state WHERE user_id = ?', uid('Rouge2')).heal_lock === 0);
   } catch (e) {
     failures += 1;

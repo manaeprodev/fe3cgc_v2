@@ -56,7 +56,7 @@ const maxOf = (cls) => GAME.campaign.hp.max[GAME.classes.find((c) => c.id === cl
     for (const n of ['Bleu1', 'Bleu2', 'Bleu3']) await mk(n, 'bleue');
 
     console.log('# Distinctions à paliers');
-    check('47 distinctions dans la config, dont Coupe-gorge', GAME.feats.length === 47 && GAME.feats.some((f) => f.id === 'cutthroat' && f.value === 'stat:strikes'));
+    check('51 distinctions dans la config, dont Coupe-gorge', GAME.feats.length === 51 && GAME.feats.some((f) => f.id === 'cutthroat' && f.value === 'stat:strikes'));
     let r = await C.Rouge1('/feats');
     check('aucune distinction au départ', r.s === 200 && r.d.feats.length === 0 && r.d.progress.headhunter === 0, JSON.stringify(r.d.feats));
     // Rattrapage : des compteurs déjà remplis donnent leurs paliers d'un coup (une seule notification groupée).
@@ -107,22 +107,23 @@ const maxOf = (cls) => GAME.campaign.hp.max[GAME.classes.find((c) => c.id === cl
     check('Briseur de sièges : 2 défenseurs contre 3 attaquants', ev('Rouge1', 'siege_breaks') === 1 && ev('Rouge2', 'siege_breaks') === 1 && ev('Bleu1', 'siege_breaks') === 0);
     check('les attaquants doivent se replier', ['Bleu1', 'Bleu2', 'Bleu3'].every((n) => row('SELECT status FROM player_state WHERE user_id = ?', uid(n)).status === 'retreating'));
     const targets = (map.strikes || []).map((x) => x.pseudo).sort();
-    check('Strike down! proposé au vainqueur : les 3 vaincus en repli, -3 PV', targets.join(',') === 'Bleu1,Bleu2,Bleu3' && map.strikes.every((x) => x.damage === 3), JSON.stringify(map.strikes));
-    check('Cavalier archer : -5 PV', ((await C.Rouge2('/map')).d.strikes || []).every((x) => x.damage === 5));
+    check('Strike down! proposé au vainqueur : les 3 vaincus en repli, -6 PV', targets.join(',') === 'Bleu1,Bleu2,Bleu3' && map.strikes.every((x) => x.damage === 6), JSON.stringify(map.strikes));
+    check('Cavalier archer : -8 PV', ((await C.Rouge2('/map')).d.strikes || []).every((x) => x.damage === 8));
     check('pas pour un allié qui n\'a pas combattu', ((await C.Rouge3('/map')).d.strikes || []).length === 0);
     check('pas pour un vaincu', ((await C.Bleu1('/map')).d.strikes || []).length === 0);
     const maxB = maxOf('soldier');
     const b1 = hpPts('Bleu1') ?? maxB;
     r = await C.Rouge1('/strike', { target: 'Bleu1' });
-    check('frappe : Bleu1 perd 3 PV', r.s === 200 && r.d.strike.hp === 3 && !r.d.strike.ko && hpPts('Bleu1') === b1 - 3, JSON.stringify([r.s, r.d.error, r.d.strike, b1, hpPts('Bleu1')]));
-    check('Bleu1 est prévenu', (await notes('Bleu1')).some((x) => x.type === 'struck_down' && x.params.pseudo === 'Rouge1' && x.params.hp === 3));
+    check('frappe : Bleu1 perd 6 PV', r.s === 200 && r.d.strike.hp === 6 && !r.d.strike.ko && hpPts('Bleu1') === b1 - 6, JSON.stringify([r.s, r.d.error, r.d.strike, b1, hpPts('Bleu1')]));
+    check('Bleu1 est prévenu', (await notes('Bleu1')).some((x) => x.type === 'struck_down' && x.params.pseudo === 'Rouge1' && x.params.hp === 6));
     r = await C.Rouge1('/strike', { target: 'Bleu1' });
     check('une seule frappe par cible et par bataille', r.s === 409 && r.d.error === 'strike_target', JSON.stringify(r.d));
     check('la cible frappée disparaît de la liste', !r.d.map && !((await C.Rouge1('/map')).d.strikes || []).some((x) => x.pseudo === 'Bleu1'));
     r = await C.Rouge3('/strike', { target: 'Bleu2' });
     check('un non-combattant ne peut pas frapper', r.s === 409);
+    run('UPDATE player_state SET hp_pts = 20 WHERE user_id = ?', uid('Bleu1'));
     r = await C.Rouge2('/strike', { target: 'Bleu1' });
-    check('un autre vainqueur peut frapper la même cible (Cavalier archer : -5)', r.s === 200 && r.d.strike.hp === 5 && hpPts('Bleu1') === b1 - 8, JSON.stringify([r.d.strike, hpPts('Bleu1')]));
+    check('un autre vainqueur peut frapper la même cible (Cavalier archer : -8)', r.s === 200 && r.d.strike.hp === 8 && hpPts('Bleu1') === 12, JSON.stringify([r.d.strike, hpPts('Bleu1')]));
     // À 0 PV : mise hors de combat (retour à la capitale, retour payant, actions vidées).
     run('UPDATE player_state SET hp_pts = 2 WHERE user_id = ?', uid('Bleu2'));
     const gold0 = row('SELECT gold FROM characters WHERE user_id = ?', uid('Bleu2')).gold;
@@ -139,10 +140,11 @@ const maxOf = (cls) => GAME.campaign.hp.max[GAME.classes.find((c) => c.id === cl
     const P = GAME.patches[0];
     const prevTag = GAME.patches[1].rev ? `${GAME.patches[1].id}#${GAME.patches[1].rev}` : GAME.patches[1].id;
     let m1 = (await C.Rouge1('/me')).d;
-    check('campagne en cours : révision actuelle, déjà lue par un nouveau compte', P.fromNextCampaign && m1.patch.latest === prevTag && m1.patch.seen === m1.patch.latest, JSON.stringify(m1.patch));
+    // Patch immédiat (sans fromNextCampaign) : annoncé tout de suite ; sinon, seulement à la campagne suivante.
+    check('campagne en cours : révision actuelle, déjà lue par un nouveau compte', m1.patch.latest === (P.fromNextCampaign ? prevTag : P.id) && m1.patch.seen === m1.patch.latest, JSON.stringify(m1.patch));
     withDb((d) => { d.prepare('UPDATE campaigns SET ended_at = ? WHERE ended_at IS NULL').run(new Date().toISOString()); d.prepare('INSERT INTO campaigns (started_at) VALUES (?)').run(new Date().toISOString()); });
     m1 = (await C.Rouge1('/me')).d;
-    check('nouvelle campagne : le patch ' + P.id + ' s\'annonce à tout le monde (avec le rappel du précédent)', m1.patch.latest === P.id && m1.patch.seen !== m1.patch.latest && !!P.recap, JSON.stringify(m1.patch));
+    check('nouvelle campagne : le patch ' + P.id + ' s\'annonce à tout le monde (avec le rappel du précédent)', m1.patch.latest === P.id && (P.fromNextCampaign ? m1.patch.seen !== m1.patch.latest && !!P.recap : true), JSON.stringify(m1.patch));
     await C.Rouge1('/patch/seen', {});
     check('une fois relue, elle ne revient plus', (await C.Rouge1('/me')).d.patch.seen === P.id);
     // Sans PV (HP_ON=0), pas de Strike down!.

@@ -408,6 +408,12 @@ module.exports = function createCampaign(ctx) {
     if (!cols('generals').includes('hp')) db.exec('ALTER TABLE generals ADD COLUMN hp REAL NOT NULL DEFAULT 1');
     // PV en points entiers (patch 2.0) : vide = pleine santé ; remplace la fraction « hp » (laissée de côté, plus lue).
     if (!cols('player_state').includes('hp_pts')) db.exec('ALTER TABLE player_state ADD COLUMN hp_pts INTEGER');
+    if (!cols('player_state').includes('poisoned')) db.exec('ALTER TABLE player_state ADD COLUMN poisoned TEXT');
+    if (!cols('generals').includes('poisoned')) db.exec('ALTER TABLE generals ADD COLUMN poisoned TEXT');
+    db.exec(`CREATE TABLE IF NOT EXISTS strike_anims (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, params TEXT NOT NULL, created_at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)`);
+    if (!cols('player_state').includes('hp_hurt_at')) db.exec('ALTER TABLE player_state ADD COLUMN hp_hurt_at INTEGER');
+    if (!cols('player_state').includes('hp_regen_at')) db.exec('ALTER TABLE player_state ADD COLUMN hp_regen_at INTEGER');
     if (!cols('player_state').includes('heal_lock')) db.exec('ALTER TABLE player_state ADD COLUMN heal_lock INTEGER NOT NULL DEFAULT 0');
     if (!cols('generals').includes('hp_pts')) db.exec('ALTER TABLE generals ADD COLUMN hp_pts INTEGER');
     if (!cols('generals').includes('reinforcing')) db.exec('ALTER TABLE generals ADD COLUMN reinforcing INTEGER');
@@ -470,6 +476,14 @@ module.exports = function createCampaign(ctx) {
     insertState: db.prepare('INSERT OR REPLACE INTO player_state (user_id, territory, actions, actions_at, status, retreat_until) VALUES (?, ?, ?, ?, ?, NULL)'),
     setActions: db.prepare('UPDATE player_state SET actions = ?, actions_at = ? WHERE user_id = ?'),
     setHpPts: db.prepare('UPDATE player_state SET hp_pts = ? WHERE user_id = ?'),
+    setPoison: db.prepare('UPDATE player_state SET poisoned = ? WHERE user_id = ?'),
+    setGenPoison: db.prepare('UPDATE generals SET poisoned = ? WHERE gid = ?'),
+    playersAt: db.prepare("SELECT user_id FROM player_state WHERE territory = ? AND status IN ('alive', 'retreating')"),
+    addStrikeAnim: db.prepare('INSERT INTO strike_anims (user_id, params, created_at) VALUES (?, ?, ?)'),
+    strikeAnims: db.prepare('SELECT id, params, created_at FROM strike_anims WHERE user_id = ? AND seen = 0 ORDER BY id LIMIT 10'),
+    seeStrikeAnims: db.prepare('UPDATE strike_anims SET seen = 1 WHERE user_id = ? AND id <= ?'),
+    setHurtAt: db.prepare('UPDATE player_state SET hp_hurt_at = ? WHERE user_id = ?'),
+    setRegenAt: db.prepare('UPDATE player_state SET hp_regen_at = ? WHERE user_id = ?'),
     setGenHpPts: db.prepare('UPDATE generals SET hp_pts = ? WHERE gid = ?'),
     orders: db.prepare('SELECT * FROM general_orders'),
     orderOf: db.prepare('SELECT * FROM general_orders WHERE gid = ?'),
@@ -486,8 +500,7 @@ module.exports = function createCampaign(ctx) {
     giftsTo: db.prepare('SELECT id, thanked, at FROM player_gifts WHERE to_id = ? AND at >= ?'),
     genFans: db.prepare(`SELECT r.user_id, r.points, c.pseudo, c.avatar FROM relations r JOIN characters c ON c.user_id = r.user_id
                          WHERE r.gid = ? AND r.points > 0 ORDER BY r.points DESC LIMIT ?`),
-    setVials: db.prepare('UPDATE player_state SET vial_day = ?, vial_n = ? WHERE user_id = ?'),
-    hpPlayers: db.prepare(`SELECT p.user_id, p.territory, COALESCE(p.exile_faction, c.faction) AS faction, c.class
+    hpPlayers: db.prepare(`SELECT p.user_id, p.territory, COALESCE(p.exile_faction, c.faction) AS faction, c.class, p.hp_hurt_at, p.hp_regen_at
                            FROM player_state p JOIN characters c ON c.user_id = p.user_id WHERE p.status != 'dead' AND p.hp_pts IS NOT NULL`),
     healers: db.prepare(`SELECT c.*, p.territory, COALESCE(p.exile_faction, c.faction) AS faction FROM player_state p
                          JOIN characters c ON c.user_id = p.user_id WHERE p.status = 'alive' AND p.territory IS NOT NULL`),
@@ -576,7 +589,7 @@ module.exports = function createCampaign(ctx) {
     presence: db.prepare(`SELECT p.territory, COALESCE(p.exile_faction, c.faction) AS faction, count(*) AS n FROM player_state p JOIN characters c ON c.user_id = p.user_id
                           WHERE p.status != 'dead' GROUP BY p.territory, COALESCE(p.exile_faction, c.faction)`),
     // Joueurs en vie avec leur position, et ceux qui attaquent ou défendent là où ils se trouvent (bataille en cours ou garnison).
-    occupants: db.prepare(`SELECT p.user_id, p.territory, p.status, p.hp, COALESCE(p.exile_faction, c.faction) AS faction, p.exile_faction, c.pseudo, c.avatar, c.class, c.xp
+    occupants: db.prepare(`SELECT p.user_id, p.territory, p.status, p.hp, p.poisoned, COALESCE(p.exile_faction, c.faction) AS faction, p.exile_faction, c.pseudo, c.avatar, c.class, c.xp
                            FROM player_state p JOIN characters c ON c.user_id = p.user_id WHERE p.status != 'dead' AND p.territory != ''`),
     engaged: db.prepare(`SELECT DISTINCT k.user_id, k.territory FROM contributions k LEFT JOIN battles b ON b.id = k.battle_id
                          WHERE k.kind = 'action' AND ((b.id IS NOT NULL AND b.resolved_at IS NULL) OR (k.battle_id IS NULL AND k.expires_at > ?))`),
@@ -731,6 +744,7 @@ module.exports = function createCampaign(ctx) {
     q.addDeath.run(currentCampaign().id, uid);
     featsDirty.add(uid);
     if (ctx.statOf && ctx.setStat && ctx.statOf(uid, 'wound_flag')) ctx.setStat(uid, 'wound_flag', 0); // tombé : la blessure ne compte pas
+    q.setPoison.run(null, uid); // le poison s'arrête à la mort
     metric('wounded', 1);
     const side = effFaction(uid);
     const spot = side && spawnTerritory(side, ownersMap());
@@ -1213,6 +1227,17 @@ module.exports = function createCampaign(ctx) {
     return { battle: b, list };
   }
   const strikeDamage = (userId) => (Number(HP.strikeDown) || 0) + fx.sumOf(effectsOfUser(userId), 'strikeDown', 'hp');
+  // Classes robustes (hp.sturdy.classes, classe actuelle) : pas de coup critique et hp.sturdy.strikeLess PV de moins par frappe.
+  const isSturdy = (cls) => (HP.sturdy?.classes || []).includes(cls);
+  const strikeOn = (userId, targetId, crit = false) => {
+    const cls = q.char.get(targetId)?.class;
+    // Patch 3.0 : un arc équipé inflige x`strikeBowFlying` contre une classe volante (bonus du Cavalier archer compris).
+    const bow = equippedWeapon(userId)?.weapon?.type === 'bow' && fx.isFlying(cls) ? HP.strikeBowFlying ?? 1.5 : 1;
+    const base = strikeDamage(userId) * bow * (crit ? HP.strikeCrit?.factor ?? 2 : 1);
+    return Math.max(1, Math.round(base - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0)));
+  };
+  const critRoll = () => (process.env.TEST_CRIT_ROLL !== undefined ? Number(process.env.TEST_CRIT_ROLL) : Math.random());
+  const strikeCrit = () => critRoll() * 100 < (HP.strikeCrit?.pct ?? 10);
 
   // Distinction (titre et avatar exclusif), une par campagne et par type.
   function award(userId, id) {
@@ -1345,6 +1370,7 @@ module.exports = function createCampaign(ctx) {
   }
   // Un exilé ne profite d'aucun avantage de la faction qu'il sert (capacité du seigneur, avantages des Loups de cendre…).
   const fortifyCost = (userId) => Math.round(C.hire.gold * productOf(effectsOfUser(userId), 'fortifyCost', 'factor') * productOf(effectsOfUser(userId), 'buildCost', 'factor') * (isExile(userId) ? 1 : hireFactor(effFaction(userId))));
+  const fortifySturdy = (cls) => Number(C.hire.sturdy?.power?.[cls]) || 0;
   const fortifyPower = (userId) => C.hire.power * productOf(effectsOfUser(userId), 'fortifyPower', 'factor') * (1 + relSum(relBonuses(userId), 'fortifyBoost') / 100); // Gilbert
 
   // Crée l'état du joueur s'il n'existe pas encore (nouveau personnage ou nouvelle campagne).
@@ -1427,6 +1453,7 @@ module.exports = function createCampaign(ctx) {
       if (ctx.statOf(ps.user_id, 'last_day') !== day) { ctx.setStat(ps.user_id, 'last_day', day); st(ps.user_id, 'days_played'); }
     }
     q.setActions.run(s.actions - 1, s.actions >= s.max ? t : s.at, ps.user_id);
+    poisonTick(ps.user_id);
     const turn = Math.floor(t / TURN_MS);
     if (C.cadenceGold > 0 && ps.bonus_turn !== turn) {
       q.setBonusTurn.run(turn, ps.user_id);
@@ -1445,7 +1472,7 @@ module.exports = function createCampaign(ctx) {
   const HP = {
     enabled: false, start: 'season', max: { base: 30 }, sturdy: { classes: [], bonus: 0 }, frail: { classes: [], bonus: 0 },
     loss: {}, malus: [], regen: { perHour: 2, alliedPerHour: 4, overdriveFactor: 1 }, koReturnPct: 50, heal: {}, selfFactor: 0.5, healXp: 0,
-    vial: { gold: 150, hp: 8, perDay: 3 }, strikeDown: 3, generals: { sortieMinPct: 50, healBelowPct: 70 },
+    strikeDown: 3, generals: { sortieMinPct: 50, healBelowPct: 70 },
     ...(C.hp || {}),
   };
   function hpOn() {
@@ -1495,9 +1522,12 @@ module.exports = function createCampaign(ctx) {
   }
   const GRAVE_PCT = Math.min(...(HP.malus || []).map((m) => m.below), 25);
   const storePlayerHp = (uid, cur, max) => {
+    const before = q.state.get(uid);
+    const prevPts = before ? ptsOf(before.hp_pts, max) : cur;
+    if (before && cur < prevPts) { q.setHurtAt.run(Date.now(), uid); st(uid, 'hp_lost', Math.round(prevPts - cur)); } // dégâts subis : la régénération passive attend
     q.setHpPts.run(cur >= max ? null : Math.max(0, Math.round(cur)), uid);
     if (!ctx.statOf || !ctx.setStat) return;
-    if (cur > 0 && (cur / max) * 100 < GRAVE_PCT) { if (!ctx.statOf(uid, 'wound_flag')) ctx.setStat(uid, 'wound_flag', 1); }
+    if (cur > 0 && (cur / max) * 100 < GRAVE_PCT) { if (!ctx.statOf(uid, 'wound_flag')) { ctx.setStat(uid, 'wound_flag', 1); st(uid, 'hp_critical'); } }
     else if (cur >= max && ctx.statOf(uid, 'wound_flag')) { ctx.setStat(uid, 'wound_flag', 0); st(uid, 'wounds_survived'); }
   };
   const storeGenHp = (row, cur, max) => { const v = cur >= max ? null : Math.max(0, Math.round(cur)); q.setGenHpPts.run(v, row.gid); row.hp_pts = v; };
@@ -1532,6 +1562,42 @@ module.exports = function createCampaign(ctx) {
     storePlayerHp(uid, 1, max);
     notify(uid, 'shield_saved', {});
     return true;
+  }
+  // Poison : PSN.perAction PV par action dépensée. Une mise hors de combat attend la fin de la requête (flushPoison, dans reply),
+  // pour ne pas renvoyer le joueur à sa capitale au milieu de son action.
+  const PSN = () => ({ perAction: 2, generalCurePct: 25, ...(HP.poison || {}) });
+  const poisonPending = new Set();
+  function poisonTick(uid) {
+    if (!hpOn()) return;
+    const ps = q.state.get(uid);
+    if (!ps || !ps.poisoned || ps.status === 'dead') return;
+    const h = playerHp(uid, ps);
+    if (!h) return;
+    const dmg = PSN().perAction;
+    if (h.cur - dmg > 0) { storePlayerHp(uid, h.cur - dmg, h.max); return; }
+    storePlayerHp(uid, 1, h.max);
+    poisonPending.add(uid);
+  }
+  function flushPoison(t) {
+    for (const uid of poisonPending) {
+      poisonPending.delete(uid);
+      const ps = q.state.get(uid);
+      if (!ps || !ps.poisoned || ps.status === 'dead') continue;
+      if (hurtPlayer(uid, 1, t)) notify(uid, 'poison_ko', {});
+    }
+  }
+  // Poison des généraux : à chacune de leurs actions, PSN.generalCurePct % de chances d'en guérir, sinon PSN.perAction PV perdus.
+  const poisonRoll = () => (process.env.TEST_POISON_ROLL !== undefined ? Number(process.env.TEST_POISON_ROLL) : Math.random());
+  function genPoisonTick(row, t) {
+    if (!row.poisoned || !hpOn()) return true;
+    if (poisonRoll() * 100 < PSN().generalCurePct) { q.setGenPoison.run(null, row.gid); row.poisoned = null; journal('general_cured', { general: row.gid, faction: row.faction || null, territory: row.territory }, t); return true; }
+    const h = genHpOf(row);
+    const left = h.cur - PSN().perAction;
+    if (left > 0) { storeGenHp(row, left, h.max); return true; }
+    if (isLord(row.gid) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); return true; }
+    storeGenHp(row, 0, h.max);
+    killGeneral(row, row.poisoned, row.territory, t, true);
+    return false;
   }
   function hurtPlayer(uid, pts, t) {
     const ps = q.state.get(uid);
@@ -1706,10 +1772,23 @@ module.exports = function createCampaign(ctx) {
       const allied = !!at && !!f && !fighting.has(at) && (o === f || guardians[f] === o);
       return ((allied ? (HP.regen.alliedPerHour || 0) + buildEffect(at, 'hpRegen') : HP.regen.perHour || 0) + (passive.get(`${f}|${at}`) || 0)) * od;
     };
+    // Joueurs : la régénération passive de base est lente (regen.player : amount PV toutes les everyHours heures, sans dégâts subis
+    // depuis quietHours heures) ; l'Infirmerie, le soin passif des Évêques et Flayn restent horaires.
+    const RP = { amount: 1, everyHours: 24, quietHours: 24, ...(HP.regen.player || {}) };
+    const bonusRate = (f, at) => {
+      const o = owners.get(at) ?? null;
+      const allied = !!at && !!f && !fighting.has(at) && (o === f || guardians[f] === o);
+      return ((allied ? buildEffect(at, 'hpRegen') : 0) + (passive.get(`${f}|${at}`) || 0)) * od;
+    };
     for (const p of q.hpPlayers.all()) {
       const flayn = (relSum(relBonuses(p.user_id), 'hpRegenHour') + fx.sumOf(userWeaponEffects(p.user_id), 'hpRegenHour', 'pts')) * od; // Flayn, arme
       const hh = playerHp(p.user_id);
-      if (hh) storePlayerHp(p.user_id, Math.min(hh.max, hh.cur + hpUp((rate(p.faction, p.territory) + flayn) * h)), hh.max);
+      if (!hh) continue;
+      let gain = (bonusRate(p.faction, p.territory) + flayn) * h;
+      const anchor = Math.max(p.hp_hurt_at || 0, p.hp_regen_at || 0);
+      if (!anchor) q.setRegenAt.run(t, p.user_id);
+      else if (t - (p.hp_hurt_at || 0) >= RP.quietHours * HOUR && t - (p.hp_regen_at || 0) >= RP.everyHours * HOUR) { gain += RP.amount * od; q.setRegenAt.run(t, p.user_id); }
+      if (gain > 0) storePlayerHp(p.user_id, Math.min(hh.max, hh.cur + hpUp(gain)), hh.max);
     }
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.hp_pts == null) continue;
@@ -1718,14 +1797,11 @@ module.exports = function createCampaign(ctx) {
       storeGenHp(g, Math.min(gh.max, gh.cur + hpUp((rate(g.faction, g.territory) + wr) * h)), gh.max);
     }
   }
-  // Jour des fioles (fuseau de la campagne).
-  const vialDay = (t) => { const z = zoneParts(t, C.schedule.timezone || 'Europe/Paris'); return `${z.y}-${z.m}-${z.d}`; };
-  const vialsLeft = (ps, t) => Math.max(0, (HP.vial.perDay || 0) - (ps.vial_day === vialDay(t) ? ps.vial_n : 0));
   function hpPayload(userId, ps, ch, t) {
     if (!hpOn()) return null;
     const h = hpOfPlayer(userId);
     if (!h) return null;
-    return { ...h, heal: bestStaffHeal(userId), selfHeal: 0, vial: { gold: HP.vial.gold, hp: HP.vial.hp, left: vialsLeft(ps, t), perDay: HP.vial.perDay } };
+    return { ...h, heal: bestStaffHeal(userId), selfHeal: 0, poisoned: !!ps?.poisoned };
   }
 
   // Poids de la renommée : renownPower par niveau jusqu'au niveau renownSoftCap, puis renownPowerAfter (rendements décroissants).
@@ -1875,6 +1951,9 @@ module.exports = function createCampaign(ctx) {
     if (cur.actions >= G.actions) cur.at = t;
     cur.actions -= n;
     q.setGeneralActions.run(cur.actions, cur.at, row.gid);
+    let alive = true;
+    for (let i = 0; i < n && alive; i += 1) alive = genPoisonTick(row, t);
+    return alive; // false : mort du poison
   }
   // Plus court chemin (cases à traverser, départ exclu) où le général a le droit d'entrer.
   function pathTo(from, to, faction, owners) {
@@ -1894,7 +1973,7 @@ module.exports = function createCampaign(ctx) {
   }
   function genFight(row, cur, battle, side, t, free = false) {
     if ((!free && cur.actions < 1) || q.generalContribed.get(battle.id, row.gid)) return false;
-    if (!free) spendGen(row, cur, t);
+    if (!free && spendGen(row, cur, t) === false) return false;
     q.addGeneralContrib.run(battle.id, row.gid, side, genPower(row));
     return true;
   }
@@ -2273,6 +2352,7 @@ module.exports = function createCampaign(ctx) {
   // Un général meurt (effacé de la carte). Epimenides : les Serpents ne reviennent plus et la faction qui l'a abattu gagne un bonus de points.
   function killGeneral(row, by, territory, t, exhausted = false) {
     q.setGeneralStatus.run('dead', row.gid);
+    q.setGenPoison.run(null, row.gid);
     q.dropVerdict.run(row.gid);
     journal(exhausted ? 'general_exhausted' : 'general_fell', { general: row.gid, faction: by || null, territory }, t);
     if (row.gid === G.serpents.finalBoss) {
@@ -3190,14 +3270,14 @@ module.exports = function createCampaign(ctx) {
     };
     for (const r of q.occupants.all()) {
       if (r.user_id !== userId && !r.exile_faction && hidden.has(`${r.faction}:${r.territory}`) && !engaged.has(`${r.user_id}:${r.territory}`)) continue;
-      seat(r.territory, { pseudo: r.pseudo, avatar: r.avatar, faction: r.faction, class: r.class, level: renown(r.xp).level, me: r.user_id === userId, retreating: r.status === 'retreating', ...(hpOnMap ? (() => { const h = playerHp(r.user_id) || { cur: 0, max: 0, frac: 1 }; return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }) });
+      seat(r.territory, { pseudo: r.pseudo, avatar: r.avatar, faction: r.faction, class: r.class, level: renown(r.xp).level, me: r.user_id === userId, retreating: r.status === 'retreating', ...(hpOnMap ? (() => { const h = playerHp(r.user_id) || { cur: 0, max: 0, frac: 1 }; return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ...(r.poisoned ? { poisoned: true } : {}) });
     }
     // Les généraux se voient comme les joueurs ; ceux des factions cachées sur leur base ne se montrent que s'ils y combattent.
     const genEngaged = new Set(q.generalsEngaged.all().map((r) => `${r.gid}:${r.territory}`));
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.faction === C.boss.faction) continue;
       if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
-      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, retreating: false, general: true, lord: isLord(g.gid), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid) });
+      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, retreating: false, general: true, lord: isLord(g.gid), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
     }
     for (const list of occupants.values()) list.sort((a, b) => (b.me - a.me) || (b.level - a.level) || a.pseudo.localeCompare(b.pseudo));
     const campaign = currentCampaign();
@@ -3225,9 +3305,11 @@ module.exports = function createCampaign(ctx) {
       // hire : bataillon en attaque ; fortify : fortification en défense ; build : bâtiments (moitié prix pour un Prêtre) ; teleport : Évêque noir.
       costs: {
         hire: Math.round(C.hire.gold * (isExile(userId) ? 1 : hireFactor(side)) * hireDiscount(userId, here)), fortify: ch ? Math.round(fortifyCost(userId) * hireDiscount(userId, here)) : C.hire.gold, hireMax: C.hire.perBattle,
+        fortifyMax: ch && fortifySturdy(ch.class) ? C.hire.sturdy?.perBattle ?? C.hire.perBattle : C.hire.perBattle,
         build: ch ? C.build.costs.map((c) => Math.round(c * buildFactor(userId, here))) : C.build.costs, buildMax: C.build.maxLevel,
         revive: side ? Math.round(reviveCost(side) * (q.state.get(userId)?.fall_mult || 1) * reviveFactor(userId)) : C.revive.gold,
-        teleport: ch ? (effectsOfUser(userId).find((e) => e.kind === 'teleport')?.gold ?? null) : null,
+        teleport: ch ? (() => { const tp = effectsOfUser(userId).find((e) => e.kind === 'teleport'); return tp ? tp.gold || 0 : null; })() : null,
+        teleportHp: ch ? (() => { const tp = effectsOfUser(userId).find((e) => e.kind === 'teleport'); const h = tp?.hpPct && hpOn() ? playerHp(userId) : null; return h ? hpUp((h.max * tp.hpPct) / 100) : null; })() : null,
       },
       // Avantages de ma faction, s'il y en a (affichés dans le menu).
       perks: side && C.underdogs[side] ? { ...C.underdogs[side], powerBonus: Math.round(powerBonus(side) * 10) / 10 } : null,
@@ -3240,9 +3322,10 @@ module.exports = function createCampaign(ctx) {
       // Vaincus en repli que je peux frapper (Strike down!).
       strikes: (() => {
         const { list } = strikeTargets(userId, t);
-        const dmg = strikeDamage(userId);
-        return list.map((r) => ({ pseudo: r.pseudo, avatar: r.avatar, faction: effFaction(r.user_id), class: r.class, level: renown(r.xp).level, hp: hpPct(playerHp(r.user_id) || { frac: 1 }), until: r.retreat_until, damage: dmg }));
+        return list.map((r) => ({ pseudo: r.pseudo, avatar: r.avatar, faction: effFaction(r.user_id), class: r.class, level: renown(r.xp).level, hp: hpPct(playerHp(r.user_id) || { frac: 1 }), until: r.retreat_until, damage: strikeOn(userId, r.user_id), sturdy: isSturdy(r.class) }));
       })(),
+      // Strike down! subis et pas encore vus (animation).
+      strikeAnims: q.strikeAnims.all(userId).map((a) => ({ id: a.id, at: a.created_at, ...JSON.parse(a.params) })),
       // Généraux vaincus que ma faction peut épargner ou faire mourir.
       verdicts: q.verdicts.all().filter((v) => q.verdictVoter.get(v.battle_id, userId, v.winner)).map((v) => {
         const g = q.general.get(v.gid);
@@ -3300,6 +3383,7 @@ module.exports = function createCampaign(ctx) {
     if (ps.status === 'retreating') throw new HttpError(409, 'must_retreat');
   };
   const reply = (res, user, extra = {}) => {
+    flushPoison(Date.now());
     tick();
     send(res, 200, { ...ctx.mePayload(user), map: mapPayload(user.id), ...extra });
   };
@@ -4011,9 +4095,10 @@ module.exports = function createCampaign(ctx) {
         const side = owner === ch.faction || guarding(ch.faction, owner, battle) ? 'defense' : 'attack';
         if (side === 'attack' && (!battle || battle.attacker !== ch.faction)) throw new HttpError(409, 'invalid_action');
         const already = battle ? q.hiredInBattle.get(user.id, battle.id).n : q.hiredGarrison.get(user.id, here, t).n;
-        if (already >= C.hire.perBattle) throw new HttpError(409, 'hire_limit');
+        const sturdyFort = side === 'defense' ? fortifySturdy(ch.class) : 0; // chevaliers blindés : Fortifier plus efficace, plus souvent
+        if (already >= (sturdyFort ? C.hire.sturdy?.perBattle ?? C.hire.perBattle : C.hire.perBattle)) throw new HttpError(409, 'hire_limit');
         const cost = Math.round((side === 'defense' ? fortifyCost(user.id) : C.hire.gold * (ch.home !== ch.faction ? 1 : hireFactor(ch.faction))) * hireDiscount(user.id, here)); // Caspar, Petra
-        const strength = side === 'defense' ? fortifyPower(user.id) : C.hire.power;
+        const strength = side === 'defense' ? fortifyPower(user.id) * (sturdyFort || 1) : C.hire.power;
         if (!pay(user.id, cost, 'hire')) throw new HttpError(409, 'not_enough_gold');
         q.addContribution.run(battle ? battle.id : null, here, user.id, ch.faction, side, strength, t,
           battle ? null : t + C.battleTurns * TURN_MS, 'hire', 0);
@@ -4065,17 +4150,6 @@ module.exports = function createCampaign(ctx) {
         q.tickDebuff.run(user.id);
         relFx.push({ kind: 'healed', name: heal.name, hp: heal.hp, staff: heal.staff, left: heal.usesLeft });
         if (!heal.self) { st(user.id, 'hp_healed', heal.hp); if (heal.low) st(user.id, 'rescues'); }
-      } else if (action === 'vial') {
-        // Fiole : de l'or contre quelques PV, sans action, quelques fois par jour.
-        if (!hpOn()) throw new HttpError(409, 'invalid_action');
-        const vh = playerHp(user.id, ps, ch);
-        if (vh.cur >= vh.max) throw new HttpError(409, 'hp_full');
-        const left = vialsLeft(ps, t);
-        if (left < 1) throw new HttpError(409, 'vial_limit');
-        if (!pay(user.id, HP.vial.gold, 'vial')) throw new HttpError(409, 'not_enough_gold');
-        const day = vialDay(t);
-        q.setVials.run(day, (ps.vial_day === day ? ps.vial_n : 0) + 1, user.id);
-        relFx.push({ kind: 'vial', hp: healPlayer(user.id, HP.vial.hp), left: left - 1 });
       } else throw new HttpError(400, 'invalid_action');
       // Dorothea : l'action peut ne pas être consommée.
       if (['attack', 'defend', 'gather', 'build'].includes(action) && saveAction(user.id, here, ch.faction)) relFx.push({ kind: 'saveAction' });
@@ -4095,10 +4169,15 @@ module.exports = function createCampaign(ctx) {
       if (to === ps.territory) throw new HttpError(409, 'invalid_action');
       if (!canEnter(ch.faction, to, owners)) throw new HttpError(409, 'cannot_enter');
       if (q.myEngagements.get(user.id, ps.territory, t).n && leave !== true) throw new HttpError(409, 'engaged');
-      if (!pay(user.id, tp.gold, 'teleport')) throw new HttpError(409, 'not_enough_gold');
+      // Coût en PV (Évêque noir) : tp.hpPct % des PV max, impossible sans assez de PV pour rester debout.
+      const tph = tp.hpPct && hpOn() ? playerHp(user.id, ps, ch) : null;
+      const hpCost = tph ? hpUp((tph.max * tp.hpPct) / 100) : 0;
+      if (tph && tph.cur <= hpCost) throw new HttpError(409, 'teleport_hp');
+      if (tp.gold > 0 && !pay(user.id, tp.gold, 'teleport')) throw new HttpError(409, 'not_enough_gold');
+      if (tph) storePlayerHp(user.id, tph.cur - hpCost, tph.max);
       leaveEngagements(user.id, ps.territory, true, t);
       q.setTerritory.run(to, user.id);
-      q.setRewardDebuff.run(tp.actions, user.id);
+      if (tp.actions) q.setRewardDebuff.run(tp.actions, user.id);
       reply(res, user);
     },
 
@@ -4347,6 +4426,25 @@ module.exports = function createCampaign(ctx) {
         const cancelled = leaveEngagements(user.id, here, true, t);
         q.setTerritory.run(spot, user.id);
         effect = { territory: spot, cancelled };
+      } else if (it.poison) {
+        // Fiole de poison : les ennemis présents sur le territoire en bataille (joueurs et généraux) sont empoisonnés jusqu'à leur mort ou un antidote.
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        battleHere();
+        const foes = q.playersAt.all(here).map((r) => r.user_id).filter((u) => u !== user.id && effFaction(u) && effFaction(u) !== side && !q.state.get(u)?.poisoned);
+        const gens = q.generals.all().filter((g) => g.status === 'alive' && g.territory === here && GEN.has(g.gid) && g.faction && g.faction !== side && !g.poisoned);
+        if (!foes.length && !gens.length) throw new HttpError(409, 'item_no_enemy');
+        q.invTake.run(user.id, item);
+        for (const u of foes) { q.setPoison.run(side, u); notify(u, 'poisoned', { pseudo: ch.pseudo, territory: here }); }
+        for (const g of gens) q.setGenPoison.run(side, g.gid);
+        st(user.id, 'poisoned', foes.length + gens.length);
+        journal('poison', { pseudo: ch.pseudo, territory: here, faction: side, n: foes.length + gens.length }, t);
+        effect = { poisoned: foes.length + gens.length };
+      } else if (it.antidote) {
+        // Antidote : le poison s'arrête.
+        if (!ps.poisoned) throw new HttpError(409, 'not_poisoned');
+        q.invTake.run(user.id, item);
+        q.setPoison.run(null, user.id);
+        effect = { cured: true };
       } else if (it.hammer) {
         // Marteau : seulement pour une faction désavantagée ; les actions ennemies de la bataille d'ici sont annulées,
         // et ces joueurs ne peuvent plus attaquer ni défendre ici pendant un temps.
@@ -4458,12 +4556,14 @@ module.exports = function createCampaign(ctx) {
       const tg = list.find((r) => r.pseudo === target);
       if (!battle || !tg) throw new HttpError(409, 'strike_target');
       if (q.addStrike.run(battle.id, user.id, tg.user_id, t).changes !== 1) throw new HttpError(409, 'strike_target');
-      const dmg = strikeDamage(user.id);
+      const crit = !isSturdy(tg.class) && strikeCrit(); // coup critique : dégâts doublés (jamais contre une classe robuste)
+      const dmg = strikeOn(user.id, tg.user_id, crit);
+      if (crit) st(user.id, 'strike_crits');
       const h = playerHp(tg.user_id);
       let ko = h.cur - dmg <= 0;
       if (ko && shieldSave(tg.user_id, h.max)) ko = false;
       else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
-      notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko });
+      notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko, crit });
       if (ko) {
         storePlayerHp(tg.user_id, 0, h.max);
         // Mis hors de combat comme un repli manqué : retour payant (x2 après une attaque ratée), actions vidées, gains réduits.
@@ -4472,7 +4572,17 @@ module.exports = function createCampaign(ctx) {
       }
       metric('strikes', 1);
       st(user.id, 'strikes'); // distinction Coupe-gorge
-      reply(res, user, { strike: { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko } });
+      const anim = { attacker: { pseudo: ch.pseudo, avatar: ch.avatar, faction: effFaction(user.id) }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory };
+      q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t); // la victime la verra en direct ou à sa prochaine connexion
+      reply(res, user, { strike: { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, anim } });
+    },
+
+    // La victime a vu ses animations de Strike down! (jusqu'à l'id donné).
+    'POST /api/strike/seen': async (req, res) => {
+      const { upTo } = await readJson(req);
+      const { user } = actor(req);
+      if (Number.isFinite(Number(upTo))) q.seeStrikeAnims.run(user.id, Number(upTo));
+      send(res, 200, { ok: true });
     },
 
     'POST /api/general/verdict': async (req, res) => {

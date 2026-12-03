@@ -86,8 +86,8 @@
         "en": "Hit points"
       },
       "text": {
-        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -12, défense perdue -10. Le vainqueur perd plus ou moins selon ses chances de victoire : ×0,5 avec 90 % de chances ou plus, ×1 à 50 %, jusqu'à ×2,5 avec 10 % ou moins (gagner sur un coup de chance coûte cher). Un attaquant vainqueur qui tombe à 0 PV n'est pas mis hors de combat : il reste à 1 PV et doit se replier. Si tous les attaquants (joueurs et généraux) tombent, c'est une victoire à la Pyrrhus : le territoire n'est pas conquis et les défenseurs l'emportent. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV. Un joueur tombé à 0 PV (y compris après une victoire) ne peut plus attaquer avant d'avoir remonté ses PV à 15.\n\nLes PV remontent seuls, à chaque heure pleine : +3, +6 sur un territoire allié sans bataille, +2 de plus par niveau d'Infirmerie (nouveau bâtiment), et deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas. Fiole : 150 or pour +8 PV, sans action, 3 par jour.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 3 PV de plus (5 face à un Cavalier archer), une fois par vainqueur. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
-        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -12, defence lost -10. The winner loses more or less depending on their odds of victory: ×0.5 with 90% odds or more, ×1 at 50%, up to ×2.5 with 10% or less (a lucky win costs dearly). A winning attacker who drops to 0 HP is not knocked out: they stay at 1 HP and must retreat. If every attacker (players and generals) falls, it is a Pyrrhic victory: the territory is not conquered and the defenders win. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP. A player who fell to 0 HP (even after a win) cannot attack again until their HP are back to 15.\n\nHP come back on their own, every full hour: +3, +6 on an allied territory without a battle, +2 more per Infirmary level (new building), and twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack. Vulnerary: 150 gold for +8 HP, no action, 3 per day.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 3 more HP (5 against a Bow Knight), once per victor. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
+        "fr": "Chaque joueur et chaque général a des points de vie (PV). Les PV max dépendent de la classe : 30 (base), 34 (intermédiaire), 38 (avancée), 42 (maître), +10 pour les classes lourdes (chevalier en armure, chevalier forteresse, grand chevalier), -4 pour les classes fragiles (mages, moines, voleurs, danseur). Chaque niveau de renommée ajoute 1 PV max. Changer de classe garde tes PV (plafonnés au nouveau maximum). Les PV sont toujours des nombres entiers : soins, pertes et régénération sont arrondis au-dessus.\n\nÀ la fin de chaque bataille où tu as attaqué ou défendu, tu perds des PV : attaque gagnée -5, défense gagnée -3, victoire écrasante -2, attaque perdue -20, défense perdue -16. Le vainqueur perd plus ou moins selon ses chances de victoire : ×0,5 avec 90 % de chances ou plus, ×1 à 50 %, jusqu'à ×2,5 avec 10 % ou moins (gagner sur un coup de chance coûte cher). Un attaquant vainqueur qui tombe à 0 PV n'est pas mis hors de combat : il reste à 1 PV et doit se replier. Si tous les attaquants (joueurs et généraux) tombent, c'est une victoire à la Pyrrhus : le territoire n'est pas conquis et les défenseurs l'emportent. Sous 50 % de PV, ta puissance baisse de 10 % ; sous 25 %, de 20 %. À 0 PV, tu es mis hors de combat (comme un repli manqué) et tu reviens avec la moitié de tes PV. Un joueur tombé à 0 PV (y compris après une victoire) ne peut plus attaquer avant d'avoir remonté ses PV à 15.\n\nLes PV remontent très lentement seuls : +1 PV toutes les 24 heures, à condition de n'avoir subi aucun dégât depuis 24 heures. L'Infirmerie (+2 PV par heure et par niveau sur un territoire allié sans bataille), les soins et les vulnéraires restent les vrais moyens de se soigner ; la régénération va deux fois plus vite pendant l'Overdrive.\n\nSoigner (1 action) : les classes qui manient les bâtons soignent un allié présent sur leur territoire (joueur ou général), jamais elles-mêmes, avec un bâton de leur inventaire : Soin (6 PV, 5 utilisations), Guérison (10 PV, 3 utilisations), Fortification (3 PV à tous les alliés présents, 1 utilisation) ; Protection donne +10 % de défense aux alliés présents pendant une heure (1 utilisation). Sans Moine dans l'arbre de classes, les soins sont divisés par deux (arrondi au-dessus). Un bâton disparaît quand il n'a plus d'utilisation. Soigner un allié rapporte de la renommée. Soin passif : l'évêque (et les classes qui en viennent) rend 5 PV par heure aux alliés de son territoire et des territoires voisins, deux cases pour une gremory ; plusieurs soins passifs ne se cumulent pas.\n\nLes généraux perdent aussi des PV en combattant, ne partent pas en sortie sous 50 % et se soignent entre eux. À 0 PV, un général meurt d'épuisement ; les seigneurs restent debout à 1 PV.\n\nStrike down! Après une bataille, ceux qui l'ont gagnée (en attaque comme en défense) et y ont agi peuvent frapper un vaincu resté en repli sur le territoire : il perd 6 PV de plus (8 face à un Cavalier archer), une fois par vainqueur, et 10 % des frappes sont des coups critiques qui doublent les dégâts. Les classes robustes (chevalier blindé, chevalier forteresse, grand chevalier) ne subissent jamais de coup critique et encaissent 2 PV de moins. Un arc équipé frappe 1,5 fois plus fort une unité volante (le Cavalier archer : (6 + 2) × 1,5 = 12 PV).\n\nPoison : la Fiole de poison empoisonne les ennemis présents sur un territoire en bataille. Un joueur empoisonné (cœur violet) perd 2 PV par action dépensée jusqu'à sa mise hors de combat ou un Antidote (975 or en boutique). Un général empoisonné a 25 % de chances d'en guérir à chacune de ses actions. À 0 PV, il est mis hors de combat : retour à sa capitale, retour payant et actions réduites.",
+        "en": "Every player and every general has hit points (HP). Max HP depend on the class: 30 (base), 34 (intermediate), 38 (advanced), 42 (master), +10 for heavy classes (armored knight, fortress knight, great knight), -4 for frail classes (mages, monks, thieves, dancer). Each renown level adds 1 max HP. Changing class keeps your HP (capped at the new maximum). HP are always whole numbers: heals, losses and regeneration are rounded up.\n\nAt the end of each battle where you attacked or defended, you lose HP: attack won -5, defence won -3, crushing victory -2, attack lost -20, defence lost -16. The winner loses more or less depending on their odds of victory: ×0.5 with 90% odds or more, ×1 at 50%, up to ×2.5 with 10% or less (a lucky win costs dearly). A winning attacker who drops to 0 HP is not knocked out: they stay at 1 HP and must retreat. If every attacker (players and generals) falls, it is a Pyrrhic victory: the territory is not conquered and the defenders win. Below 50% HP your power drops by 10%; below 25%, by 20%. At 0 HP you are knocked out (like a missed retreat) and come back with half your HP. A player who fell to 0 HP (even after a win) cannot attack again until their HP are back to 15.\n\nHP come back on their own very slowly: +1 HP every 24 hours, as long as you took no damage in the last 24 hours. The Infirmary (+2 HP per hour and per level on an allied territory without a battle), heals and vulneraries remain the real ways to heal; regeneration is twice as fast during Overdrive.\n\nHeal (1 action): classes that wield staves heal an ally present on their territory (player or general), never themselves, with a staff from their inventory: Heal (6 HP, 5 uses), Mend (10 HP, 3 uses), Fortify (3 HP to all allies present, 1 use); Ward gives +10% defence to allies present for an hour (1 use). Without Monk in the class tree, heals are halved (rounded up). A staff vanishes when it has no uses left. Healing an ally earns renown. Passive heal: the bishop (and the classes that come from it) restores 5 HP per hour to allies on its territory and neighbouring ones, two steps for a gremory; passive heals do not stack.\n\nGenerals also lose HP when fighting, do not go on sorties below 50% and heal each other. At 0 HP a general dies of exhaustion; lords stay standing at 1 HP.\n\nStrike down! After a battle, those who won it (attacking or defending) and acted in it can strike a defeated foe still retreating on the territory: they lose 6 more HP (8 against a Bow Knight), once per victor, and 10% of strikes are critical hits that double the damage. Sturdy classes (armored knight, fortress knight, great knight) never take critical hits and take 2 less HP. An equipped bow strikes flying units 1.5 times harder (Bow Knight: (6 + 2) × 1.5 = 12 HP).\n\nPoison: the Poison vial poisons the enemies present on a territory in battle. A poisoned player (purple heart) loses 2 HP per action spent until knocked out or cured with an Antidote (975 gold in the shop). A poisoned general has a 25% chance to recover at each of its actions. At 0 HP they are knocked out: back to their capital, paid return and reduced actions."
       }
     },
     {
@@ -526,8 +526,8 @@
         }
       ],
       "effectText": {
-        "fr": "+10 % de pouvoir de défense.",
-        "en": "+10% defence power."
+        "fr": "+10 % de pouvoir de défense. Robuste : Fortifier est deux fois et demie plus efficace et utilisable 4 fois par bataille au lieu de 2 ; Strike down! ne lui inflige jamais de coup critique et 2 PV de moins.",
+        "en": "+10% defence power. Sturdy: Fortify is 2.5 times as effective and can be used 4 times per battle instead of 2; Strike down! never crits it and deals 2 less HP."
       },
       "weapons": {
         "primary": "axe",
@@ -893,8 +893,8 @@
         }
       ],
       "effectText": {
-        "fr": "+15 % de pouvoir de défense.",
-        "en": "+15% defence power."
+        "fr": "+15 % de pouvoir de défense. Robuste : Fortifier est trois fois plus efficace et utilisable 4 fois par bataille au lieu de 2 ; Strike down! ne lui inflige jamais de coup critique et 2 PV de moins.",
+        "en": "+15% defence power. Sturdy: Fortify is 3 times as effective and can be used 4 times per battle instead of 2; Strike down! never crits it and deals 2 less HP."
       },
       "weapons": {
         "primary": "axe",
@@ -1333,8 +1333,8 @@
         }
       ],
       "effectText": {
-        "fr": "+20 % de pouvoir de défense.",
-        "en": "+20% defence power."
+        "fr": "+20 % de pouvoir de défense. Robuste : Fortifier est cinq fois plus efficace et utilisable 4 fois par bataille au lieu de 2 ; Strike down! ne lui inflige jamais de coup critique et 2 PV de moins.",
+        "en": "+20% defence power. Sturdy: Fortify is 5 times as effective and can be used 4 times per battle instead of 2; Strike down! never crits it and deals 2 less HP."
       },
       "weapons": {
         "primary": "axe",
@@ -1497,11 +1497,16 @@
         {
           "kind": "auraBoost",
           "pct": 50
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 8
         }
       ],
       "effectText": {
-        "fr": "Ses auras de classe, et le soin passif de l'{c:bishop} si elle l'a été, portent jusqu'à deux territoires de distance. Sur son territoire, elles sont renforcées de 50 % de l'aura de l'allié le plus fort présent (elle comprise).",
-        "en": "Its class auras, and the {c:bishop} passive heal if it was one, reach up to two territories away. On its own territory they are boosted by 50% of the strongest aura among the allies present (itself included)."
+        "fr": "Ses auras de classe, et le soin passif de l'{c:bishop} si elle l'a été, portent jusqu'à deux territoires de distance. Sur son territoire, elles sont renforcées de 50 % de l'aura de l'allié le plus fort présent (elle comprise). +8 % de pouvoir d'attaque et de défense.",
+        "en": "Its class auras, and the {c:bishop} passive heal if it was one, reach up to two territories away. On its own territory they are boosted by 50% of the strongest aura among the allies present (itself included). +8% attack and defence power."
       },
       "weapons": {
         "primary": "whiteTome",
@@ -1533,14 +1538,12 @@
       "effects": [
         {
           "kind": "teleport",
-          "gold": 500,
-          "actions": 10,
-          "rewardFactor": 0.5
+          "hpPct": 15
         }
       ],
       "effectText": {
-        "fr": "Peut se téléporter vers n'importe quel territoire de sa faction ou voisin de sa faction pour 500 or. Les récompenses des 10 actions suivantes sont alors divisées par 2 ; se téléporter à nouveau avant la fin de l'effet le renouvelle.",
-        "en": "Can teleport to any territory of its faction or next to its faction for 500 gold. Rewards from the next 10 actions are then halved; teleporting again before the effect ends renews it."
+        "fr": "Peut se téléporter vers n'importe quel territoire de sa faction ou voisin de sa faction, au prix de 15 % de ses PV max (impossible s'il n'a pas assez de PV). Plus aucun malus de récompenses.",
+        "en": "Can teleport to any territory of its faction or next to its faction, at the cost of 15% of its max HP (impossible without enough HP). No more reward penalty."
       },
       "weapons": {
         "primary": "darkTome",
@@ -2322,7 +2325,15 @@
     "hire": {
       "gold": 300,
       "power": 1.5,
-      "perBattle": 2
+      "perBattle": 2,
+      "sturdy": {
+        "perBattle": 4,
+        "power": {
+          "armored-knight": 2.5,
+          "fortress-knight": 3,
+          "great-knight": 5
+        }
+      }
     },
     "revive": {
       "gold": 100,
@@ -2896,7 +2907,8 @@
           "armored-knight",
           "fortress-knight",
           "great-knight"
-        ]
+        ],
+        "strikeLess": 2
       },
       "frail": {
         "bonus": -4,
@@ -2919,10 +2931,10 @@
       "loss": {
         "attackWin": 5,
         "attackDecisive": 2,
-        "attackLoss": 12,
+        "attackLoss": 20,
         "defenseWin": 3,
         "defenseDecisive": 2,
-        "defenseLoss": 10
+        "defenseLoss": 16
       },
       "malus": [
         {
@@ -2935,6 +2947,11 @@
         }
       ],
       "regen": {
+        "player": {
+          "amount": 1,
+          "everyHours": 24,
+          "quietHours": 24
+        },
         "perHour": 3,
         "alliedPerHour": 6,
         "overdriveFactor": 2
@@ -2954,21 +2971,25 @@
       },
       "selfFactor": 0.5,
       "healXp": 10,
-      "vial": {
-        "gold": 150,
-        "hp": 8,
-        "perDay": 3
-      },
       "generals": {
         "sortieMinPct": 50,
         "healBelowPct": 70
       },
-      "strikeDown": 3,
+      "strikeDown": 6,
+      "strikeCrit": {
+        "pct": 10,
+        "factor": 2
+      },
+      "strikeBowFlying": 1.5,
+      "poison": {
+        "perAction": 2,
+        "generalCurePct": 25
+      },
       "fatigue": {
-        "windowHours": 3,
-        "free": 2,
-        "perBattle": 1,
-        "max": 6
+        "windowHours": 6,
+        "free": 1,
+        "perBattle": 3,
+        "max": 15
       },
       "winOdds": {
         "points": [
@@ -3208,6 +3229,116 @@
   ],
   "patches": [
     {
+      "id": "2.2",
+      "date": "2026-12-03",
+      "title": {
+        "fr": "Patch 2.2",
+        "en": "Patch 2.2"
+      },
+      "intro": {
+        "fr": "Les points de vie deviennent une vraie ressource : chaque blessure compte, le poison entre en jeu et Strike down! frappe fort.",
+        "en": "Hit points become a real resource: every wound counts, poison joins the fight and Strike down! hits hard."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Points de vie",
+            "en": "Hit points"
+          },
+          "items": [
+            {
+              "fr": "PV plus précieux : une défaite coûte 20 PV en attaque et 16 en défense, les attaques enchaînées fatiguent bien plus vite, Strike down! frappe à 6 PV avec 10 % de coups critiques (dégâts doublés), la régénération seule tombe à 1 PV par 24 heures sans dégâts subis, et la fiole disparaît (les vulnéraires la remplacent).",
+              "en": "HP matter more: a defeat costs 20 HP when attacking and 16 when defending, chained attacks tire you much faster, Strike down! hits for 6 HP with 10% critical hits (double damage), natural regeneration drops to 1 HP per 24 hours without taking damage, and the vial is gone (vulneraries replace it)."
+            },
+            {
+              "fr": "Nouvelles icônes de cœur pour les PV, dans le bandeau et sur les fiches des joueurs.",
+              "en": "New heart icons for HP, in the top bar and on player cards."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Poison",
+            "en": "Poison"
+          },
+          "items": [
+            {
+              "fr": "Fiole de poison (coffres, objet rare) : sur un territoire en bataille, les ennemis présents sont empoisonnés et perdent 2 PV par action dépensée, jusqu'à leur mise hors de combat ou un antidote. Les généraux ont 25 % de chances d'en guérir à chacune de leurs actions.",
+              "en": "Poison vial (chests, rare item): on a territory in battle, the enemies present are poisoned and lose 2 HP per action spent, until knocked out or cured. Generals have a 25% chance to recover at each of their actions."
+            },
+            {
+              "fr": "Antidote : 975 or en boutique, à tout moment (aussi dans les coffres). Guérit le poison.",
+              "en": "Antidote: 975 gold in the shop, at any time (also in chests). Cures poison."
+            },
+            {
+              "fr": "Un joueur ou un général empoisonné se voit clairement : cœur violet avec une tête de mort, pastille Empoisonné.",
+              "en": "A poisoned player or general is easy to spot: purple heart with a skull, Poisoned badge."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Strike down!",
+            "en": "Strike down!"
+          },
+          "items": [
+            {
+              "fr": "Animation de la frappe, avec les portraits et les PV perdus. La victime la voit aussi, en direct ou à sa prochaine connexion, une frappe après l'autre.",
+              "en": "Strike animation with portraits and HP lost. The victim sees it too, live or at their next login, one strike after another."
+            },
+            {
+              "fr": "Les classes robustes (chevalier blindé, chevalier forteresse, grand chevalier) ne subissent jamais de coup critique et encaissent 2 PV de moins.",
+              "en": "Sturdy classes (armored knight, fortress knight, great knight) never take critical hits and take 2 less HP."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Classes",
+            "en": "Classes"
+          },
+          "items": [
+            {
+              "fr": "Fortifier : 2,5 fois plus efficace pour le chevalier blindé, 3 fois pour le chevalier forteresse, 5 fois pour le grand chevalier, et utilisable 4 fois par bataille au lieu de 2.",
+              "en": "Fortify: 2.5 times as effective for the armored knight, 3 times for the fortress knight, 5 times for the great knight, and usable 4 times per battle instead of 2."
+            },
+            {
+              "fr": "Gremory : +8 % de pouvoir d'attaque et de défense, en plus de ses effets.",
+              "en": "Gremory: +8% attack and defence power, on top of its effects."
+            },
+            {
+              "fr": "Évêque noir : plus de malus de récompenses ; se téléporter ne coûte plus d'or mais 15 % de ses PV max (impossible sans assez de PV).",
+              "en": "Dark Bishop: no more reward penalty; teleporting no longer costs gold but 15% of its max HP (impossible without enough HP)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Interface",
+            "en": "Interface"
+          },
+          "items": [
+            {
+              "fr": "La jauge de renommée affiche la progression en chiffres (par exemple 80 / 110).",
+              "en": "The renown gauge shows progress in numbers (for example 80 / 110)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Distinctions",
+            "en": "Distinctions"
+          },
+          "items": [
+            {
+              "fr": "Quatre distinctions autour des PV : Sur le fil (passer sous 25 % de PV), Couturé de cicatrices (PV perdus), Empoisonneur (ennemis empoisonnés) et Coup fatal (coups critiques de Strike down!).",
+              "en": "Four HP distinctions: On the edge (dropping below 25% HP), Battle-scarred (HP lost), Poisoner (enemies poisoned) and Critical eye (Strike down! critical hits)."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "2.1",
       "date": "2026-11-27",
       "title": {
@@ -3332,8 +3463,8 @@
               "en": "Reinforcements: generals of a losing faction sortie more often and defend neighbouring territories; beaten as reinforcements, they fall back home, healed."
             },
             {
-              "fr": "Fatigue : au-delà de 2 attaques en 3 heures, chaque attaque coûte de plus en plus de PV.",
-              "en": "Fatigue: beyond 2 attacks in 3 hours, each attack costs more and more HP."
+              "fr": "Fatigue : au-delà d'une attaque en 6 heures, chaque attaque coûte 3 PV de plus que la précédente (jusqu'à +15).",
+              "en": "Fatigue: beyond one attack in 6 hours, each attack costs 3 more HP than the previous one (up to +15)."
             },
             {
               "fr": "PV du vainqueur selon ses chances : gagner sur un coup de chance coûte jusqu'à 2,5 fois plus de PV, une victoire nette moitié moins. Un attaquant vainqueur à 0 PV doit se replier, et un joueur tombé à 0 PV ne peut plus attaquer avant d'être soigné jusqu'à 15 PV ; si tous les attaquants tombent, victoire à la Pyrrhus : le territoire reste aux défenseurs.",
@@ -6966,6 +7097,78 @@
         "fr": "Utiliser Strike down! {n} fois.",
         "en": "Use Strike down! {n} times."
       }
+    },
+    {
+      "id": "on_the_edge",
+      "icon": "🩸",
+      "value": "stat:hp_critical",
+      "tiers": [
+        5,
+        20,
+        50
+      ],
+      "name": {
+        "fr": "Sur le fil",
+        "en": "On the edge"
+      },
+      "description": {
+        "fr": "Tomber {n} fois sous 25 % de PV sans être mis hors de combat.",
+        "en": "Drop below 25% HP {n} times without being knocked out."
+      }
+    },
+    {
+      "id": "battle_scarred",
+      "icon": "🛡️",
+      "value": "stat:hp_lost",
+      "tiers": [
+        200,
+        1000,
+        5000
+      ],
+      "name": {
+        "fr": "Couturé de cicatrices",
+        "en": "Battle-scarred"
+      },
+      "description": {
+        "fr": "Perdre {n} PV au total.",
+        "en": "Lose {n} HP in total."
+      }
+    },
+    {
+      "id": "poisoner",
+      "icon": "🧪",
+      "value": "stat:poisoned",
+      "tiers": [
+        3,
+        15,
+        50
+      ],
+      "name": {
+        "fr": "Empoisonneur",
+        "en": "Poisoner"
+      },
+      "description": {
+        "fr": "Empoisonner {n} ennemis.",
+        "en": "Poison {n} enemies."
+      }
+    },
+    {
+      "id": "critical_eye",
+      "icon": "💥",
+      "value": "stat:strike_crits",
+      "tiers": [
+        1,
+        5,
+        20
+      ],
+      "name": {
+        "fr": "Coup fatal",
+        "en": "Critical eye"
+      },
+      "description": {
+        "fr": "Réussir {n} coups critiques avec Strike down!.",
+        "en": "Land {n} critical hits with Strike down!."
+      }
     }
   ],
   "items": {
@@ -6991,7 +7194,9 @@
       "energy": 1,
       "fertilizer": 6,
       "flag": 3,
-      "hammer": 2
+      "hammer": 2,
+      "poison": 2,
+      "antidote": 6
     },
     "shopOverdriveDiscountPct": 50,
     "list": [
@@ -7272,6 +7477,34 @@
           "fr": "Pendant 1 heure, Récolter rapporte trois fois plus sur ce territoire de ta faction (pour toute ta faction).",
           "en": "For 1 hour, Gather yields three times as much on this territory of your faction (for your whole faction)."
         }
+      },
+      {
+        "id": "poison",
+        "icon": "assets/items/poison.svg",
+        "poison": true,
+        "rare": true,
+        "name": {
+          "fr": "Fiole de poison",
+          "en": "Poison vial"
+        },
+        "description": {
+          "fr": "Sur un territoire en bataille : les ennemis présents (joueurs et généraux) sont empoisonnés jusqu'à leur mise hors de combat ou un antidote. Le poison fait perdre 2 PV par action dépensée ; un général a 25 % de chances d'en guérir à chacune de ses actions.",
+          "en": "On a territory in battle: the enemies present (players and generals) are poisoned until they are knocked out or take an antidote. Poison costs 2 HP per action spent; a general has a 25% chance to recover at each of its actions."
+        }
+      },
+      {
+        "id": "antidote",
+        "icon": "assets/items/antidote.svg",
+        "antidote": true,
+        "price": 975,
+        "name": {
+          "fr": "Antidote",
+          "en": "Antidote"
+        },
+        "description": {
+          "fr": "Guérit le poison.",
+          "en": "Cures poison."
+        }
       }
     ],
     "treasures": {
@@ -7295,7 +7528,8 @@
           "powder": 6,
           "horn": 6,
           "energy": 2,
-          "fertilizer": 8
+          "fertilizer": 8,
+          "antidote": 8
         }
       },
       "rare": {
@@ -7313,7 +7547,8 @@
           "truce": 12,
           "energy": 14,
           "hammer": 12,
-          "flag": 14
+          "flag": 14,
+          "poison": 12
         },
         "pool": {
           "concoction": 20,
@@ -7330,7 +7565,9 @@
           "energy": 4,
           "fertilizer": 8,
           "flag": 4,
-          "hammer": 3
+          "hammer": 3,
+          "poison": 4,
+          "antidote": 8
         }
       },
       "perSpawn": 2

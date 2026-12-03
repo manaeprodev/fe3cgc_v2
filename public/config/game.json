@@ -7350,5 +7350,54 @@
       "items": 2,
       "lastRare": 1
     }
+  },
+  "teaser": {
+    "id": "3.0",
+    "title": {
+      "fr": "Patch 3.0 : les armes",
+      "en": "Patch 3.0: weapons"
+    },
+    "image": {
+      "fr": "assets/update_assets/3_0.fr.webp",
+      "en": "assets/update_assets/3_0.en.webp"
+    },
+    "intro": {
+      "fr": "Aiguise ta lame : la plus grosse mise à jour de Grand Conquests arrive très bientôt. Voici un avant-goût.",
+      "en": "Sharpen your blade: the biggest Grand Conquests update is coming very soon. Here is a taste."
+    },
+    "items": [
+      {
+        "fr": "⚔️ Les armes arrivent : épées, lances, haches, arcs, dagues, gantelets, tomes et bâtons. Ton arme équipée te donnera des PV et des bonus en bataille, et changera ton Strike down!.",
+        "en": "⚔️ Weapons are coming: swords, lances, axes, bows, daggers, gauntlets, tomes and staves. Your equipped weapon will grant HP and battle bonuses, and change your Strike down!."
+      },
+      {
+        "fr": "🔺 Triangle des armes : l'épée bat la hache, la hache bat la lance, la lance bat l'épée.",
+        "en": "🔺 Weapon triangle: sword beats axe, axe beats lance, lance beats sword."
+      },
+      {
+        "fr": "🎓 Débloque les armes secondaires de ta classe en combattant et en soignant.",
+        "en": "🎓 Unlock your class's secondary weapons by fighting and healing."
+      },
+      {
+        "fr": "💀 Chaque général portera son arme. Tue-le pour la récupérer… ou épargne-le. À toi de choisir.",
+        "en": "💀 Every general will carry a weapon. Kill them to take it… or spare them. Your call."
+      },
+      {
+        "fr": "👑 À la mort d'un seigneur, un coffre mythique apparaîtra. Areadbhar, Labraunda, Failnaught… des armes redoutables qui se nourrissent de tes PV.",
+        "en": "👑 When a lord dies, a mythic chest will appear. Areadbhar, Labraunda, Failnaught… fearsome weapons that feed on your HP."
+      },
+      {
+        "fr": "📜 Tu pourras donner des ordres à ton seigneur.",
+        "en": "📜 You will be able to give orders to your lord."
+      },
+      {
+        "fr": "❤️ Tes PV pèseront dans chaque bataille : un combattant blessé aura moins de chances de gagner.",
+        "en": "❤️ Your HP will weigh in every battle: a wounded fighter will be less likely to win."
+      }
+    ],
+    "outro": {
+      "fr": "Prépare tes troupes. Et ton or.",
+      "en": "Ready your troops. And your gold."
+    }
   }
 }

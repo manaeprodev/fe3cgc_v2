@@ -235,6 +235,7 @@ async function signedIn(me) {
   showResult();
   maybeGameOver();
   showMajorPatch();
+  showTeaser();
 }
 
 // Titre du jeu sur l'écran d'accueil : trois couronnes, puis le titre sur trois niveaux
@@ -628,6 +629,7 @@ function setMe(me) {
   showResult();
   maybeGameOver();
   showMajorPatch();
+  showTeaser();
   // On ne redessine pas le bandeau pendant que le joueur manipule le sélecteur de langue.
   if (!document.activeElement || !document.activeElement.matches('#topbar [data-lang]')) drawTopbar();
 }
@@ -2393,6 +2395,31 @@ function showResult() {
   });
 }
 
+// Teaser de la prochaine mise à jour (« teaser » dans game.json) : il s'ouvre une seule fois par appareil, après la mise à jour
+// majeure et les écrans de fin de campagne. On le retrouve ensuite en tête des mises à jour.
+const teaserHtml = (tz) => `<p class="steps">\u{1F52E} ${esc(t('teaser.label'))}</p>
+      <h2>${esc(loc(tz.title))}</h2>
+      ${tz.intro ? `<p>${esc(loc(tz.intro))}</p>` : ''}
+      <ul class="patch-list teaser-list">${(tz.items || []).map((i) => `<li>${esc(loc(i))}</li>`).join('')}</ul>
+      ${tz.outro ? `<p class="teaser-outro">${esc(loc(tz.outro))}</p>` : ''}`;
+function showTeaser() {
+  const tz = state.config.teaser;
+  if (!tz || !state.me?.character) return;
+  const key = `teaser_seen_${tz.id}`;
+  try { if (localStorage.getItem(key)) return; } catch { return; }
+  if (document.querySelector('#result-overlay, #gameover-overlay, #patch-overlay, #teaser-overlay, .overlay')) return;
+  const overlay = document.createElement('div');
+  overlay.id = 'teaser-overlay';
+  overlay.className = 'overlay';
+  overlay.innerHTML = `<div class="modal patch-modal teaser-modal" role="dialog" aria-modal="true" aria-label="${esc(loc(tz.title))}">
+    ${tz.image ? `<figure class="patch-hero"><img src="${esc(loc(tz.image))}" alt=""></figure>` : ''}
+    <div class="patch-modal-body">${teaserHtml(tz)}</div>
+    <div class="patch-modal-foot"><button type="button" class="btn" data-close>${esc(t('teaser.gotIt'))}</button></div></div>`;
+  document.body.appendChild(overlay);
+  try { localStorage.setItem(key, '1'); } catch { /* navigation privée : il pourra revenir */ }
+  overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
+}
+
 // Mise à jour majeure (« major » dans game.json) pas encore lue : elle s'ouvre d'elle-même à la connexion, une seule fois.
 // Elle attend que le bilan de campagne et l'écran de chute soient fermés.
 function showMajorPatch() {
@@ -2537,7 +2564,8 @@ function renderPatches() {
   const head = (pt) => `${esc(loc(pt.title))}${pt.date ? ` <span class="muted small">· ${esc(fmt(pt.date))}</span>` : ''}`;
   // Grosse mise à jour : une illustration (dans la langue du joueur) en tête, fondue dans la carte.
   const hero = (pt) => (pt.image ? `<figure class="patch-hero"><img src="${esc(loc(pt.image))}" alt="${esc(loc(pt.title))}" loading="lazy"></figure>` : '');
-  view.innerHTML = panelHead(`\u{1F4F0} ${t('patch.title')}`) + (patches.length ? patches.map((pt, i) => (i === 0
+  const tz = state.config.teaser;
+  view.innerHTML = panelHead(`\u{1F4F0} ${t('patch.title')}`) + (tz ? `<section class="card patch teaser-card ${tz.image ? 'has-hero' : ''}">${hero(tz)}${teaserHtml(tz)}</section>` : '') + (patches.length ? patches.map((pt, i) => (i === 0
     ? `<section class="card patch ${pt.image ? 'has-hero' : ''}">${hero(pt)}<h2>${head(pt)}</h2>${body(pt)}</section>`
     : `<details class="card patch archived"><summary><strong>${head(pt)}</strong></summary>${hero(pt)}${body(pt)}</details>`)).join('') : `<p class="muted">${esc(t('patch.empty'))}</p>`);
   bindClose(view);

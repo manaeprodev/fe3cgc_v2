@@ -955,3 +955,16 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .strike-anim *, .res.hp.poisoned .heart { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 .od-shop { border-color: #e5a13d; background: linear-gradient(180deg, #3a2a12, var(--panel)); }
+
+/* Teaser de la prochaine mise à jour */
+.teaser-modal, .teaser-card { border: 1px solid #c9a25a; background: radial-gradient(120% 80% at 50% 0%, #3b2c14 0%, var(--panel) 60%); }
+.teaser-modal .patch-modal-body { padding-top: 16px; }
+.teaser-modal .patch-hero + .patch-modal-body { padding-top: 12px; }
+/* L'illustration du teaser porte son propre texte en bas : affichée en entier, sans fondu ni recadrage. */
+.teaser-modal .patch-hero, .teaser-card .patch-hero { margin: 0; max-height: none; aspect-ratio: auto; }
+.teaser-card { overflow: hidden; }
+.teaser-card .patch-hero { margin: -14px -14px 0; }
+.teaser-modal .patch-hero img, .teaser-card .patch-hero img { height: auto; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
+.teaser-modal .patch-hero::after, .teaser-card .patch-hero::after { display: none; }
+.teaser-list { list-style: none; padding-left: 0; display: grid; gap: 6px; }
+.teaser-outro { font-style: italic; color: #f6d77a; margin: 6px 0 0; }

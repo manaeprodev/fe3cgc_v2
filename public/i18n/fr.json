@@ -953,5 +953,7 @@
   "anim.theyStruck": "Tu frappes {pseudo} : -{hp} PV.",
   "anim.theyKo": "Tu frappes {pseudo} : -{hp} PV, hors de combat !",
   "inv.odShop": "Boutique de l'Overdrive",
-  "inv.odHint": "Ouverte à tous pendant l'Overdrive : les objets des coffres, à prix fixe."
+  "inv.odHint": "Ouverte à tous pendant l'Overdrive : les objets des coffres, à prix fixe.",
+  "teaser.label": "Bientôt",
+  "teaser.gotIt": "J'ai hâte !"
 }

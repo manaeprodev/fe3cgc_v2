@@ -59,7 +59,7 @@ function resetAll() {
     d.exec("DELETE FROM battles; DELETE FROM contributions; DELETE FROM player_events WHERE event = 'serpents_repelled'");
     for (const n of NAMES) {
       d.prepare("UPDATE characters SET class = 'soldier', class_path = '[\"soldier\"]', xp = 0, gold = 0 WHERE pseudo = ?").run(n);
-      d.prepare("UPDATE player_state SET territory = 'mach', actions = 6, status = 'alive', retreat_until = NULL, retreat_penalty = 0, reward_debuff = 0, streak_territory = NULL, streak_count = 0, exile_faction = NULL WHERE user_id = ?").run(uidOf(d, n));
+      d.prepare("UPDATE player_state SET territory = 'mach', actions = 6, actions_at = ?, status = 'alive', retreat_until = NULL, retreat_penalty = 0, reward_debuff = 0, streak_territory = NULL, streak_count = 0, exile_faction = NULL WHERE user_id = ?").run(Date.now(), uidOf(d, n));
     }
   });
 }
@@ -309,22 +309,18 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     resetAll();
     const bishop = ['monk', 'mage', 'dark-mage', 'dark-bishop'];
     applyPlayers({ Rouge1: P(['soldier'], { at: 'hresvelg', gold: 5000 }), Rouge5: P(bishop, { at: 'hresvelg', gold: 3000 }), Rouge6: P(bishop, { at: 'hresvelg', gold: 100 }) });
+    // Patch 2.2 : plus d'or ni de malus de récompenses ; le coût en PV est testé dans p22.test.js (PV coupés ici).
     let t = await clients.Rouge5('/teleport', { to: 'varley' });
-    check('téléportation vers un territoire de sa faction : 500 or, aucune action', t.s === 200 && t.d.player.territory === 'varley' && t.d.character.gold === 2500 && t.d.player.actions === 6, JSON.stringify(t.d.error || [t.d.player?.territory, t.d.character?.gold, t.d.player?.actions]));
-    check('récompenses réduites pendant 10 actions', t.d.player.rewardDebuff === 10);
+    check('téléportation vers un territoire de sa faction : gratuite sans PV, aucune action, aucun malus', t.s === 200 && t.d.player.territory === 'varley' && t.d.character.gold === 3000 && t.d.player.actions === 6 && !t.d.player.rewardDebuff, JSON.stringify(t.d.error || [t.d.player?.territory, t.d.character?.gold, t.d.player?.actions, t.d.player?.rewardDebuff]));
     let g0 = (await me('Rouge5')).character.gold;
     await clients.Rouge5('/act', { action: 'gather' });
-    const g1 = (await me('Rouge5')).character;
-    check('une récolte rapporte moitié moins (20 au lieu de 40)', g1.gold === g0 + 20, `+${g1.gold - g0}`);
-    check('une action de moins sur le compteur de l\'effet (9)', (await me('Rouge5')).player.rewardDebuff === 9);
-    t = await clients.Rouge5('/teleport', { to: 'hresvelg' });
-    check('se téléporter à nouveau renouvelle l\'effet sans l\'additionner (10)', t.s === 200 && t.d.player.rewardDebuff === 10, String(t.d.player?.rewardDebuff));
+    check('une récolte rapporte tout (40)', (await me('Rouge5')).character.gold === g0 + 40);
     t = await clients.Rouge5('/teleport', { to: 'dagda' });
     check('impossible vers un territoire hors de sa faction et de ses voisins', t.d.error === 'cannot_enter', t.d.error);
     t = await clients.Rouge1('/teleport', { to: 'varley' });
     check('impossible sans la classe', t.d.error === 'invalid_action', t.d.error);
     t = await clients.Rouge6('/teleport', { to: 'varley' });
-    check('impossible sans 500 or', t.d.error === 'not_enough_gold', t.d.error);
+    check('possible même sans or', t.s === 200, t.d.error);
     withDb((d) => d.prepare('UPDATE player_state SET reward_debuff = 1 WHERE user_id = ?').run(uidOf(d, 'Rouge5')));
     g0 = (await me('Rouge5')).character.gold;
     const ga = await clients.Rouge5('/act', { action: 'gather' });

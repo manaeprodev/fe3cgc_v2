@@ -128,14 +128,14 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     check('moine : 30 - 4 = 26 PV, soigne 6 (3 sur lui-même)', m.player.hp.max === 26 && m.player.hp.heal === 6 && m.player.hp.selfHeal === 3, JSON.stringify(m.player.hp));
     check('les présents ont leurs PV en %', m.territories.flatMap((x) => x.occupants).every((o) => o.hp === 100));
 
-    // Attaque gagnée : -5 ; défense perdue : -10.
+    // Attaque gagnée : -5 ; défense perdue : -16.
     resetMap();
     set('Rouge1', "UPDATE player_state SET territory = 'rowe', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 1);
     set('Bleu1', "UPDATE player_state SET territory = 'rowe', status = 'alive' WHERE user_id = ?"); setHp('Bleu1', 1);
     battle('rowe', 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge'], ['Bleu1', 'defense', 'bleue']], -1000);
     await C.Rouge1('/map');
     check('attaque gagnée : -5 PV (25/30)', near(hpOf('Rouge1'), 25 / 30), String(hpOf('Rouge1') * 30));
-    check('défense perdue : -10 PV (20/30)', near(hpOf('Bleu1'), 20 / 30), String(hpOf('Bleu1') * 30));
+    check('défense perdue : -16 PV (14/30)', near(hpOf('Bleu1'), 14 / 30), String(hpOf('Bleu1') * 30));
 
     // Malus de puissance.
     resetMap();
@@ -161,14 +161,32 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     const fh = row("SELECT params FROM notifications WHERE user_id = ? AND type = 'fallen_hp'", uid('Rouge1'));
     check('0 PV : notification « à bout de forces » avec l\'or perdu', !!fh && JSON.parse(fh.params).gold === 100, JSON.stringify(fh));
 
-    // Régénération : +4/h sur un territoire allié sans bataille, +2/h ailleurs, plus l'Infirmerie.
+    // Régénération de base des joueurs : 1 PV par 24 h sans dégâts ; l'Infirmerie reste horaire.
     resetMap();
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 0.5);
     set('Bleu1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Bleu1', 0.5);
     run("UPDATE campaign_meta SET value = ? WHERE key = 'hp_tick'", String(Date.now() - 3_600_000));
     await C.Rouge1('/map');
-    check('régénération en territoire allié : +6 PV/h', near(hpOf('Rouge1'), 0.5 + 6 / 30, 0.003), String(hpOf('Rouge1') * 30));
-    check('régénération en territoire ennemi : +3 PV/h', near(hpOf('Bleu1'), 0.5 + 3 / 30, 0.003), String(hpOf('Bleu1') * 30));
+    check('plus de régénération horaire de base (territoire allié)', near(hpOf('Rouge1'), 0.5, 0.003), String(hpOf('Rouge1') * 30));
+    check('… ni en territoire ennemi', near(hpOf('Bleu1'), 0.5, 0.003), String(hpOf('Bleu1') * 30));
+    // 24 h sans dégâts : +1 PV.
+    set('Rouge1', 'UPDATE player_state SET hp_hurt_at = ?, hp_regen_at = ? WHERE user_id = ?', Date.now() - 25 * 3_600_000, Date.now() - 25 * 3_600_000);
+    set('Bleu1', 'UPDATE player_state SET hp_hurt_at = ?, hp_regen_at = ? WHERE user_id = ?', Date.now() - 2 * 3_600_000, Date.now() - 25 * 3_600_000);
+    run("UPDATE campaign_meta SET value = ? WHERE key = 'hp_tick'", String(Date.now() - 3_600_000));
+    await C.Rouge1('/map');
+    check('24 h sans dégâts : +1 PV', hpPts('Rouge1') === 16, String(hpPts('Rouge1')));
+    check('blessé il y a 2 h : rien', hpPts('Bleu1') === 15, String(hpPts('Bleu1')));
+    run("UPDATE campaign_meta SET value = ? WHERE key = 'hp_tick'", String(Date.now() - 3_600_000));
+    await C.Rouge1('/map');
+    check('pas deux fois dans les 24 h', hpPts('Rouge1') === 16, String(hpPts('Rouge1')));
+    setHp('Rouge1', 1);
+    set('Rouge1', "UPDATE player_state SET territory = 'rowe' WHERE user_id = ?"); set('Bleu1', "UPDATE player_state SET territory = 'rowe' WHERE user_id = ?");
+    battle('rowe', 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge'], ['Bleu1', 'defense', 'bleue']], -1000);
+    await C.Rouge1('/map');
+    check('un dégât date la dernière blessure', Date.now() - row('SELECT hp_hurt_at FROM player_state WHERE user_id = ?', uid('Rouge1')).hp_hurt_at < 60000);
+    resetMap();
+    set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?");
+    set('Bleu1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?");
     set('Rouge1', "UPDATE player_state SET actions = 8, actions_at = ? WHERE user_id = ?", Date.now());
     set('Rouge1', 'UPDATE characters SET gold = 5000 WHERE user_id = ?');
     r = await C.Rouge1('/act', { action: 'build', spec: 'infirmary' });
@@ -176,7 +194,7 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     setHp('Rouge1', 0.5);
     run("UPDATE campaign_meta SET value = ? WHERE key = 'hp_tick'", String(Date.now() - 3_600_000));
     await C.Rouge1('/map');
-    check('Infirmerie niveau 1 : +6 +2 PV/h', near(hpOf('Rouge1'), 0.5 + 8 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('Infirmerie niveau 1 : +2 PV/h', near(hpOf('Rouge1'), 0.5 + 2 / 30, 0.003), String(hpOf('Rouge1') * 30));
     pr = await C.Rouge1('/profile?pseudo=Rouge1');
     check('autres sources : Infirmerie', pr.d.others.items.some((x) => x.type === 'building' && x.spec === 'infirmary' && x.pct === 2), JSON.stringify(pr.d.others.items));
     run('DELETE FROM territory_builds');
@@ -193,29 +211,29 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 0.5);
     set('Bleu1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Bleu1', 0.5);
     await tickHour();
-    check('Évêque voisin : +5 PV/h aux alliés (6 + 5)', near(hpOf('Rouge1'), 0.5 + 11 / 30, 0.003), String(hpOf('Rouge1') * 30));
-    check('Évêque : pas de soin pour les ennemis', near(hpOf('Bleu1'), 0.5 + 3 / 30, 0.003), String(hpOf('Bleu1') * 30));
-    check('Évêque : il se soigne aussi', near(hpOf('Rouge2'), 0.5 + 11 / maxOf('bishop'), 0.003), String(hpOf('Rouge2') * maxOf('bishop')));
+    check('Évêque voisin : +5 PV/h aux alliés', near(hpOf('Rouge1'), 0.5 + 5 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('Évêque : pas de soin pour les ennemis', near(hpOf('Bleu1'), 0.5, 0.003), String(hpOf('Bleu1') * 30));
+    check('Évêque : il se soigne aussi', near(hpOf('Rouge2'), 0.5 + 5 / maxOf('bishop'), 0.003), String(hpOf('Rouge2') * maxOf('bishop')));
     // Hevring est à deux cases de Hresvelg : hors de portée d'un Évêque, à portée d'une Gremory qui a été évêque.
     set('Rouge2', "UPDATE player_state SET territory = 'hevring' WHERE user_id = ?");
     setHp('Rouge1', 0.5);
     await tickHour();
-    check('Évêque à deux cases : hors de portée', near(hpOf('Rouge1'), 0.5 + 6 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('Évêque à deux cases : hors de portée', near(hpOf('Rouge1'), 0.5, 0.003), String(hpOf('Rouge1') * 30));
     path2(['monk', 'priest', 'bishop', 'gremory']);
     setHp('Rouge1', 0.5);
     await tickHour();
-    check('Gremory ex-Évêque : soin passif à deux cases', near(hpOf('Rouge1'), 0.5 + 11 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('Gremory ex-Évêque : soin passif à deux cases', near(hpOf('Rouge1'), 0.5 + 5 / 30, 0.003), String(hpOf('Rouge1') * 30));
     path2(['mage', 'dark-mage', 'gremory']);
     setHp('Rouge1', 0.5);
     await tickHour();
-    check('Gremory sans passé d\'Évêque : pas de soin passif', near(hpOf('Rouge1'), 0.5 + 6 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('Gremory sans passé d\'Évêque : pas de soin passif', near(hpOf('Rouge1'), 0.5, 0.003), String(hpOf('Rouge1') * 30));
     // Deux soigneurs ne se cumulent pas : Rouge2 (Évêque) et Linhardt (Évêque) sur le même territoire.
     path2(['monk', 'priest', 'bishop']);
     set('Rouge2', "UPDATE player_state SET territory = 'hresvelg' WHERE user_id = ?");
     run("UPDATE generals SET status = 'alive', territory = 'hresvelg', move_turn = 1e12 WHERE gid = 'linhardt'");
     setHp('Rouge1', 0.5);
     await tickHour();
-    check('deux soins passifs : le meilleur compte, sans cumul', near(hpOf('Rouge1'), 0.5 + 11 / 30, 0.003), String(hpOf('Rouge1') * 30));
+    check('deux soins passifs : le meilleur compte, sans cumul', near(hpOf('Rouge1'), 0.5 + 5 / 30, 0.003), String(hpOf('Rouge1') * 30));
     run("UPDATE generals SET territory = ?, move_turn = -1 WHERE gid = 'linhardt'", linHome);
     path2(['monk']);
     setHp('Rouge2', 1);
@@ -237,7 +255,7 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     support('flayn', 250);
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 0.5);
     await tickHour();
-    check('Flayn (C) : +1 PV par heure en plus', hpPts('Rouge1') === 15 + 6 + 1, String(hpPts('Rouge1')));
+    check('Flayn (C) : +1 PV par heure en plus', hpPts('Rouge1') === 15 + 1, String(hpPts('Rouge1')));
     run("DELETE FROM relations WHERE gid = 'flayn'");
     support('marianne', 250);
     resetMap();
@@ -279,19 +297,10 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     check('soigner un général allié présent', r.s === 200 && near(genHp('ferdinand').hp, 0.5 + 6 / fMax), JSON.stringify([r.d.error, genHp('ferdinand')]));
     run("UPDATE generals SET territory = 'aegir', move_turn = -1 WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 1);
 
-    console.log('# Fioles');
-    set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', vial_day = NULL, vial_n = 0 WHERE user_id = ?"); setHp('Rouge1', 0.2);
-    set('Rouge1', 'UPDATE characters SET gold = 1000 WHERE user_id = ?');
+    console.log('# Fioles (supprimées : les vulnéraires les remplacent)');
+    set('Rouge1', "UPDATE player_state SET territory = 'hresvelg' WHERE user_id = ?"); setHp('Rouge1', 0.2);
     r = await C.Rouge1('/act', { action: 'vial' });
-    check('fiole : -150 or, +8 PV, sans action', r.s === 200 && r.d.character.gold === 850 && near(hpOf('Rouge1'), 0.2 + 8 / 30) && r.d.player.hp.vial.left === 2, JSON.stringify([r.d.error, r.d.character?.gold, r.d.player?.hp?.vial]));
-    await C.Rouge1('/act', { action: 'vial' });
-    await C.Rouge1('/act', { action: 'vial' });
-    setHp('Rouge1', 0.2);
-    r = await C.Rouge1('/act', { action: 'vial' });
-    check('3 fioles par jour au maximum', r.s === 409 && r.d.error === 'vial_limit', JSON.stringify(r.d));
-    set('Rouge1', "UPDATE player_state SET vial_day = NULL, vial_n = 0 WHERE user_id = ?"); setHp('Rouge1', 1);
-    r = await C.Rouge1('/act', { action: 'vial' });
-    check('fiole refusée à pleine santé', r.s === 409 && r.d.error === 'hp_full', JSON.stringify(r.d));
+    check('plus de fiole', r.s === 400 && r.d.error === 'invalid_action' && !('vial' in (r.d.player?.hp || (await C.Rouge1('/map')).d.player.hp)), JSON.stringify([r.s, r.d.error]));
 
     console.log('# Généraux');
     resetMap();
@@ -333,9 +342,9 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
 
     console.log('# Effets de classe sur les PV');
     const setClass = (n, path) => set(n, 'UPDATE characters SET class = ?, class_path = ? WHERE user_id = ?', path.at(-1), JSON.stringify(path));
-    const fight = async (attackers, defenders) => {
+    const fight = async (attackers, defenders, hp = 0.5) => {
       resetMap();
-      for (const n of [...attackers, ...defenders]) { set(n, "UPDATE player_state SET territory = 'rowe', status = 'alive' WHERE user_id = ?"); setHp(n, 0.5); }
+      for (const n of [...attackers, ...defenders]) { set(n, "UPDATE player_state SET territory = 'rowe', status = 'alive' WHERE user_id = ?"); setHp(n, hp); }
       battle('rowe', 'rouge', 'bleue', [...attackers.map((n) => [n, 'attack', 'rouge']), ...defenders.map((n) => [n, 'defense', 'bleue'])], -1000);
       await C.Rouge1('/map');
     };
@@ -351,8 +360,8 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     check('Guerrier : regagne 3 PV après la victoire', near(hpOf('Rouge1'), 0.5 - 2 / maxOf('warrior')), String(hpOf('Rouge1') * maxOf('warrior')));
     // Archer d'élite : les ennemis vaincus perdent 3 PV de plus.
     setClass('Rouge1', ['soldier', 'archer', 'sniper']);
-    await fight(['Rouge1'], ['Bleu1']);
-    check('Archer d\'élite : le défenseur vaincu perd 10 + 3 PV', near(hpOf('Bleu1'), 0.5 - 13 / 30), String(hpOf('Bleu1') * 30));
+    await fight(['Rouge1'], ['Bleu1'], 1);
+    check('Archer d\'élite : le défenseur vaincu perd 16 + 3 PV', near(hpOf('Bleu1'), 1 - 19 / 30), String(hpOf('Bleu1') * 30));
     // Baladin : vol de vie, 3 PV par ennemi (un défenseur ici).
     setClass('Rouge1', ['myrmidon', 'thief', 'assassin', 'trickster']);
     await fight(['Rouge1'], ['Bleu1']);

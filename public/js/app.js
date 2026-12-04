@@ -536,7 +536,7 @@ function runStrikeQueue() {
   if (strikePlaying || !strikeQueue.length) return;
   strikePlaying = true;
   const { anim: a, victim } = strikeQueue.shift();
-  const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><img src="${avatarUrl(who.avatar)}" alt=""><b>${esc(who.pseudo)}</b></div>`;
+  const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><span class="sa-face"><img src="${avatarUrl(who.avatar)}" alt=""></span><b>${esc(who.pseudo)}</b></div>`;
   const el = document.createElement('div');
   el.className = `strike-anim ${a.crit ? 'crit' : ''} ${a.ko ? 'ko' : ''}`;
   el.setAttribute('role', 'dialog');

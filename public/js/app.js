@@ -151,7 +151,7 @@ const baseTierId = () => state.config.classTiers?.[0]?.id;
 const requiresText = (c) => (c.requires || []).map(className).join(t('classes.or'));
 // Effet d'une classe, dans la langue du joueur ({c:id} devient le nom de la classe correspondante).
 // Les classes qui manient les bâtons peuvent soigner (avec un bâton de leur inventaire).
-const weaponType = (id) => (state.config.weaponTypes || []).find((w) => w.id === id);
+const weaponType = (id) => [...(state.config.weaponTypes || []), ...(state.config.gearTypes || [])].find((w) => w.id === id); // armes et objets
 const classWeaponTypes = (c, path = []) => {
   const pick = (v) => (v && typeof v === 'object' ? (path.includes(v.ifLineage) ? v.then : v.else) : v);
   const w = c?.weapons;
@@ -973,9 +973,12 @@ async function renderMap() {
     if (p.status === 'retreating') {
       if (isHome(tr.id)) actions = btn('retreat', t('camp.retreat'), false);
     } else if (p.status === 'alive') {
-      if (here && st.faction === myFaction()) actions = btn('defend', t('camp.defend'), noAct) + btn('gather', t('camp.gather'), noAct || !!b);
+      const fat = p.hp?.fatigue;
+      const restless = !p.hp || (p.hp.pct >= 100 && !fat?.counted);
+      if (here && st.faction === myFaction()) actions = btn('defend', t('camp.defend'), noAct) + btn('gather', t('camp.gather'), noAct || !!b) + (p.hp ? btn('rest', t('camp.rest'), noAct || !!b || restless) : '');
       else if (here && guarding) actions = btn('defend', t('camp.defend'), noAct);
-      else if (here) actions = btn('attack', t('camp.attack'), noAct || (b && b.attacker !== myFaction()) || shielded || phase === 'closing');
+      else if (here) actions = btn('attack', t('camp.attack'), noAct || (b && b.attacker !== myFaction()) || shielded || phase === 'closing' || !!fat?.exhaustedUntil)
+        + (fat?.exhaustedUntil ? `<p class="muted small">${withTimer('camp.exhausted', {}, fat.exhaustedUntil)}</p>` : '');
       else if (near.includes(p.territory)) {
         actions = canEnter(tr.id) ? btn('move', t('camp.move'), noAct) : `<p class="muted small">${esc(t('camp.cantEnter'))}</p>`;
       }
@@ -1515,6 +1518,7 @@ function notifText(n) {
   if (p.weapon) p.weapon = loc(weaponDef(n.params.weapon)?.name) || p.weapon;
   if (p.type) p.type = loc(weaponType(n.params.type)?.name) || p.type;
   if (n.type === 'campaign_items' && p.items) p.items = String(n.params.items).split(',').map(itemName).join(', ');
+  if (n.type === 'trophies_returned' && p.items) p.items = String(n.params.items).split(',').map((id) => loc(weaponDef(id)?.name) || id).join(', ');
   if (n.type === 'feat' && p.feat) p.feat = `${featDef(n.params.feat)?.icon || ''} ${featLabel(n.params.feat, n.params.tier)}`.trim();
   for (const k of ['territory', 'home']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
   for (const k of ['gold', 'xp', 'points', 'rank']) if (typeof p[k] === 'number') p[k] = fmtNum(p[k]);
@@ -2097,7 +2101,7 @@ function confirmBox({ title, body, ok, cancel }) {
 function modIcon(m) {
   if (m.type === 'class') return classIcon(klass(m.class));
   if (m.type === 'support') return `<img class="mod-face" src="${esc((state.config.generals?.roster || []).find((x) => x.id === m.general)?.avatar || '')}" alt="">`;
-  const icons = { overdrive: '\u26A1', perk: '\u{1F43A}', lord: '\u{1F451}', lordGen: '\u{1F451}', capitalLost: '\u{1F3DA}\uFE0F', exile: '\u{1F3F3}\uFE0F', rewardDebuff: '\u{1FA79}', retreating: '\u{1F3C3}', wounded: '\u{1F915}', hpLow: '\u{1F494}', playerSupport: '\u{1F91D}' };
+  const icons = { overdrive: '\u26A1', perk: '\u{1F43A}', lord: '\u{1F451}', lordGen: '\u{1F451}', capitalLost: '\u{1F3DA}\uFE0F', exile: '\u{1F3F3}\uFE0F', rewardDebuff: '\u{1FA79}', retreating: '\u{1F3C3}', wounded: '\u{1F915}', hpLow: '\u{1F494}', fatigue: '\u{1F4A6}', exhausted: '\u{1F635}', playerSupport: '\u{1F91D}' };
   return `<span class="mod-ico" aria-hidden="true">${icons[m.type] || '\u2728'}</span>`;
 }
 function modText(m) {
@@ -2108,6 +2112,8 @@ function modText(m) {
     case 'perk': return t(`perk.${m.perk}`, { n: m.n, max: m.max, hp: m.hp, faction: m.faction ? loc(faction(m.faction)?.name) : '', place: m.place ? terrName(m.place) : '' });
     case 'lord': { const ab = state.config.campaign?.lords?.[m.faction]?.ability; return t('mods.lordActive', { title: loc(ab?.title), effect: loc(ab?.description) }); }
     case 'overdrive': return t(m.level === 'plus' ? 'mods.overdrivePlus' : 'mods.overdrive', m);
+    case 'exhausted': return t('mods.exhausted', { time: fmtLeft(m.until - serverNow()) });
+    case 'fatigue': return t(m.level ? 'mods.fatigue' : 'mods.fatigueNext', m) + (m.exhaustAt ? ` ${t('mods.fatigueWarn', { time: fmtLeft(m.exhaustAt - serverNow()) })}` : '');
     default: return t(`mods.${m.type}`, m);
   }
 }
@@ -2173,7 +2179,9 @@ async function showProfile(target) {
       ${ordersHtml(d)}
       ${closestHtml(d)}
       ${d.trophy ? row(t('weap.trophyRow'), `${weaponImg(weaponDef(d.trophy.weapon))} ${esc(loc(weaponDef(d.trophy.weapon)?.name))} <span class="pill rar-${weaponDef(d.trophy.weapon)?.rarity}">${esc(t(`weap.rarity.${weaponDef(d.trophy.weapon)?.rarity}`))}</span> · ${d.trophy.holder ? `\u{1F3C6} ${esc(d.trophy.holder)}` : esc(t(!d.trophy.drop ? 'weap.noDrop' : d.trophy.chest ? 'weap.inChest' : 'weap.dropsOnDeath'))}<br><small class="muted">${esc(loc(weaponDef(d.trophy.weapon)?.description))}</small>`) : ''}
+      ${d.gearInfo ? row(t('weap.gearRow'), `${weaponImg(weaponDef(d.gearInfo.weapon))} ${esc(loc(weaponDef(d.gearInfo.weapon)?.name))} <span class="pill rar-${weaponDef(d.gearInfo.weapon)?.rarity}">${esc(t(`weap.rarity.${weaponDef(d.gearInfo.weapon)?.rarity}`))}</span> · ${d.gearInfo.holder ? `\u{1F3C6} ${esc(d.gearInfo.holder)}` : esc(t(!d.gearInfo.drop ? 'weap.noDrop' : d.gearInfo.chest ? 'weap.inChest' : 'weap.dropsOnDeath'))}<br><small class="muted">${esc(loc(weaponDef(d.gearInfo.weapon)?.description))}</small>`) : ''}
       ${d.weapon && !d.trophy && weaponDef(d.weapon) ? `<div class="pf-row"><span>${esc(t('weap.equipped'))}</span><b class="pf-weapon">${weaponImg(weaponDef(d.weapon))} ${esc(loc(weaponDef(d.weapon).name))}</b></div>` : ''}
+      ${d.gear && weaponDef(d.gear) ? `<div class="pf-row"><span>${esc(t('weap.slotGear'))}</span><b class="pf-weapon">${weaponImg(weaponDef(d.gear))} ${esc(loc(weaponDef(d.gear).name))}</b></div>` : ''}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
       ${dists ? `<h3>${esc(t('menu.distinctions'))}</h3><div class="pf-dists">${dists}</div>` : ''}
       <details class="pf-mods"><summary>${esc(t('mods.button', { n: (d.mods || []).length }))}</summary>
@@ -2245,12 +2253,13 @@ document.addEventListener('click', (e) => {
 const itemDef = (id) => (state.config.items?.list || []).find((x) => x.id === id);
 const itemName = (id) => loc(itemDef(id)?.name) || id;
 const weaponDef = (id) => (state.config.weapons || []).find((w) => w.id === id);
-const weaponImg = (w, cls = 'inv-img') => `<img class="${cls}" src="${esc(weaponType(w?.type)?.icon || '')}" alt="">`;
+const weaponIconUrl = (w) => w?.icon || weaponType(w?.type)?.icon || '';
+const weaponImg = (w, cls = 'inv-img') => `<img class="${cls}" src="${esc(weaponIconUrl(w))}" alt="">`;
 // Arme d'un présent (joueur : arme équipée ; général : son arme, sinon le type de sa classe).
 const occWeapon = (o) => {
   const w = o.weapon ? weaponDef(o.weapon) : null;
   const ty = weaponType(w?.type || o.wtype);
-  return ty ? `<img class="weapon-icon tiny ${w?.rarity === 'legendary' || w?.rarity === 'mythic' ? 'legend' : ''}" src="${esc(ty.icon)}" alt="" title="${esc(w ? loc(w.name) : loc(ty.name))}">` : '';
+  return ty ? `<img class="weapon-icon tiny ${w?.rarity === 'legendary' || w?.rarity === 'mythic' ? 'legend' : ''}" src="${esc(w?.icon || ty.icon)}" alt="" title="${esc(w ? loc(w.name) : loc(ty.name))}">` : '';
 };
 // Triangle des armes dans une bataille : avantage, désavantage ou neutre.
 const triHtml = (tr) => {
@@ -2287,15 +2296,17 @@ async function renderInventory() {
     const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`;
     // Armes en boutique : icône du type, rareté, et si ta classe la manie.
     const usableNow = new Set(arm.usableTypes || []);
-    const weaponCard = (x) => { const w = weaponDef(x.id); if (!w) return ''; return `<div class="item-card weapon-card ${w.rarity !== 'common' ? 'rare' : ''}">${weaponImg(w, 'item-icon')}<div class="item-text"><strong>${esc(loc(w.name))} <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${usableNow.has(w.type) ? '' : ` <span class="pill muted">${esc(t('weap.notYours'))}</span>`}</strong><small>${esc(loc(weaponType(w.type)?.name))} · ${esc(loc(w.description))}</small></div>${buyBtn(x)}</div>`; };
+    const weaponCard = (x) => { const w = weaponDef(x.id); if (!w) return ''; return `<div class="item-card weapon-card ${w.rarity !== 'common' ? 'rare' : ''}">${weaponImg(w, 'item-icon')}<div class="item-text"><strong>${esc(loc(w.name))} <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${w.gear || usableNow.has(w.type) ? '' : ` <span class="pill muted">${esc(t('weap.notYours'))}</span>`}</strong><small>${esc(loc(weaponType(w.type)?.name))} · ${esc(loc(w.description))}</small></div>${buyBtn(x)}</div>`; };
     const shopRow = (x) => (x.weapon ? weaponCard(x) : card(x.id, buyBtn(x)));
     const shop = data.shop.filter((x) => !x.secret && !x.overdrive && !x.weapon).map(shopRow).join('');
     const weaponShop = data.shop.filter((x) => x.weapon && !x.overdrive).map(shopRow).join('');
     const odShop = data.shop.filter((x) => x.overdrive);
     // Emplacements équipés (arme, objet), grilles d'icônes, et détail de la sélection.
     const eqW = arm.weapons.find((x) => x.id === arm.equipped.weapon);
+    const eqG = arm.weapons.find((x) => x.id === arm.equipped.gear);
+    const isEq = (x) => x.id === arm.equipped.weapon || x.id === arm.equipped.gear;
     const slot = (label, inner) => `<div class="eq-slot ${inner ? 'full' : ''}"><span class="eq-label">${esc(label)}</span>${inner || '<span class="eq-empty">—</span>'}</div>`;
-    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${x.id === arm.equipped.weapon ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${x.id === arm.equipped.weapon ? '<i class="inv-eq">E</i>' : ''}${x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
+    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${isEq(x) ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' || w.rarity === 'uncommon' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${isEq(x) ? '<i class="inv-eq">E</i>' : ''}${x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
     const iTile = (x) => { const d = itemDef(x.id); return `<button type="button" class="inv-tile ${d?.rare ? 'rare' : ''} ${selected?.kind === 'item' && selected.id === x.id ? 'sel' : ''}" data-pick-item="${esc(x.id)}" title="${esc(itemName(x.id))}"><img class="inv-img" src="${esc(d?.icon || '')}" alt="">${x.qty > 1 ? `<b class="inv-qty">${x.qty}</b>` : ''}</button>`; };
     let detail = `<p class="muted small">${esc(t('inv.pickHint'))}</p>`;
     if (selected?.kind === 'weapon') {
@@ -2312,7 +2323,7 @@ async function renderInventory() {
         else if (x.broken) actionsW = `<p class="small note">${esc(t('weap.brokenHint'))}</p>`;
         else if (staff && (w.fortify || w.ward)) actionsW = `<button type="button" class="btn compact" data-staff="${x.id}">${esc(t('weap.useStaff'))}</button>`;
         else if (staff) actionsW = `<p class="small muted">${esc(t('weap.staffOnMap'))}</p>`;
-        else if (x.id === arm.equipped.weapon) actionsW = `<p class="small muted">${esc(t('weap.isEquipped'))}</p>`;
+        else if (isEq(x)) actionsW = `<p class="small muted">${esc(t('weap.isEquipped'))}</p>`;
         else actionsW = `<button type="button" class="btn compact" data-equip="${x.id}">${esc(t('weap.equip'))}</button>`;
         detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${x.trophy ? `<p class="small muted">${esc(t('weap.trophyHint'))}</p>` : ''}${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}<div class="row">${actionsW}${repair}</div>`;
       }
@@ -2325,11 +2336,12 @@ async function renderInventory() {
       ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
       ${odShop.length ? `<section class="card od-shop"><h2>\u{26A1} ${esc(t('inv.odShop'))}</h2><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></section>` : ''}
       <section class="card eq-card"><h2>${esc(t('weap.equipment'))}</h2>
-        <div class="eq-slots">${slot(t('weap.slotWeapon'), eqW ? `${weaponImg(weaponDef(eqW.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqW.weapon).name))}</b>` : '')}${slot(t('weap.slotGear'), '')}</div>
+        <div class="eq-slots">${slot(t('weap.slotWeapon'), eqW ? `${weaponImg(weaponDef(eqW.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqW.weapon).name))}</b>` : '')}${slot(t('weap.slotGear'), eqG ? `${weaponImg(weaponDef(eqG.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqG.weapon).name))}</b>` : '')}</div>
         <p class="muted small">${esc(t('weap.typesYou'))} ${weaponIcons(klass(state.me.character.class), state.me.character.path || [])}</p>
         ${arm.skill?.steps?.length ? `<div class="skill-box"><p class="small"><b>${esc(t('weap.skillPts', { n: arm.skill.pts }))}</b> <small class="muted">${esc(t('weap.skillHint'))}</small></p>${arm.skill.steps.map((s) => `<div class="skill-step ${s.unlocked ? 'on' : ''}"><img class="weapon-icon" src="${esc(weaponType(s.type)?.icon || '')}" alt=""><span>${esc(loc(weaponType(s.type)?.name))}</span><i class="skill-bar"><b style="width:${Math.min(100, Math.round((Math.min(arm.skill.pts, s.need) / s.need) * 100))}%"></b></i><small>${s.unlocked ? '\u2714' : `${Math.min(arm.skill.pts, s.need)}/${s.need}`}</small></div>`).join('')}</div>` : ''}</section>
       <section class="card"><div class="inv-detail">${detail}</div>
-        <h3 class="inv-h">${esc(t('weap.weapons'))}</h3><div class="inv-grid">${arm.weapons.map(wTile).join('') || `<p class="muted small">${esc(t('weap.none'))}</p>`}</div>
+        <h3 class="inv-h">${esc(t('weap.weapons'))}</h3><div class="inv-grid">${arm.weapons.filter((x) => !x.gear).map(wTile).join('') || `<p class="muted small">${esc(t('weap.none'))}</p>`}</div>
+        <h3 class="inv-h">${esc(t('weap.gearList'))}</h3><div class="inv-grid">${arm.weapons.filter((x) => x.gear).map(wTile).join('') || `<p class="muted small">${esc(t('weap.noGear'))}</p>`}</div>
         <h3 class="inv-h">${esc(t('inv.mine'))}</h3><div class="inv-grid">${data.items.map(iTile).join('') || `<p class="muted small">${esc(t('inv.empty'))}</p>`}</div>
         <p class="muted small">${esc(t('inv.hint'))}</p></section>
       <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
@@ -2355,6 +2367,7 @@ async function renderInventory() {
       const n = itemName(u.item);
       if (u.poisoned != null) return t('inv.usedPoison', { name: n, n: u.poisoned });
       if (u.cured) return t('inv.usedAntidote', { name: n });
+      if (u.fatigue === 0) return t('inv.usedWater', { name: n });
       if (u.hp) return t('inv.usedHp', { name: n, hp: u.hp });
       if (u.endsAt) return t('inv.usedRush', { name: n });
       if (u.fog) return t(u.battle ? 'inv.usedFogBattle' : 'inv.usedFog', { name: n });

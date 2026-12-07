@@ -179,6 +179,10 @@ const notifsOf = async (c) => (await c('/notifications')).d.notifications;
     check('capitale perdue : retour sur un autre territoire de la faction', r.d.player.territory !== 'blaiddyd' && terrOf(r.d.map, r.d.player.territory).faction === 'bleue', r.d.player?.territory);
 
     // ---------- 5. Faction hors jeu, fin de campagne, points, récompense du classement
+    // Butin mythique d'un général (temporaire, équipé) et objet ordinaire (permanent).
+    const uidJ1 = Number(sql("INSERT INTO weapons_owned (user_id, weapon, uses, campaign_id) SELECT user_id, 'aegis-shield', NULL, (SELECT id FROM campaigns WHERE ended_at IS NULL) FROM characters WHERE pseudo = 'Joueur1'").lastInsertRowid);
+    sql("UPDATE player_state SET gear_id = ? WHERE user_id = (SELECT user_id FROM characters WHERE pseudo = 'Joueur1')", uidJ1);
+    sql("INSERT INTO weapons_owned (user_id, weapon, uses) SELECT user_id, 'silver-shield', NULL FROM characters WHERE pseudo = 'Joueur1'");
     gold = (await red('/me')).d.character.gold;
     sql("UPDATE territories SET faction = 'rouge' WHERE faction = 'bleue'");
     await sleep(TURN + 1500);
@@ -187,6 +191,9 @@ const notifsOf = async (c) => (await c('/notifications')).d.notifications;
     nt = await notifsOf(blue);
     check('les joueurs sont prévenus du game over', nt.some((x) => x.type === 'faction_out' && x.params.faction === 'bleue'));
     check('fin de campagne notifiée', nt.some((x) => x.type === 'campaign_end' && x.params.faction === 'rouge'));
+    const kept = (() => { const d = new DatabaseSync(path.join(dataDir, 'conquete.db')); try { return { owned: d.prepare("SELECT weapon FROM weapons_owned w JOIN characters c ON c.user_id = w.user_id WHERE c.pseudo = 'Joueur1'").all().map((x) => x.weapon), gear: d.prepare("SELECT gear_id FROM player_state p JOIN characters c ON c.user_id = p.user_id WHERE c.pseudo = 'Joueur1'").get().gear_id }; } finally { d.close(); } })();
+    check('fin de campagne : le Bouclier Égide (butin mythique) est repris et déséquipé, le Bouclier en argent reste', !kept.owned.includes('aegis-shield') && kept.owned.includes('silver-shield') && kept.gear == null, JSON.stringify(kept));
+    check('… et le joueur en est prévenu', (await notifsOf(red)).some((x) => x.type === 'trophies_returned' && x.params.items === 'aegis-shield'));
     check('carte remise à zéro', terrOf(after, 'rowe').faction === 'bleue' && terrOf(after, 'blaiddyd').faction === 'bleue');
     check('points attribués, vainqueur en tête', after.points.rouge > 100 && after.points.rouge > (after.points.bleue || 0), JSON.stringify(after.points));
     me = (await red('/me')).d;

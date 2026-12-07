@@ -66,8 +66,8 @@
         "en": "Campaign"
       },
       "text": {
-        "fr": "Tu gagnes 1 action toutes les 10 minutes, jusqu'à 8 en réserve.\n\nSe déplacer vers un territoire voisin coûte 1 action. Tu ne peux entrer sur un territoire qui n'est pas à ta faction que s'il touche un territoire de ta faction.\n\nSur un territoire allié : Défendre renforce sa défense, Récolter rapporte de l'or et de l'expérience.\n\nSur un territoire ennemi ou neutre : Attaquer lance une bataille de 6 tours (1 heure). Pendant ce temps, chaque action Attaquer ou Défendre dépensée sur place fait pencher la balance. Pour combattre, il faut rester sur place : quitter le territoire annule tes actions d'attaque ou de défense en cours, sans rembourser ton énergie (l'app te demande confirmation). Impossible donc de peser sur plusieurs batailles à la fois.\n\nÀ la fin, les chances de l'attaque dépendent du nombre de combattants, de leur classe, de leur renommée et de l'importance du territoire, puis le sort décide. Quand une force écrase l'autre (4 contre 1 ou plus), il n'y a pas de tirage : victoire ou défaite certaine. L'écran de bataille affiche tes chances, ton camp et la force des deux côtés.\n\nSi l'attaque réussit, le territoire change de camp et les attaquants sont récompensés. Les défenseurs présents ont 6 heures pour se replier gratuitement sur un territoire allié, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue, les attaquants restés sur place doivent eux aussi se replier dans les 6 heures, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue contre une autre faction jouable, le territoire devient insaisissable pendant 4 heures et sa faction gagne +25 % de puissance d'attaque sur les territoires ennemis voisins (contre-attaque). Les Serpents des Ténèbres et l'Église de Seiros ne déclenchent pas cet effet.\n\nMis hors de combat, tu n'es pas privé de jeu mais puni : tu es renvoyé à ta capitale (ou sur un de tes territoires si elle est tombée), tu perds 100 or (le double après une attaque ratée), ton stock d'actions est vidé et tes gains sont réduits pendant tes 10 prochaines actions.\n\nSans action, tu peux encore peser sur une bataille avec ton or : engager un bataillon en attaque ou fortifier en défense (300 or, 2 fois par bataille). Tu peux aussi appeler ta faction à l'aide une fois par bataille.\n\nSur ton territoire, hors bataille, tu peux construire (1 action et de l'or) : forteresse (+20 % de défense par niveau), marché (+30 % d'or récolté) ou académie (+30 % d'expérience récoltée). Une spécialité par territoire, 3 niveaux (800, 1 600 puis 3 200 or) ; la conquête détruit les constructions.\n\nLa première action de chaque tranche de 10 minutes rapporte 10 or de bonus.\n\nUne faction qui perd son dernier territoire est hors jeu jusqu'à la fin de la campagne.\n\nHors jeu, tu peux prendre les armes comme Exilé sous la bannière d'une autre faction jusqu'à la fin de la campagne, mais avec 50 % de ressources en moins sur tous tes gains (or, renommée et énergie, missions comprises), et sans aucun des avantages de ta faction d'adoption (capacité du seigneur, bonus de faction). Les factions qui dominent la carte refusent les exilés, sauf les Loups de cendre ; l'Église de Seiros en accueille tant qu'elle tient Garreg-Mach. Un exilé ne rapporte aucun point à une faction, ni à l'ancienne ni à celle qu'il rejoint : il garde ses gains personnels, plus une prime d'or en fin de campagne s'il s'est battu. Si ta faction est déjà tombée quand tu rejoins la campagne, tu peux t'exiler tout de suite. Ta série de missions du jour est gelée, et des missions d'exil te sont réservées. Ceux qui ont combattu avant la chute de leur faction reçoivent une prime d'or et la distinction Vétéran ; le dernier défenseur gagne le titre de Dernier rempart.\n\nRetour en force. Une faction qui perd la guerre n'est pas condamnée :\n- Force du désespoir : une faction à capitale qui tient moins de 60 % des territoires de la moyenne gagne +2 % de puissance par territoire sous la moyenne (maximum +25 %), et ses combattants perdent 3 PV de moins en défaite.\n- Faction en tête : celle qui tient le plus de territoires, au moins 20 % de plus que la moyenne.\n- Lignes de ravitaillement : les territoires de la faction en tête situés à plus de 3 cases de tout territoire où elle a un joueur ont -15 % de défense.\n- Prime sur le leader : battre la faction en tête (prendre un de ses territoires ou repousser son attaque) rapporte +50 % d'or et de renommée, et chaque territoire qui lui est pris vaut 20 points de faction en fin de campagne.\n- Coalition : contre une faction qui tient plus de la moitié de la carte, toutes les autres peuvent entrer sur les territoires les unes des autres et les défendre, et profitent de l'Overdrive+.\n- Renforts : les généraux d'une faction en perdition sortent plus souvent et vont défendre les territoires voisins attaqués. Un général venu en renfort qui perd ce combat se replie aussitôt sur son territoire d'origine, PV restaurés.\n\nFatigue : au-delà de 2 attaques menées en 3 heures, chaque nouvelle attaque fait perdre 1 PV de plus (jusqu'à 6) à la fin de la bataille.\n\nInventaire et boutique (menu) : des objets à utiliser sans action, là où tu te trouves. Vulnéraire (+10 PV, 500 or) et Concoction (+20 PV, 850 or) s'achètent en boutique, à moitié prix pendant l'Overdrive pour les factions en Overdrive+. Adrenaline Rush fait se terminer la bataille de ton territoire dans 1 minute. Fog in a bottle voile ton territoire aux autres factions pendant une heure (ou jusqu'à la fin de la bataille en cours) : elles n'en voient plus le détail et n'en reçoivent plus les nouvelles, sauf en s'y rendant. Toutes les 12 heures, les joueurs actifs d'une faction en perdition reçoivent un objet. Des trésors apparaissent aussi sur ses territoires (coffres classiques, parfois rares) : ses joueurs les ouvrent sur place, sans action, et y trouvent plusieurs objets ; un coffre disparaît au bout de 24 heures. Autres objets, surtout dans les coffres et le ravitaillement : Élixir (tous les PV), Bannière de ralliement (+15 % pour ta faction dans la bataille), Corne de guerre (nouvel appel à l'aide), Poudre noire (un niveau de bâtiment ennemi détruit), Torche (dissipe un brouillard ennemi), Plume d'ange (retour à la capitale), Rations (+3 actions, une fois par jour), Bouclier sacré (évite une mise hors de combat), Lettre de Sothis (un allié tombé revient gratuitement), Longue-vue (voir les voisins sous le brouillard), Faux ordres (les généraux ennemis ne sortent plus une heure), Sceau de trêve (territoire insaisissable 30 minutes) et Energy drink (réserve d'actions remplie au maximum).\n\nFactions désavantagées : celles qui perdent la guerre sur la carte, et celles dont les points cumulés de toutes les campagnes sont sous 70 % de la meilleure (Aigles, Lions, Cerfs). Elles reçoivent le ravitaillement, les coffres (jusqu'à deux par passage, toutes les 2 heures, 5 au plus), et seules elles peuvent utiliser le Marteau (actions ennemies de la bataille annulées, ces joueurs ne peuvent plus y attaquer ni défendre pendant 1 heure). Drapeau : +10 % au total de ton camp dans la bataille ; victoire = territoire insaisissable 24 heures. Engrais : récolte triplée pendant 1 heure sur ton territoire. En fin de campagne, les joueurs des factions qui n'ont pas gagné reçoivent 2 objets (un rare de plus pour la dernière). Pendant l'Overdrive, l'Overdrive+ ouvre une boutique secrète : Marteau 1 500 or, Drapeau 1 000 or, Engrais 600 or.",
-        "en": "You gain 1 action every 10 minutes, up to 8 in reserve.\n\nMoving to a neighbouring territory costs 1 action. You can only enter a territory that is not your faction's if it touches one of your faction's territories.\n\nOn an allied territory: Defend strengthens its defence, Gather earns gold and experience.\n\nOn an enemy or neutral territory: Attack starts a 6-turn battle (1 hour). Meanwhile, every Attack or Defend action spent there tips the balance. To fight you must stay on site: leaving the territory cancels your ongoing attack or defence actions, with no energy refund (the app asks you to confirm). So you cannot weigh on several battles at once.\n\nAt the end, the attack's odds depend on the number of fighters, their class, their renown and the territory's importance, then fate decides. When one force crushes the other (4 to 1 or more), there is no draw: certain victory or defeat. The battle screen shows your odds, your side and both sides' strength.\n\nIf the attack succeeds, the territory changes sides and the attackers are rewarded. Defenders on site have 6 hours to retreat for free to an allied territory, otherwise they are knocked out.\n\nIf the attack fails, the attackers who stayed on site must also retreat within 6 hours, otherwise they are knocked out.\n\nIf the attack fails against another playable faction, the territory becomes untouchable for 4 hours and its faction gets +25% attack power against neighbouring enemy territories (counter-attack). Those Who Slither In The Dark and The Church of Seiros do not trigger this effect.\n\nKnocked out, you are not barred from playing but you are punished: you are sent back to your capital (or to one of your territories if it has fallen), you lose 100 gold (double after a failed attack), your action stock is emptied and your gains are reduced for your next 10 actions.\n\nWith no action left, you can still weigh on a battle with your gold: hire a battalion when attacking or fortify when defending (300 gold, twice per battle). You can also call your faction for help once per battle.\n\nOn your territory, outside battle, you can build (1 action and gold): fortress (+20% defence per level), market (+30% gold gathered) or academy (+30% experience gathered). One speciality per territory, 3 levels (800, 1,600 then 3,200 gold); conquest destroys constructions.\n\nThe first action of each 10-minute slot earns a 10 gold bonus.\n\nA faction that loses its last territory is out until the end of the campaign.\n\nWhen out, you can take up arms as an Exile under another faction's banner until the end of the campaign, but with 50% fewer resources on all your gains (gold, renown and energy, missions included), and without any of your adopted faction's advantages (lord's ability, faction bonuses). Factions that dominate the map refuse exiles, except the Ashen Wolves; the Church of Seiros takes them in as long as it holds Garreg-Mach. An Exile earns no points for any faction, neither the old one nor the one joined: they keep their personal gains, plus a gold bonus at the end of the campaign if they fought. If your faction has already fallen when you join the campaign, you can go into exile right away. Your daily mission streak is frozen, and exile missions are reserved for you. Those who fought before their faction fell receive a gold bonus and the Battle-Scarred distinction; the last defender earns the Last Stand title.\n\nComeback. A faction losing the war is not doomed:\n- Strength of despair: a capital faction holding less than 60% of the average number of territories gains +2% power per territory below the average (maximum +25%), and its fighters lose 3 fewer HP in defeat.\n- Leading faction: the one holding the most territories, at least 20% above the average.\n- Supply lines: territories of the leading faction more than 3 steps from any territory where it has a player have -15% defence.\n- Bounty on the leader: beating the leading faction (taking one of its territories or repelling its attack) earns +50% gold and renown, and each territory taken from it is worth 20 faction points at the end of the campaign.\n- Coalition: against a faction holding more than half the map, all the others can enter and defend each other's territories, and get Overdrive+.\n- Reinforcements: generals of a losing faction sortie more often and defend neighbouring territories under attack. A general who came as reinforcement and loses that fight falls back to their home at once, HP restored.\n\nFatigue: beyond 2 attacks led in 3 hours, each new attack costs 1 more HP (up to 6) at the end of the battle.\n\nInventory and shop (menu): items you use without an action, where you are. Vulnerary (+10 HP, 500 gold) and Concoction (+20 HP, 850 gold) are sold in the shop, half price during Overdrive for factions in Overdrive+. Adrenaline Rush makes the battle on your territory end in 1 minute. Fog in a bottle veils your territory from other factions for an hour (or until the end of the current battle): they no longer see its details nor get its news, unless they go there. Every 12 hours, active players of a losing faction receive an item. Treasures also appear on its territories (common chests, sometimes rare): its players open them on the spot, without an action, and find several items; a chest vanishes after 24 hours. Other items, mostly from chests and supplies: Elixir (all HP), Rallying Banner (+15% for your faction in the battle), War Horn (new call for help), Black Powder (one enemy building level destroyed), Torch (clears an enemy fog), Angel Feather (back to the capital), Rations (+3 actions, once a day), Holy Shield (avoids a knockout), Letter from Sothis (a fallen ally returns for free), Spyglass (see neighbours under fog), False Orders (enemy generals make no sorties for an hour), Seal of Truce (territory untouchable for 30 minutes) and Energy drink (action reserve filled to the maximum).\n\nDisadvantaged factions: those losing the war on the map, and those whose points across all campaigns are below 70% of the best (Black Eagles, Blue Lions, Golden Deer). They receive supplies, chests (up to two per round, every 2 hours, 5 at most), and only they can use the Hammer (enemy actions in the battle cancelled, those players cannot attack or defend there for 1 hour). Flag: +10% to your side's total in the battle; victory = territory untouchable for 24 hours. Fertilizer: gathering tripled for 1 hour on your territory. At the end of a campaign, players of factions that did not win receive 2 items (one more rare for the last). During Overdrive, Overdrive+ opens a secret shop: Hammer 1,500 gold, Flag 1,000 gold, Fertilizer 600 gold."
+        "fr": "Tu gagnes 1 action toutes les 10 minutes, jusqu'à 8 en réserve.\n\nSe déplacer vers un territoire voisin coûte 1 action. Tu ne peux entrer sur un territoire qui n'est pas à ta faction que s'il touche un territoire de ta faction.\n\nSur un territoire allié : Défendre renforce sa défense, Récolter rapporte de l'or et de l'expérience.\n\nSur un territoire ennemi ou neutre : Attaquer lance une bataille de 6 tours (1 heure). Pendant ce temps, chaque action Attaquer ou Défendre dépensée sur place fait pencher la balance. Pour combattre, il faut rester sur place : quitter le territoire annule tes actions d'attaque ou de défense en cours, sans rembourser ton énergie (l'app te demande confirmation). Impossible donc de peser sur plusieurs batailles à la fois.\n\nÀ la fin, les chances de l'attaque dépendent du nombre de combattants, de leur classe, de leur renommée et de l'importance du territoire, puis le sort décide. Quand une force écrase l'autre (4 contre 1 ou plus), il n'y a pas de tirage : victoire ou défaite certaine. L'écran de bataille affiche tes chances, ton camp et la force des deux côtés.\n\nSi l'attaque réussit, le territoire change de camp et les attaquants sont récompensés. Les défenseurs présents ont 6 heures pour se replier gratuitement sur un territoire allié, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue, les attaquants restés sur place doivent eux aussi se replier dans les 6 heures, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue contre une autre faction jouable, le territoire devient insaisissable pendant 4 heures et sa faction gagne +25 % de puissance d'attaque sur les territoires ennemis voisins (contre-attaque). Les Serpents des Ténèbres et l'Église de Seiros ne déclenchent pas cet effet.\n\nMis hors de combat, tu n'es pas privé de jeu mais puni : tu es renvoyé à ta capitale (ou sur un de tes territoires si elle est tombée), tu perds 100 or (le double après une attaque ratée), ton stock d'actions est vidé et tes gains sont réduits pendant tes 10 prochaines actions.\n\nSans action, tu peux encore peser sur une bataille avec ton or : engager un bataillon en attaque ou fortifier en défense (300 or, 2 fois par bataille). Tu peux aussi appeler ta faction à l'aide une fois par bataille.\n\nSur ton territoire, hors bataille, tu peux construire (1 action et de l'or) : forteresse (+20 % de défense par niveau), marché (+30 % d'or récolté) ou académie (+30 % d'expérience récoltée). Une spécialité par territoire, 3 niveaux (800, 1 600 puis 3 200 or) ; la conquête détruit les constructions.\n\nLa première action de chaque tranche de 10 minutes rapporte 10 or de bonus.\n\nUne faction qui perd son dernier territoire est hors jeu jusqu'à la fin de la campagne.\n\nHors jeu, tu peux prendre les armes comme Exilé sous la bannière d'une autre faction jusqu'à la fin de la campagne, mais avec 50 % de ressources en moins sur tous tes gains (or, renommée et énergie, missions comprises), et sans aucun des avantages de ta faction d'adoption (capacité du seigneur, bonus de faction). Les factions qui dominent la carte refusent les exilés, sauf les Loups de cendre ; l'Église de Seiros en accueille tant qu'elle tient Garreg-Mach. Un exilé ne rapporte aucun point à une faction, ni à l'ancienne ni à celle qu'il rejoint : il garde ses gains personnels, plus une prime d'or en fin de campagne s'il s'est battu. Si ta faction est déjà tombée quand tu rejoins la campagne, tu peux t'exiler tout de suite. Ta série de missions du jour est gelée, et des missions d'exil te sont réservées. Ceux qui ont combattu avant la chute de leur faction reçoivent une prime d'or et la distinction Vétéran ; le dernier défenseur gagne le titre de Dernier rempart.\n\nRetour en force. Une faction qui perd la guerre n'est pas condamnée :\n- Force du désespoir : une faction à capitale qui tient moins de 60 % des territoires de la moyenne gagne +2 % de puissance par territoire sous la moyenne (maximum +25 %), et ses combattants perdent 3 PV de moins en défaite.\n- Faction en tête : celle qui tient le plus de territoires, au moins 20 % de plus que la moyenne.\n- Lignes de ravitaillement : les territoires de la faction en tête situés à plus de 3 cases de tout territoire où elle a un joueur ont -15 % de défense.\n- Prime sur le leader : battre la faction en tête (prendre un de ses territoires ou repousser son attaque) rapporte +50 % d'or et de renommée, et chaque territoire qui lui est pris vaut 20 points de faction en fin de campagne.\n- Coalition : contre une faction qui tient plus de la moitié de la carte, toutes les autres peuvent entrer sur les territoires les unes des autres et les défendre, et profitent de l'Overdrive+.\n- Renforts : les généraux d'une faction en perdition sortent plus souvent et vont défendre les territoires voisins attaqués. Un général venu en renfort qui perd ce combat se replie aussitôt sur son territoire d'origine, PV restaurés.\n\nFatigue : chaque attaque menée dans les 6 dernières heures, au-delà de la première, ajoute un niveau de fatigue. Chaque niveau coûte 4 PV de plus à la fin de chaque attaque (jusqu'à +20) et retire 8 % de puissance en attaque (jusqu'à -40 %). Rester au niveau 2 ou plus pendant 6 heures d'affilée rend exténué : plus d'attaque ni de Strike down! pendant 18 heures. Se reposer (1 action, sur un territoire de ta faction sans bataille) rend 1 PV et retire un niveau de fatigue. L'Eau-de-vie (coffres, très rare) supprime toute la fatigue, mais pas l'exténuation.\n\nInventaire et boutique (menu) : des objets à utiliser sans action, là où tu te trouves. Vulnéraire (+10 PV, 500 or) et Concoction (+20 PV, 850 or) s'achètent en boutique, à moitié prix pendant l'Overdrive pour les factions en Overdrive+. Adrenaline Rush fait se terminer la bataille de ton territoire dans 1 minute. Fog in a bottle voile ton territoire aux autres factions pendant une heure (ou jusqu'à la fin de la bataille en cours) : elles n'en voient plus le détail et n'en reçoivent plus les nouvelles, sauf en s'y rendant. Toutes les 12 heures, les joueurs actifs d'une faction en perdition reçoivent un objet. Des trésors apparaissent aussi sur ses territoires (coffres classiques, parfois rares) : ses joueurs les ouvrent sur place, sans action, et y trouvent plusieurs objets ; un coffre disparaît au bout de 24 heures. Autres objets, surtout dans les coffres et le ravitaillement : Élixir (tous les PV), Bannière de ralliement (+15 % pour ta faction dans la bataille), Corne de guerre (nouvel appel à l'aide), Poudre noire (un niveau de bâtiment ennemi détruit), Torche (dissipe un brouillard ennemi), Plume d'ange (retour à la capitale), Rations (+3 actions, une fois par jour), Bouclier sacré (évite une mise hors de combat), Lettre de Sothis (un allié tombé revient gratuitement), Longue-vue (voir les voisins sous le brouillard), Faux ordres (les généraux ennemis ne sortent plus une heure), Sceau de trêve (territoire insaisissable 30 minutes) et Energy drink (réserve d'actions remplie au maximum).\n\nFactions désavantagées : celles qui perdent la guerre sur la carte, et celles dont les points cumulés de toutes les campagnes sont sous 70 % de la meilleure (Aigles, Lions, Cerfs). Elles reçoivent le ravitaillement, les coffres (jusqu'à deux par passage, toutes les 2 heures, 5 au plus), et seules elles peuvent utiliser le Marteau (actions ennemies de la bataille annulées, ces joueurs ne peuvent plus y attaquer ni défendre pendant 1 heure). Drapeau : +10 % au total de ton camp dans la bataille ; victoire = territoire insaisissable 24 heures. Engrais : récolte triplée pendant 1 heure sur ton territoire. En fin de campagne, les joueurs des factions qui n'ont pas gagné reçoivent 2 objets (un rare de plus pour la dernière). Pendant l'Overdrive, l'Overdrive+ ouvre une boutique secrète : Marteau 1 500 or, Drapeau 1 000 or, Engrais 600 or.",
+        "en": "You gain 1 action every 10 minutes, up to 8 in reserve.\n\nMoving to a neighbouring territory costs 1 action. You can only enter a territory that is not your faction's if it touches one of your faction's territories.\n\nOn an allied territory: Defend strengthens its defence, Gather earns gold and experience.\n\nOn an enemy or neutral territory: Attack starts a 6-turn battle (1 hour). Meanwhile, every Attack or Defend action spent there tips the balance. To fight you must stay on site: leaving the territory cancels your ongoing attack or defence actions, with no energy refund (the app asks you to confirm). So you cannot weigh on several battles at once.\n\nAt the end, the attack's odds depend on the number of fighters, their class, their renown and the territory's importance, then fate decides. When one force crushes the other (4 to 1 or more), there is no draw: certain victory or defeat. The battle screen shows your odds, your side and both sides' strength.\n\nIf the attack succeeds, the territory changes sides and the attackers are rewarded. Defenders on site have 6 hours to retreat for free to an allied territory, otherwise they are knocked out.\n\nIf the attack fails, the attackers who stayed on site must also retreat within 6 hours, otherwise they are knocked out.\n\nIf the attack fails against another playable faction, the territory becomes untouchable for 4 hours and its faction gets +25% attack power against neighbouring enemy territories (counter-attack). Those Who Slither In The Dark and The Church of Seiros do not trigger this effect.\n\nKnocked out, you are not barred from playing but you are punished: you are sent back to your capital (or to one of your territories if it has fallen), you lose 100 gold (double after a failed attack), your action stock is emptied and your gains are reduced for your next 10 actions.\n\nWith no action left, you can still weigh on a battle with your gold: hire a battalion when attacking or fortify when defending (300 gold, twice per battle). You can also call your faction for help once per battle.\n\nOn your territory, outside battle, you can build (1 action and gold): fortress (+20% defence per level), market (+30% gold gathered) or academy (+30% experience gathered). One speciality per territory, 3 levels (800, 1,600 then 3,200 gold); conquest destroys constructions.\n\nThe first action of each 10-minute slot earns a 10 gold bonus.\n\nA faction that loses its last territory is out until the end of the campaign.\n\nWhen out, you can take up arms as an Exile under another faction's banner until the end of the campaign, but with 50% fewer resources on all your gains (gold, renown and energy, missions included), and without any of your adopted faction's advantages (lord's ability, faction bonuses). Factions that dominate the map refuse exiles, except the Ashen Wolves; the Church of Seiros takes them in as long as it holds Garreg-Mach. An Exile earns no points for any faction, neither the old one nor the one joined: they keep their personal gains, plus a gold bonus at the end of the campaign if they fought. If your faction has already fallen when you join the campaign, you can go into exile right away. Your daily mission streak is frozen, and exile missions are reserved for you. Those who fought before their faction fell receive a gold bonus and the Battle-Scarred distinction; the last defender earns the Last Stand title.\n\nComeback. A faction losing the war is not doomed:\n- Strength of despair: a capital faction holding less than 60% of the average number of territories gains +2% power per territory below the average (maximum +25%), and its fighters lose 3 fewer HP in defeat.\n- Leading faction: the one holding the most territories, at least 20% above the average.\n- Supply lines: territories of the leading faction more than 3 steps from any territory where it has a player have -15% defence.\n- Bounty on the leader: beating the leading faction (taking one of its territories or repelling its attack) earns +50% gold and renown, and each territory taken from it is worth 20 faction points at the end of the campaign.\n- Coalition: against a faction holding more than half the map, all the others can enter and defend each other's territories, and get Overdrive+.\n- Reinforcements: generals of a losing faction sortie more often and defend neighbouring territories under attack. A general who came as reinforcement and loses that fight falls back to their home at once, HP restored.\n\nFatigue: every attack you led in the last 6 hours, beyond the first, adds a fatigue level. Each level costs 4 more HP at the end of every attack (up to +20) and removes 8% attack power (up to -40%). Staying at level 2 or more for 6 hours in a row leaves you exhausted: no attacks and no Strike down! for 18 hours. Rest (1 action, on a territory of your faction with no battle) restores 1 HP and removes one fatigue level. Water of Life (chests, very rare) removes all fatigue, but not exhaustion.\n\nInventory and shop (menu): items you use without an action, where you are. Vulnerary (+10 HP, 500 gold) and Concoction (+20 HP, 850 gold) are sold in the shop, half price during Overdrive for factions in Overdrive+. Adrenaline Rush makes the battle on your territory end in 1 minute. Fog in a bottle veils your territory from other factions for an hour (or until the end of the current battle): they no longer see its details nor get its news, unless they go there. Every 12 hours, active players of a losing faction receive an item. Treasures also appear on its territories (common chests, sometimes rare): its players open them on the spot, without an action, and find several items; a chest vanishes after 24 hours. Other items, mostly from chests and supplies: Elixir (all HP), Rallying Banner (+15% for your faction in the battle), War Horn (new call for help), Black Powder (one enemy building level destroyed), Torch (clears an enemy fog), Angel Feather (back to the capital), Rations (+3 actions, once a day), Holy Shield (avoids a knockout), Letter from Sothis (a fallen ally returns for free), Spyglass (see neighbours under fog), False Orders (enemy generals make no sorties for an hour), Seal of Truce (territory untouchable for 30 minutes) and Energy drink (action reserve filled to the maximum).\n\nDisadvantaged factions: those losing the war on the map, and those whose points across all campaigns are below 70% of the best (Black Eagles, Blue Lions, Golden Deer). They receive supplies, chests (up to two per round, every 2 hours, 5 at most), and only they can use the Hammer (enemy actions in the battle cancelled, those players cannot attack or defend there for 1 hour). Flag: +10% to your side's total in the battle; victory = territory untouchable for 24 hours. Fertilizer: gathering tripled for 1 hour on your territory. At the end of a campaign, players of factions that did not win receive 2 items (one more rare for the last). During Overdrive, Overdrive+ opens a secret shop: Hammer 1,500 gold, Flag 1,000 gold, Fertilizer 600 gold."
       }
     },
     {
@@ -96,8 +96,8 @@
         "en": "Weapons"
       },
       "text": {
-        "fr": "Chaque joueur équipe une arme (inventaire 🎒). Elle donne des PV max et des bonus en bataille, et change ton Strike down! : la dague double les coups critiques, la hache frappe 25 % plus fort mais rate deux fois plus de critiques, l'arc inflige x1,5 aux volants.\n\nTriangle des armes : épée > hache > lance > épée. Si ton arme domine plus d'ennemis présents qu'elle n'en craint, +10 % de pouvoir ; sinon -10 %. Le détail de la bataille te le montre.\n\nTa classe manie toujours son type principal. Ses types secondaires se débloquent avec des points de compétence : 70 pour le premier, 150 pour le second. Tu gagnes 1 point par bataille menée dans ta classe (2 si elle est gagnée) et 1 par soin au bâton ; changer de classe remet le compteur à zéro. Le bâton n'a pas besoin d'être débloqué.\n\nBoutique : armes en fer, tomes, bâtons. Pendant l'Overdrive : acier, argent, armes tueuses, braves, efficaces, Dague empoisonnée. Les coffres cachent aussi des armes. L'acier, l'argent et les armes spéciales s'usent (une utilisation par attaque, défense ou Strike down!) et se réparent contre de l'or ; le bronze et le fer sont inusables.\n\nButin : chaque général a une arme. Tué (pas épargné), il la lâche dans un coffre là où il tombe ; un seigneur lâche un coffre mythique. Le premier qui ouvre le coffre (sur un territoire de sa faction) garde l'arme. Les armes mythiques sont très puissantes mais chaque action coûte un pourcentage de tes PV max (jamais sous 1 PV) ; elles s'usent vite et sont rendues à la fin de la campagne. Les armes des Serpents et de l'Immaculée ne tombent jamais.",
-        "en": "Every player equips a weapon (inventory 🎒). It grants max HP and battle bonuses, and changes your Strike down!: daggers double critical hits, axes hit 25% harder but land half the crits, bows deal x1.5 to flyers.\n\nWeapon triangle: sword > axe > lance > sword. If your weapon beats more enemies present than it fears, +10% power; otherwise -10%. The battle detail shows it.\n\nYour class always wields its main type. Its secondary types unlock with skill points: 70 for the first, 150 for the second. You earn 1 point per battle fought in your class (2 if won) and 1 per staff heal; changing class resets the counter. Staves need no unlocking.\n\nShop: iron weapons, tomes, staves. During Overdrive: steel, silver, killer, brave and effective weapons, Poison Dagger. Chests hide weapons too. Steel, silver and special weapons wear out (one use per attack, defence or Strike down!) and are repaired for gold; bronze and iron never wear out.\n\nLoot: every general has a weapon. Killed (not spared), they drop it in a chest where they fall; a lord drops a mythic chest. The first to open the chest (on a territory of their faction) keeps the weapon. Mythic weapons are very powerful but every action costs a percentage of your max HP (never below 1 HP); they wear out fast and are returned at the end of the campaign. The Serpents' and the Immaculate One's weapons never drop."
+        "fr": "Chaque joueur équipe une arme (inventaire 🎒). Elle donne des PV max et des bonus en bataille, et change ton Strike down! : la dague double les coups critiques, la hache frappe 25 % plus fort mais rate deux fois plus de critiques, l'arc inflige x1,5 aux volants.\n\nTriangle des armes : épée > hache > lance > épée. Si ton arme domine plus d'ennemis présents qu'elle n'en craint, +10 % de pouvoir ; sinon -10 %. Le détail de la bataille te le montre.\n\nTa classe manie toujours son type principal. Ses types secondaires se débloquent avec des points de compétence : 70 pour le premier, 150 pour le second. Tu gagnes 1 point par bataille menée dans ta classe (2 si elle est gagnée) et 1 par soin au bâton ; changer de classe remet le compteur à zéro. Le bâton n'a pas besoin d'être débloqué.\n\nBoutique : armes en fer, tomes, bâtons. Pendant l'Overdrive : acier, argent, armes tueuses, braves, efficaces, Dague empoisonnée. Les coffres cachent aussi des armes. L'acier, l'argent et les armes spéciales s'usent (une utilisation par attaque, défense ou Strike down!) et se réparent contre de l'or ; le bronze et le fer sont inusables.\n\nButin : chaque général a une arme. Tué (pas épargné), il la lâche dans un coffre là où il tombe ; un seigneur lâche un coffre mythique. Le premier qui ouvre le coffre (sur un territoire de sa faction) garde l'arme. Les armes mythiques sont très puissantes mais chaque action coûte un pourcentage de tes PV max (jamais sous 1 PV) ; elles s'usent vite et sont rendues à la fin de la campagne. Les armes des Serpents et de l'Immaculée ne tombent jamais.\n\nObjets équipés : à côté de ton arme, un emplacement « objet » accueille un bouclier, un anneau ou une relique, que toutes les classes peuvent porter. Boucliers : PV max en plus et moins de dégâts au Strike down! subi (bois et fer en boutique, acier et argent dans la boutique de l'Overdrive, bois et acier aussi dans les coffres). Anneaux (boutique et coffres) : force, défense, jouvance (chance de rendre 1 PV par action), critique, chance (moins de coups critiques subis). Objets mythiques, un par campagne et rendus à sa fin : Bouclier de Seiros (Rhea, à sa mort), Entraves de Dromi (Yuri), Gemme de Rafail (Mercedes), Bouclier Égide (Felix), Bouclier d'Ochain (Seteth), Caducée et Amalthée, un tome blanc (Flayn), Thyrse (Lorenz), tous dans le coffre de butin de leur porteur. Toutes les autres armes et tous les autres objets sont permanents.",
+        "en": "Every player equips a weapon (inventory 🎒). It grants max HP and battle bonuses, and changes your Strike down!: daggers double critical hits, axes hit 25% harder but land half the crits, bows deal x1.5 to flyers.\n\nWeapon triangle: sword > axe > lance > sword. If your weapon beats more enemies present than it fears, +10% power; otherwise -10%. The battle detail shows it.\n\nYour class always wields its main type. Its secondary types unlock with skill points: 70 for the first, 150 for the second. You earn 1 point per battle fought in your class (2 if won) and 1 per staff heal; changing class resets the counter. Staves need no unlocking.\n\nShop: iron weapons, tomes, staves. During Overdrive: steel, silver, killer, brave and effective weapons, Poison Dagger. Chests hide weapons too. Steel, silver and special weapons wear out (one use per attack, defence or Strike down!) and are repaired for gold; bronze and iron never wear out.\n\nLoot: every general has a weapon. Killed (not spared), they drop it in a chest where they fall; a lord drops a mythic chest. The first to open the chest (on a territory of their faction) keeps the weapon. Mythic weapons are very powerful but every action costs a percentage of your max HP (never below 1 HP); they wear out fast and are returned at the end of the campaign. The Serpents' and the Immaculate One's weapons never drop.\n\nEquipped items: next to your weapon, an \"item\" slot holds a shield, a ring or a relic, which every class can wear. Shields: extra max HP and less damage from Strike down! taken (wood and iron in the shop, steel and silver in the Overdrive shop, wood and steel also in chests). Rings (shop and chests): power, defence, youth (chance to restore 1 HP per action), critical, luck (fewer critical hits taken). Mythic items, one per campaign and returned at its end: Seiros Shield (Rhea, at her death), Fetters of Dromi (Yuri), Rafail Gem (Mercedes), Aegis Shield (Felix), Ochain Shield (Seteth), Caduceus and Amalthea, a white tome (Flayn), Thyrsus (Lorenz), all in their holder's loot chest. Every other weapon and item is permanent."
       }
     },
     {
@@ -2998,8 +2998,13 @@
       "fatigue": {
         "windowHours": 6,
         "free": 1,
-        "perBattle": 3,
-        "max": 15
+        "perBattle": 4,
+        "max": 20,
+        "powerPct": 8,
+        "powerMax": 40,
+        "exhaustLevel": 2,
+        "exhaustAfterHours": 6,
+        "exhaustedHours": 18
       },
       "winOdds": {
         "points": [
@@ -3025,7 +3030,8 @@
           ]
         ]
       },
-      "powerFloor": 0.5
+      "powerFloor": 0.5,
+      "restHp": 1
     },
     "comeback": {
       "leadPct": 20,
@@ -3239,6 +3245,104 @@
     }
   ],
   "patches": [
+    {
+      "id": "3.1",
+      "date": "2026-12-07",
+      "title": {
+        "fr": "Patch 3.1",
+        "en": "Patch 3.1"
+      },
+      "intro": {
+        "fr": "Fini les carnages : la fatigue mord pour de bon. Et l'emplacement « objet » s'ouvre : boucliers, anneaux et reliques mythiques.",
+        "en": "No more rampages: fatigue bites for real. And the item slot opens: shields, rings and mythic relics."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Fatigue et repos",
+            "en": "Fatigue and rest"
+          },
+          "items": [
+            {
+              "fr": "Fatigue plus forte : chaque niveau coûte 4 PV par attaque (jusqu'à +20) et retire 8 % de puissance en attaque (jusqu'à -40 %).",
+              "en": "Stronger fatigue: each level costs 4 HP per attack (up to +20) and removes 8% attack power (up to -40%)."
+            },
+            {
+              "fr": "Nouveau statut, exténué : 6 heures d'affilée au niveau de fatigue 2 ou plus, et tu ne peux plus attaquer ni frapper pendant 18 heures.",
+              "en": "New status, exhausted: 6 hours in a row at fatigue level 2 or more, and you can no longer attack or strike for 18 hours."
+            },
+            {
+              "fr": "Nouvelle action, Se reposer (1 action, sur un territoire de ta faction sans bataille) : +1 PV et un niveau de fatigue en moins.",
+              "en": "New action, Rest (1 action, on a territory of your faction with no battle): +1 HP and one fatigue level less."
+            },
+            {
+              "fr": "Nouvel objet très rare dans les coffres, l'Eau-de-vie : supprime toute la fatigue (pas l'exténuation).",
+              "en": "New very rare chest item, Water of Life: removes all fatigue (not exhaustion)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Objets équipés",
+            "en": "Equipped items"
+          },
+          "items": [
+            {
+              "fr": "Nouvel emplacement « objet » à côté de l'arme, pour toutes les classes.",
+              "en": "New item slot next to your weapon, for every class."
+            },
+            {
+              "fr": "Boucliers en bois, fer, acier et argent : PV max en plus et moins de dégâts au Strike down! subi. Bois et fer en boutique, acier et argent dans la boutique de l'Overdrive.",
+              "en": "Wooden, iron, steel and silver shields: extra max HP and less damage from Strike down! taken. Wood and iron in the shop, steel and silver in the Overdrive shop."
+            },
+            {
+              "fr": "Anneaux de force, de défense, de jouvance, critique et de chance, en boutique et dans les coffres.",
+              "en": "Power, Defence, Youth, Critical and Lucky rings, in the shop and in chests."
+            },
+            {
+              "fr": "Objets mythiques portés par les généraux, à récupérer dans leur coffre de butin : Bouclier de Seiros (Rhea), Entraves de Dromi (Yuri), Gemme de Rafail (Mercedes), Bouclier Égide (Felix), Bouclier d'Ochain (Seteth), Caducée (Flayn, ce n'est plus un bâton de soin).",
+              "en": "Mythic items carried by generals, to take from their loot chest: Seiros Shield (Rhea), Fetters of Dromi (Yuri), Rafail Gem (Mercedes), Aegis Shield (Felix), Ochain Shield (Seteth), Caduceus (Flayn, no longer a healing staff)."
+            },
+            {
+              "fr": "Thyrse (Lorenz) et Amalthée, un tome blanc mythique (Flayn), eux aussi dans le coffre de butin de leur porteur.",
+              "en": "Thyrsus (Lorenz) and Amalthea, a mythic white tome (Flayn), also in their holder's loot chest."
+            },
+            {
+              "fr": "Le butin mythique des généraux (armes et objets) est temporaire : il est repris à la fin de la campagne, et tu en es prévenu. Toutes les autres armes et tous les autres objets sont permanents.",
+              "en": "Generals' mythic loot (weapons and items) is temporary: it is taken back at the end of the campaign, and you are told. Every other weapon and item is permanent."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Tomes",
+            "en": "Tomes"
+          },
+          "items": [
+            {
+              "fr": "Quatre nouveaux tomes rares, au niveau de Thoron : Bolganone (feu), Lame de vent (vent), Sagittae (blanc) et Lunaire (noir).",
+              "en": "Four new rare tomes, on par with Thoron: Bolganone (fire), Cutting Gale (wind), Sagittae (light) and Luna (dark)."
+            },
+            {
+              "fr": "Les tomes de feu, de vent et de foudre ont maintenant leur propre icône.",
+              "en": "Fire, wind and thunder tomes now have their own icon."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Corrections",
+            "en": "Fixes"
+          },
+          "items": [
+            {
+              "fr": "Yuri, passé dans une autre faction que les Loups de cendre, ne se replie plus à la capitale de sa nouvelle faction quand il est vaincu : il meurt, ou les Loups de cendre peuvent l'épargner.",
+              "en": "Yuri, once in a faction other than the Ashen Wolves, no longer falls back to his new faction's capital when defeated: he dies, or the Ashen Wolves can spare him."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "3.0",
       "date": "2026-12-04",
@@ -4777,7 +4881,8 @@
           "violette"
         ],
         "avatar": "assets/characters/ashen_wolves/yuri.webp",
-        "weapon": "silver-sword"
+        "weapon": "silver-sword",
+        "gear": "dromi-fetters"
       },
       {
         "id": "constance",
@@ -5094,7 +5199,8 @@
         "coef": 2,
         "spare": [],
         "avatar": "assets/characters/blue_lions/felix.webp",
-        "weapon": "sword-moralta"
+        "weapon": "sword-moralta",
+        "gear": "aegis-shield"
       },
       {
         "id": "ingrid",
@@ -5129,7 +5235,8 @@
           "violette"
         ],
         "avatar": "assets/characters/blue_lions/mercedes.webp",
-        "weapon": "ichor-scroll"
+        "weapon": "ichor-scroll",
+        "gear": "rafail-gem"
       },
       {
         "id": "rodrigue",
@@ -5282,7 +5389,8 @@
           "rouge"
         ],
         "avatar": "assets/characters/golden_deer/lorenz.webp",
-        "weapon": "silver-lance"
+        "weapon": "silver-lance",
+        "gear": "thyrsus"
       },
       {
         "id": "marianne",
@@ -5499,7 +5607,8 @@
         "coef": 3,
         "spare": [],
         "avatar": "assets/characters/church_of_seiros/seiros.webp",
-        "weapon": "seiros-sword"
+        "weapon": "seiros-sword",
+        "gear": "seiros-shield"
       },
       {
         "id": "seteth",
@@ -5518,7 +5627,8 @@
           "jaune"
         ],
         "avatar": "assets/characters/church_of_seiros/seteth.webp",
-        "weapon": "spear-assal"
+        "weapon": "spear-assal",
+        "gear": "ochain-shield"
       },
       {
         "id": "catherine",
@@ -5651,7 +5761,8 @@
           "jaune"
         ],
         "avatar": "assets/characters/church_of_seiros/flayn.webp",
-        "weapon": "caduceus"
+        "gear": "caduceus",
+        "weapon": "amalthea"
       },
       {
         "id": "immaculate",
@@ -7782,6 +7893,20 @@
           "fr": "Guérit le poison.",
           "en": "Cures poison."
         }
+      },
+      {
+        "id": "eau-de-vie",
+        "icon": "assets/items/eau-de-vie.svg",
+        "cureFatigue": true,
+        "rare": true,
+        "name": {
+          "fr": "Eau-de-vie",
+          "en": "Water of Life"
+        },
+        "description": {
+          "fr": "Supprime toute ta fatigue. Ne guérit pas l'exténuation.",
+          "en": "Removes all your fatigue. Does not cure exhaustion."
+        }
       }
     ],
     "treasures": {
@@ -7844,7 +7969,8 @@
           "flag": 4,
           "hammer": 3,
           "poison": 4,
-          "antidote": 8
+          "antidote": 8,
+          "eau-de-vie": 2
         }
       },
       "perSpawn": 2,
@@ -7862,7 +7988,13 @@
             "mend": 4,
             "wind": 2,
             "thunder": 2,
-            "blizzard": 2
+            "blizzard": 2,
+            "wooden-shield": 5,
+            "power-ring": 2,
+            "defense-ring": 2,
+            "youth-ring": 2,
+            "critical-ring": 2,
+            "luck-ring": 2
           }
         },
         "rare": {
@@ -7894,7 +8026,17 @@
             "mire": 2,
             "mend": 4,
             "fortify": 3,
-            "ward": 3
+            "ward": 3,
+            "bolganone": 2,
+            "cutting-gale": 2,
+            "sagittae": 2,
+            "luna": 2,
+            "steel-shield": 4,
+            "power-ring": 2,
+            "defense-ring": 2,
+            "youth-ring": 2,
+            "critical-ring": 2,
+            "luck-ring": 2
           }
         }
       },
@@ -7933,7 +8075,8 @@
           "flag": 4,
           "hammer": 3,
           "poison": 4,
-          "antidote": 8
+          "antidote": 8,
+          "eau-de-vie": 4
         }
       }
     },
@@ -9342,7 +9485,8 @@
           "pct": 2
         }
       ],
-      "price": 500
+      "price": 500,
+      "icon": "assets/weapons/fire.svg"
     },
     {
       "id": "wind",
@@ -9366,7 +9510,8 @@
           }
         }
       ],
-      "price": 500
+      "price": 500,
+      "icon": "assets/weapons/wind.svg"
     },
     {
       "id": "thunder",
@@ -9390,7 +9535,8 @@
           }
         }
       ],
-      "price": 500
+      "price": 500,
+      "icon": "assets/weapons/thunder.svg"
     },
     {
       "id": "blizzard",
@@ -9442,6 +9588,97 @@
           "filter": {
             "sturdy": true
           }
+        }
+      ],
+      "icon": "assets/weapons/thunder.svg"
+    },
+    {
+      "id": "bolganone",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Bolganone",
+        "en": "Bolganone"
+      },
+      "description": {
+        "fr": "+6 % de pouvoir d'attaque. Strike down! : +2 dégâts. 20 utilisations avant réparation.",
+        "en": "+6% attack power. Strike down!: +2 damage. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "strikePts",
+          "pts": 2
+        }
+      ],
+      "icon": "assets/weapons/fire.svg"
+    },
+    {
+      "id": "cutting-gale",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Lame de vent",
+        "en": "Cutting Gale"
+      },
+      "description": {
+        "fr": "+6 % de pouvoir d'attaque. -10 % de pouvoir (attaque et défense) aux ennemis volants. 20 utilisations avant réparation.",
+        "en": "+6% attack power. -10% power (attack and defence) to flying enemies. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 6
+        },
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 10,
+          "filter": {
+            "flying": true
+          }
+        }
+      ],
+      "icon": "assets/weapons/wind.svg"
+    },
+    {
+      "id": "sagittae",
+      "type": "whiteTome",
+      "name": {
+        "fr": "Sagittae",
+        "en": "Sagittae"
+      },
+      "description": {
+        "fr": "+4 % de pouvoir (attaque et défense). Après chaque bataille, rend 2 PV. 20 utilisations avant réparation.",
+        "en": "+4% power (attack and defence). After each battle, restores 2 HP. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 4
+        },
+        {
+          "kind": "hpAfterBattle",
+          "pts": 2
         }
       ]
     },
@@ -9495,6 +9732,39 @@
             "dark-mage",
             "dark-bishop"
           ]
+        }
+      ]
+    },
+    {
+      "id": "luna",
+      "type": "darkTome",
+      "name": {
+        "fr": "Lunaire",
+        "en": "Luna"
+      },
+      "description": {
+        "fr": "+5 % de pouvoir d'attaque (doublé pour les Mages noirs et Évêques noirs). -5 % de défense aux ennemis présents. 20 utilisations avant réparation.",
+        "en": "+5% attack power (doubled for Dark Mages and Dark Bishops). -5% defence to enemies present. 20 uses before repair."
+      },
+      "rarity": "rare",
+      "tier": "tome",
+      "uses": 20,
+      "durable": true,
+      "overdrivePrice": 2500,
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 5,
+          "doubleFor": [
+            "dark-mage",
+            "dark-bishop"
+          ]
+        },
+        {
+          "kind": "debuff",
+          "target": "defense",
+          "pct": 5
         }
       ]
     },
@@ -9746,7 +10016,8 @@
           "kind": "hpCost",
           "pct": 5
         }
-      ]
+      ],
+      "icon": "assets/weapons/wind.svg"
     },
     {
       "rarity": "mythic",
@@ -10131,6 +10402,35 @@
       ]
     },
     {
+      "id": "amalthea",
+      "type": "whiteTome",
+      "rarity": "mythic",
+      "trophy": true,
+      "uses": 10,
+      "durable": true,
+      "repairBase": 6000,
+      "name": {
+        "fr": "Amalthée",
+        "en": "Amalthea"
+      },
+      "description": {
+        "fr": "Arme de Flayn, dans son coffre de butin. +20 % de défense. Chaque action dépensée a 15 % de chances de rendre 2 PV. 10 utilisations avant réparation.",
+        "en": "Flayn's weapon, in her loot chest. +20% defence. Every action spent has a 15% chance to restore 2 HP. 10 uses before repair."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 20
+        },
+        {
+          "kind": "actionHeal",
+          "pct": 15,
+          "pts": 2
+        }
+      ]
+    },
+    {
       "rarity": "mythic",
       "trophy": true,
       "uses": 10,
@@ -10243,32 +10543,6 @@
         {
           "kind": "hpCost",
           "pct": 4
-        }
-      ]
-    },
-    {
-      "id": "caduceus",
-      "type": "staff",
-      "rarity": "mythic",
-      "trophy": true,
-      "uses": 10,
-      "heal": 12,
-      "name": {
-        "fr": "Caducée",
-        "en": "Caduceus Staff"
-      },
-      "description": {
-        "fr": "Rend 12 PV à un allié présent. Tant que tu l'as, tous les soins que tu donnes et que tu reçois rendent 3 PV de plus. Arme mythique : chaque soin avec ce bâton te coûte 3 % de tes PV max. 10 utilisations.",
-        "en": "Restores 12 HP to an ally present. While you carry it, every heal you give or receive restores 3 more HP. Mythic weapon: each heal with this staff costs you 3% of your max HP. 10 uses."
-      },
-      "effects": [
-        {
-          "kind": "healBoost",
-          "pts": 3
-        },
-        {
-          "kind": "hpCost",
-          "pct": 3
         }
       ]
     },
@@ -10440,6 +10714,456 @@
           "pct": 10
         }
       ]
+    },
+    {
+      "id": "wooden-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield.svg",
+      "rarity": "common",
+      "price": 600,
+      "name": {
+        "fr": "Bouclier en bois",
+        "en": "Wooden Shield"
+      },
+      "description": {
+        "fr": "+2 PV max. Strike down! subi : -1 dégât.",
+        "en": "+2 max HP. Strike down! taken: -1 damage."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 2
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -1
+        }
+      ]
+    },
+    {
+      "id": "iron-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield.svg",
+      "rarity": "common",
+      "price": 1200,
+      "name": {
+        "fr": "Bouclier en fer",
+        "en": "Iron Shield"
+      },
+      "description": {
+        "fr": "+3 PV max. Strike down! subi : -2 dégâts.",
+        "en": "+3 max HP. Strike down! taken: -2 damage."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 3
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -2
+        }
+      ]
+    },
+    {
+      "id": "steel-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield.svg",
+      "rarity": "uncommon",
+      "overdrivePrice": 2500,
+      "name": {
+        "fr": "Bouclier en acier",
+        "en": "Steel Shield"
+      },
+      "description": {
+        "fr": "+4 PV max, +5 % de défense. Strike down! subi : -2 dégâts.",
+        "en": "+4 max HP, +5% defence. Strike down! taken: -2 damage."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 4
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 5
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -2
+        }
+      ]
+    },
+    {
+      "id": "silver-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield.svg",
+      "rarity": "rare",
+      "overdrivePrice": 4000,
+      "name": {
+        "fr": "Bouclier en argent",
+        "en": "Silver Shield"
+      },
+      "description": {
+        "fr": "+5 PV max, +7 % de défense. Strike down! subi : -3 dégâts.",
+        "en": "+5 max HP, +7% defence. Strike down! taken: -3 damage."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 5
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 7
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -3
+        }
+      ]
+    },
+    {
+      "id": "seiros-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Bouclier de Seiros",
+        "en": "Seiros Shield"
+      },
+      "description": {
+        "fr": "Objet de Rhea, obtenu seulement à sa mort. +10 PV max, +15 % de défense. Strike down! subi : -3 dégâts. Chaque action dépensée a 25 % de chances de rendre 2 PV.",
+        "en": "Rhea's item, only obtained at her death. +10 max HP, +15% defence. Strike down! taken: -3 damage. Every action spent has a 25% chance to restore 2 HP."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 10
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 15
+        },
+        {
+          "kind": "strikeTaken",
+          "pts": -3
+        },
+        {
+          "kind": "actionHeal",
+          "pct": 25,
+          "pts": 2
+        }
+      ]
+    },
+    {
+      "id": "power-ring",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring.svg",
+      "rarity": "common",
+      "price": 1500,
+      "name": {
+        "fr": "Anneau de force",
+        "en": "Power Ring"
+      },
+      "description": {
+        "fr": "+7 % d'attaque, -3 % de défense.",
+        "en": "+7% attack, -3% defence."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 7
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": -3
+        }
+      ]
+    },
+    {
+      "id": "defense-ring",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring.svg",
+      "rarity": "common",
+      "price": 1500,
+      "name": {
+        "fr": "Anneau de défense",
+        "en": "Defence Ring"
+      },
+      "description": {
+        "fr": "+7 % de défense, -3 % d'attaque.",
+        "en": "+7% defence, -3% attack."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 7
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": -3
+        }
+      ]
+    },
+    {
+      "id": "youth-ring",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring.svg",
+      "rarity": "common",
+      "price": 1500,
+      "name": {
+        "fr": "Anneau de jouvance",
+        "en": "Ring of Youth"
+      },
+      "description": {
+        "fr": "Chaque action dépensée a 8 % de chances de rendre 1 PV.",
+        "en": "Every action spent has an 8% chance to restore 1 HP."
+      },
+      "effects": [
+        {
+          "kind": "actionHeal",
+          "pct": 8,
+          "pts": 1
+        }
+      ]
+    },
+    {
+      "id": "critical-ring",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring.svg",
+      "rarity": "common",
+      "price": 1500,
+      "name": {
+        "fr": "Anneau critique",
+        "en": "Critical Ring"
+      },
+      "description": {
+        "fr": "Strike down! : +15 % de chances de coup critique, et +3 dégâts aux coups critiques.",
+        "en": "Strike down!: +15% critical chance, and +3 damage on critical hits."
+      },
+      "effects": [
+        {
+          "kind": "strikeCrit",
+          "pct": 15
+        },
+        {
+          "kind": "critPts",
+          "pts": 3
+        }
+      ]
+    },
+    {
+      "id": "luck-ring",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring.svg",
+      "rarity": "common",
+      "price": 1500,
+      "name": {
+        "fr": "Anneau de chance",
+        "en": "Lucky Ring"
+      },
+      "description": {
+        "fr": "Strike down! subi : -15 % de chances de coup critique.",
+        "en": "Strike down! taken: -15% critical chance."
+      },
+      "effects": [
+        {
+          "kind": "critTaken",
+          "pct": 15
+        }
+      ]
+    },
+    {
+      "id": "dromi-fetters",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Entraves de Dromi",
+        "en": "Fetters of Dromi"
+      },
+      "description": {
+        "fr": "Objet de Yuri, dans son coffre de butin. +1 action max. Chaque action a 8 % de chances de ne pas être consommée.",
+        "en": "Yuri's item, in his loot chest. +1 max action. Every action has an 8% chance not to be spent."
+      },
+      "effects": [
+        {
+          "kind": "actionStock",
+          "plus": 1
+        },
+        {
+          "kind": "actionSave",
+          "pct": 8
+        }
+      ]
+    },
+    {
+      "id": "thyrsus",
+      "type": "rod",
+      "gear": true,
+      "icon": "assets/gear/rod-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Thyrse",
+        "en": "Thyrsus"
+      },
+      "description": {
+        "fr": "Objet de Lorenz, dans son coffre de butin. +15 % d'attaque et de défense si tu manies la magie blanche ou noire. Dégâts de Strike down! subis divisés par 2.",
+        "en": "Lorenz's item, in his loot chest. +15% attack and defence if you wield white or dark magic. Strike down! damage taken halved."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15,
+          "ifTypes": [
+            "whiteTome",
+            "darkTome"
+          ]
+        },
+        {
+          "kind": "strikeTakenFactor",
+          "factor": 0.5
+        }
+      ]
+    },
+    {
+      "id": "rafail-gem",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Gemme de Rafail",
+        "en": "Rafail Gem"
+      },
+      "description": {
+        "fr": "Objet de Mercedes, dans son coffre de butin. +20 % de défense. Dégâts de Strike down! subis divisés par 2.",
+        "en": "Mercedes's item, in her loot chest. +20% defence. Strike down! damage taken halved."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 20
+        },
+        {
+          "kind": "strikeTakenFactor",
+          "factor": 0.5
+        }
+      ]
+    },
+    {
+      "id": "aegis-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Bouclier Égide",
+        "en": "Aegis Shield"
+      },
+      "description": {
+        "fr": "Objet de Felix, dans son coffre de butin. +6 PV max, +15 % de défense, +5 % d'attaque. Dégâts de Strike down! subis divisés par 2.",
+        "en": "Felix's item, in his loot chest. +6 max HP, +15% defence, +5% attack. Strike down! damage taken halved."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 6
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 15
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 5
+        },
+        {
+          "kind": "strikeTakenFactor",
+          "factor": 0.5
+        }
+      ]
+    },
+    {
+      "id": "ochain-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Bouclier d'Ochain",
+        "en": "Ochain Shield"
+      },
+      "description": {
+        "fr": "Objet de Seteth, dans son coffre de butin. +10 PV max, +15 % de défense.",
+        "en": "Seteth's item, in his loot chest. +10 max HP, +15% defence."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 10
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 15
+        }
+      ]
+    },
+    {
+      "id": "caduceus",
+      "type": "rod",
+      "gear": true,
+      "icon": "assets/gear/rod-silver.svg",
+      "rarity": "mythic",
+      "trophy": true,
+      "name": {
+        "fr": "Caducée",
+        "en": "Caduceus Staff"
+      },
+      "description": {
+        "fr": "Objet de Flayn, dans son coffre de butin. Tous les soins que tu donnes et que tu reçois rendent 3 PV de plus, et tu régénères 1 PV par heure.",
+        "en": "Flayn's item, in her loot chest. Every heal you give or receive restores 3 more HP, and you regenerate 1 HP per hour."
+      },
+      "effects": [
+        {
+          "kind": "healBoost",
+          "pts": 3
+        },
+        {
+          "kind": "hpRegenHour",
+          "pts": 1
+        }
+      ]
     }
   ],
   "equipment": {
@@ -10485,5 +11209,31 @@
       }
     },
     "repairPct": 40
-  }
+  },
+  "gearTypes": [
+    {
+      "id": "shield",
+      "name": {
+        "fr": "Bouclier",
+        "en": "Shield"
+      },
+      "icon": "assets/gear/shield.svg"
+    },
+    {
+      "id": "ring",
+      "name": {
+        "fr": "Anneau",
+        "en": "Ring"
+      },
+      "icon": "assets/gear/ring.svg"
+    },
+    {
+      "id": "rod",
+      "name": {
+        "fr": "Relique",
+        "en": "Relic"
+      },
+      "icon": "assets/gear/rod-silver.svg"
+    }
+  ]
 }

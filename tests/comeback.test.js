@@ -170,25 +170,101 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     await restart({ TEST_NO_FATIGUE: '0' });
     resetMap();
     const F = GAME.campaign.hp.fatigue;
-    // Deux attaques déjà menées dans la fenêtre : la troisième coûte 1 PV de plus.
-    withDb((d) => {
+    const H = 3_600_000;
+    const fat = (m) => m.find((x) => x.type === 'fatigue');
+    // Attaques déjà menées (batailles réglées), il y a `ago` ms.
+    const pastAttacks = (n, agos) => withDb((d) => {
       const cid = d.prepare('SELECT id FROM campaigns WHERE ended_at IS NULL').get().id;
       const now = Date.now();
-      for (let i = 0; i < F.free; i += 1) {
-        const id = Number(d.prepare("INSERT INTO battles (campaign_id, territory, attacker, defender, boss_power, started_at, ends_at, resolved_at, success) VALUES (?, 'gerth', 'bleue', 'rouge', 0, ?, ?, ?, 0)").run(cid, now - 60000, now - 1000, now - 1000).lastInsertRowid);
-        d.prepare("INSERT INTO contributions (battle_id, territory, user_id, faction, side, power, created_at, expires_at, kind, streak) VALUES (?, 'gerth', ?, 'bleue', 'attack', 1, ?, NULL, 'action', 0)").run(id, uid('Bleu2'), now - 60000);
+      for (const ago of agos) {
+        const id = Number(d.prepare("INSERT INTO battles (campaign_id, territory, attacker, defender, boss_power, started_at, ends_at, resolved_at, success) VALUES (?, 'gerth', 'bleue', 'rouge', 0, ?, ?, ?, 0)").run(cid, now - ago - 60000, now - ago, now - ago).lastInsertRowid);
+        d.prepare("INSERT INTO contributions (battle_id, territory, user_id, faction, side, power, created_at, expires_at, kind, streak) VALUES (?, 'gerth', ?, 'bleue', 'attack', 1, ?, NULL, 'action', 0)").run(id, uid(n), now - ago - 60000);
       }
     });
+    pastAttacks('Bleu2', Array.from({ length: F.free }, () => 1000));
     ms = await mods('Bleu2');
-    check(`après ${F.free} attaques, la suivante coûtera ${F.perBattle} PV de plus (affiché)`, perk(ms, 'fatigue')?.n === F.perBattle, JSON.stringify(perk(ms, 'fatigue')));
+    check(`après ${F.free} attaque(s), la suivante coûtera ${F.perBattle} PV de plus (affiché)`, fat(ms)?.hp === F.perBattle && fat(ms).level === 0, JSON.stringify(fat(ms)));
     const t3 = MAP.territories.find((t) => t.faction === 'rouge' && !ANNEX.has(t.id) && !GAME.generals.roster.some((g) => g.home === t.id)).id;
     place('Bleu2', t3);
     battle(t3, 'bleue', 'rouge', [['Bleu2', 'attack', 'bleue', 50]]);
     await sleep(2300);
     await C.Bleu2('/map');
-    check(`3e attaque gagnée : ${GAME.campaign.hp.loss.attackWin} + ${F.perBattle} PV perdus`, hpPts('Bleu2') === maxS - GAME.campaign.hp.loss.attackWin - F.perBattle, String(hpPts('Bleu2')));
+    check(`attaque suivante gagnée : ${GAME.campaign.hp.loss.attackWin} + ${F.perBattle} PV perdus`, hpPts('Bleu2') === maxS - GAME.campaign.hp.loss.attackWin - F.perBattle, String(hpPts('Bleu2')));
+    ms = await mods('Bleu2');
+    check(`niveau 1 : -${F.powerPct} % de puissance en attaque, prochaine attaque +${2 * F.perBattle} PV`, fat(ms)?.level === 1 && fat(ms).pct === F.powerPct && fat(ms).hp === 2 * F.perBattle, JSON.stringify(fat(ms)));
     ms = await mods('Rouge2');
-    check('sans attaques récentes, pas de fatigue', !perk(ms, 'fatigue'));
+    check('sans attaques récentes, pas de fatigue', !fat(ms));
+    // Puissance : la fatigue réduit la puissance d'attaque dans le détail d'une bataille.
+    pastAttacks('Bleu2', [2000]);
+    ms = await mods('Bleu2');
+    check(`niveau 2 : -${2 * F.powerPct} %`, fat(ms)?.level === 2 && fat(ms).pct === 2 * F.powerPct, JSON.stringify(fat(ms)));
+    check('… avertissement : exténué bientôt s\'il continue', fat(ms)?.exhaustAt > Date.now() && fat(ms).exhaustAt <= Date.now() + F.exhaustAfterHours * H, JSON.stringify(fat(ms)));
+
+    console.log('# Se reposer');
+    const home = MAP.territories.find((t) => t.faction === 'bleue' && !ANNEX.has(t.id) && !GAME.generals.roster.some((g) => g.home === t.id)).id;
+    run('DELETE FROM battles WHERE resolved_at IS NULL');
+    place('Bleu2', home);
+    const hpBefore = hpPts('Bleu2');
+    r = await C.Bleu2('/act', { action: 'rest' });
+    ms = await mods('Bleu2');
+    check('repos : +1 PV et un niveau de fatigue en moins', r.s === 200 && hpPts('Bleu2') === hpBefore + 1 && fat(ms)?.level === 1 && (r.d.relFx || []).some((x) => x.kind === 'rest' && x.from === 2 && x.to === 1), JSON.stringify([r.s, r.d.error, r.d.relFx, hpPts('Bleu2'), fat(ms)]));
+    place('Rouge2', GAME.campaign.capitals.rouge);
+    r = await C.Rouge2('/act', { action: 'rest' });
+    check('PV pleins et aucune fatigue : inutile', r.s === 409 && r.d.error === 'rest_useless', JSON.stringify([r.s, r.d.error]));
+    run("UPDATE territories SET faction = 'rouge' WHERE id = ?", t3); // conquis par l'attaque plus haut
+    place('Bleu2', t3);
+    r = await C.Bleu2('/act', { action: 'rest' });
+    check('pas de repos en territoire ennemi', r.s === 409, JSON.stringify([r.s, r.d.error]));
+
+    console.log('# Eau-de-vie');
+    run("INSERT INTO inventory (user_id, item, qty) VALUES (?, 'eau-de-vie', 2)", uid('Bleu2'));
+    r = await C.Bleu2('/item/use', { item: 'eau-de-vie' });
+    ms = await mods('Bleu2');
+    check('Eau-de-vie : plus aucune fatigue', r.s === 200 && r.d.used?.fatigue === 0 && !fat(ms), JSON.stringify([r.s, r.d.error, fat(ms)]));
+    r = await C.Bleu2('/item/use', { item: 'eau-de-vie' });
+    check('… inutile sans fatigue', r.s === 409 && r.d.error === 'no_fatigue', JSON.stringify([r.s, r.d.error]));
+    check('l\'Eau-de-vie peut sortir d\'un coffre rare', GAME.items.treasures.rare.pool['eau-de-vie'] > 0 && !GAME.items.treasures.common.pool['eau-de-vie']);
+
+    console.log('# Exténué');
+    // Niveau 2 ou plus sans interruption depuis 6 heures.
+    pastAttacks('Bleu1', [7, 6.5, 6, 4, 2, 1].map((h) => h * H));
+    ms = await mods('Bleu1');
+    const ex = ms.find((x) => x.type === 'exhausted');
+    check(`exténué pour ${F.exhaustedHours} heures`, ex && Math.abs(ex.until - Date.now() - F.exhaustedHours * H) < 60000, JSON.stringify(ms.filter((x) => x.tone === 'debuff')));
+    place('Bleu1', t3);
+    r = await C.Bleu1('/act', { action: 'attack' });
+    check('exténué : plus d\'attaque', r.s === 409 && r.d.error === 'exhausted', JSON.stringify([r.s, r.d.error]));
+    run("INSERT INTO inventory (user_id, item, qty) VALUES (?, 'eau-de-vie', 1)", uid('Bleu1'));
+    pastAttacks('Bleu1', [1000, 2000]);
+    r = await C.Bleu1('/item/use', { item: 'eau-de-vie' });
+    r = await C.Bleu1('/act', { action: 'attack' });
+    check('l\'Eau-de-vie ne guérit pas l\'exténuation', r.s === 409 && r.d.error === 'exhausted', JSON.stringify([r.s, r.d.error]));
+    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() - 1000, uid('Bleu1'));
+    r = await C.Bleu1('/act', { action: 'attack' });
+    check('l\'exténuation passée, elle ne bloque plus l\'attaque', r.d.error !== 'exhausted', JSON.stringify([r.s, r.d.error]));
+    run('DELETE FROM battles WHERE resolved_at IS NULL');
+
+    console.log('# Yuri dans une autre faction');
+    await mk('Violet1', 'violette');
+    const yt = MAP.territories.find((t) => t.faction === 'rouge' && !ANNEX.has(t.id) && t.id !== t3 && !GAME.generals.roster.some((g) => g.home === t.id)).id;
+    const yuriIn = (spared) => run("UPDATE generals SET territory = ?, faction = 'rouge', status = 'alive', spared = ?, hp_pts = NULL, move_turn = 999999999 WHERE gid = 'yuri'", yt, spared);
+    run("UPDATE territories SET faction = 'rouge' WHERE id = ?", yt);
+    yuriIn(1);
+    place('Bleu1', yt);
+    battle(yt, 'bleue', 'rouge', [['Bleu1', 'attack', 'bleue', 500]]);
+    await sleep(2300);
+    await C.Bleu1('/map');
+    let yu = row("SELECT status, territory, faction FROM generals WHERE gid = 'yuri'");
+    check('Yuri (Aigles) vaincu par les Lions : il meurt, sans repli à Enbarr', yu.status === 'dead' && yu.territory !== GAME.campaign.capitals.rouge, JSON.stringify(yu));
+    run("UPDATE territories SET faction = 'rouge' WHERE id = ?", yt);
+    run('DELETE FROM battles; DELETE FROM contributions; DELETE FROM general_contribs; DELETE FROM general_verdicts');
+    yuriIn(1);
+    place('Violet1', yt);
+    battle(yt, 'violette', 'rouge', [['Violet1', 'attack', 'violette', 500]]);
+    await sleep(2300);
+    await C.Violet1('/map');
+    yu = row("SELECT status, territory FROM generals WHERE gid = 'yuri'");
+    check('… vaincu par les Loups de cendre : ils peuvent l\'épargner', yu.status === 'captive' && !!row("SELECT 1 FROM general_verdicts WHERE gid = 'yuri' AND winner = 'violette'"), JSON.stringify(yu));
   } catch (e) {
     failures += 1;
     console.error('ERREUR', e);

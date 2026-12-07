@@ -998,6 +998,7 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 .od-shop { border-color: #e5a13d; background: linear-gradient(180deg, #3a2a12, var(--panel)); }
 /* Patch 3.0 : armes */
 .rar-rare { border-color: #7aa7f6; color: #9cc0ff; }
+.rar-uncommon { border-color: #6fcf97; color: #9be3b8; }
 .inv-tile.rare { border-color: #7aa7f6; }
 .inv-tile.broken { filter: grayscale(1); opacity: .6; }
 .inv-tile.broken::after { content: "\2715"; position: absolute; inset: 0; display: grid; place-items: center; color: #e5484d; font-size: 1.6rem; font-weight: 700; }

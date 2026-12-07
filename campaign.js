@@ -79,7 +79,8 @@ module.exports = function createCampaign(ctx) {
   // Seigneurs : ils ne quittent pas leur capitale tant qu'ils la tiennent, la défendent toujours, et ne meurent pas tant qu'il reste
   // un autre général sous leur bannière (Yuri retourne alors à Garreg-Mach, les autres rejoignent un allié et ordonnent la reprise).
   const LORDS = G.lords || {};
-  const isLord = (gid) => Object.values(LORDS).includes(gid);
+  // Seigneur : par son identifiant, ou (ligne de la table) seulement tant qu'il sert la faction qu'il dirige (Yuri passé à une autre faction n'en est plus le seigneur).
+  const isLord = (x) => (typeof x === 'string' ? Object.values(LORDS).includes(x) : !!x && LORDS[x.faction] === x.gid);
   // Église de Seiros : ses chevaliers gardent Garreg-Mach autour de Rhea (son seigneur), partent en croisade contre une faction
   // qui domine la carte, et si Garreg-Mach tombe, Rhea s'éveille en l'Immaculée et lance ses assauts pour le reprendre.
   const CH = {
@@ -376,6 +377,8 @@ module.exports = function createCampaign(ctx) {
   {
     const cols = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
     if (!cols('player_state').includes('bonus_turn')) db.exec('ALTER TABLE player_state ADD COLUMN bonus_turn INTEGER');
+    if (!cols('player_state').includes('fatigue_since')) db.exec('ALTER TABLE player_state ADD COLUMN fatigue_since INTEGER');
+    if (!cols('player_state').includes('exhausted_until')) db.exec('ALTER TABLE player_state ADD COLUMN exhausted_until INTEGER');
     if (!cols('player_state').includes('revive_asked')) db.exec('ALTER TABLE player_state ADD COLUMN revive_asked INTEGER NOT NULL DEFAULT 0');
     // Équipement : arme (ligne de weapons_owned) et objet (bouclier, anneau… à venir).
     if (!cols('player_state').includes('weapon_id')) db.exec('ALTER TABLE player_state ADD COLUMN weapon_id INTEGER');
@@ -534,10 +537,17 @@ module.exports = function createCampaign(ctx) {
     clearReinforcing: db.prepare('UPDATE generals SET reinforcing = NULL WHERE reinforcing = ?'),
     recentAttacks: db.prepare(`SELECT count(DISTINCT c.battle_id) AS n FROM contributions c JOIN battles b ON b.id = c.battle_id
                                WHERE c.user_id = ? AND c.side = 'attack' AND c.kind = 'action' AND b.resolved_at IS NOT NULL AND b.resolved_at >= ?`),
+    attackTimes: db.prepare(`SELECT MAX(b.resolved_at) AS at FROM contributions c JOIN battles b ON b.id = c.battle_id
+                              WHERE c.user_id = ? AND c.side = 'attack' AND c.kind = 'action' AND b.resolved_at IS NOT NULL AND b.resolved_at >= ?
+                              GROUP BY b.id ORDER BY at`),
+    setFatigueSince: db.prepare('UPDATE player_state SET fatigue_since = ? WHERE user_id = ?'),
+    setExhausted: db.prepare('UPDATE player_state SET exhausted_until = ?, fatigue_since = ? WHERE user_id = ?'),
     weaponsOf: db.prepare('SELECT id, weapon, uses, campaign_id FROM weapons_owned WHERE user_id = ? ORDER BY id'),
     addTrophy: db.prepare('INSERT INTO weapons_owned (user_id, weapon, uses, campaign_id) VALUES (?, ?, ?, ?)'),
     trophyTaken: db.prepare('SELECT user_id FROM weapons_owned WHERE weapon = ? AND campaign_id = ?'),
     dropTrophies: db.prepare('DELETE FROM weapons_owned WHERE campaign_id IS NOT NULL'),
+    trophiesHeld: db.prepare('SELECT id, user_id, weapon FROM weapons_owned WHERE campaign_id IS NOT NULL ORDER BY user_id, id'),
+    unequipTrophies: db.prepare('UPDATE player_state SET weapon_id = CASE WHEN weapon_id IN (SELECT id FROM weapons_owned WHERE campaign_id IS NOT NULL) THEN NULL ELSE weapon_id END, gear_id = CASE WHEN gear_id IN (SELECT id FROM weapons_owned WHERE campaign_id IS NOT NULL) THEN NULL ELSE gear_id END'),
     repairWeapon: db.prepare('UPDATE weapons_owned SET uses = ? WHERE id = ?'),
     skillGet: db.prepare('SELECT class, pts FROM skill_points WHERE user_id = ?'),
     skillSet: db.prepare('INSERT INTO skill_points (user_id, class, pts) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET class = excluded.class, pts = excluded.pts'),
@@ -551,6 +561,7 @@ module.exports = function createCampaign(ctx) {
     useWeapon: db.prepare('UPDATE weapons_owned SET uses = uses - 1 WHERE id = ? AND uses > 0'),
     dropWeapon: db.prepare('DELETE FROM weapons_owned WHERE id = ?'),
     setWeapon: db.prepare('UPDATE player_state SET weapon_id = ? WHERE user_id = ?'),
+    setGear: db.prepare('UPDATE player_state SET gear_id = ? WHERE user_id = ?'),
     wardsAt: db.prepare('SELECT faction, pct FROM wards WHERE territory = ? AND until > ?'),
     setWard: db.prepare('INSERT OR REPLACE INTO wards (territory, faction, pct, until) VALUES (?, ?, ?, ?)'),
     treasuresAll: db.prepare('SELECT * FROM treasures WHERE expires_at > ?'),
@@ -1223,7 +1234,8 @@ module.exports = function createCampaign(ctx) {
     const cfg = TR.weapons?.[rarity];
     if (!cfg || process.env.TEST_NO_WEAPONS === '1') return [];
     const r = process.env.TEST_WEAPON_ROLL !== undefined ? Number(process.env.TEST_WEAPON_ROLL) : Math.random();
-    return r < (cfg.chance || 0) ? [rollFrom(cfg.pool, (id) => WEAP.has(id))].filter(Boolean) : [];
+    const free = (id) => WEAP.has(id) && !(WEAP.get(id).trophy && q.trophyTaken.get(id, currentCampaign().id));
+    return r < (cfg.chance || 0) && Object.keys(cfg.pool).some(free) ? [rollFrom(cfg.pool, free)].filter(Boolean) : [];
   }
 
   // Dons périodiques : les joueurs actifs d'une faction en perdition reçoivent un objet tiré au sort (giftPool : poids).
@@ -1271,7 +1283,7 @@ module.exports = function createCampaign(ctx) {
   // Arme équipée au Strike down! : effets (tueuse, brave, efficace, poison) et règles du type (equipment.strike : dague, hache).
   function strikeGear(userId) {
     const eq = equippedWeapon(userId);
-    const effects = eq ? weaponEffects(eq.weapon, q.char.get(userId)?.class) : [];
+    const effects = [...(eq ? weaponEffects(eq.weapon, q.char.get(userId)?.class) : []), ...userGearEffects(userId)];
     const ty = (eq && EQ.strike?.[eq.weapon.type]) || {};
     return { eq, effects, hits: effects.some((e) => e.kind === 'strikeTwice') ? 2 : 1, poison: effects.some((e) => e.kind === 'strikePoison'), critMult: ty.critMult ?? 1, damageMult: ty.damageMult ?? 1 };
   }
@@ -1284,16 +1296,19 @@ module.exports = function createCampaign(ctx) {
     // Hache : plus de dégâts ; Dague empoisonnée : moins ; arme efficace : x1,5 contre sa cible.
     let mult = gear.damageMult * productOf(gear.effects, 'strikeFactor', 'factor');
     for (const e of gear.effects) if (e.kind === 'strikeVs' && target && matchesFilter(e.filter, target)) mult *= e.factor || 1;
-    const base = (strikeDamage(userId) + fx.sumOf(gear.effects, 'strikePts', 'pts')) * bow * mult * (crit ? HP.strikeCrit?.factor ?? 2 : 1);
+    const base = (strikeDamage(userId) + fx.sumOf(gear.effects, 'strikePts', 'pts')) * bow * mult * (crit ? HP.strikeCrit?.factor ?? 2 : 1) + (crit ? fx.sumOf(gear.effects, 'critPts', 'pts') : 0);
     const ach = q.char.get(userId);
     const me = ach ? { classId: ach.class, path: fx.pathOf(ach) } : null;
-    const taken = userWeaponEffects(targetId, tch).filter((e) => e.kind === 'strikeTaken' && (!e.from || (me && matchesFilter(e.from, me)))).reduce((a, e) => a + (Number(e.pts) || 0), 0);
-    return Math.max(1, Math.round(base - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0) + taken));
+    const kit = tch ? userKitEffects(targetId, tch) : [];
+    const taken = kit.filter((e) => e.kind === 'strikeTaken' && (!e.from || (me && matchesFilter(e.from, me)))).reduce((a, e) => a + (Number(e.pts) || 0), 0);
+    const factor = Math.min(1, ...kit.filter((e) => e.kind === 'strikeTakenFactor').map((e) => Number(e.factor) || 1)); // dégâts subis divisés (le meilleur)
+    return Math.max(1, Math.round((base - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0) + taken) * factor));
   };
   const critRoll = () => (process.env.TEST_CRIT_ROLL !== undefined ? Number(process.env.TEST_CRIT_ROLL) : Math.random());
   // Chances de critique : hp.strikeCrit.pct, + armes tueuses, x2 à la dague, /2 à la hache.
-  const critPct = (gear) => ((HP.strikeCrit?.pct ?? 10) + fx.sumOf(gear?.effects || [], 'strikeCrit')) * (gear?.critMult ?? 1);
-  const strikeCrit = (gear = null) => critRoll() * 100 < critPct(gear);
+  const critPct = (gear, targetId = null) => ((HP.strikeCrit?.pct ?? 10) + fx.sumOf(gear?.effects || [], 'strikeCrit')) * (gear?.critMult ?? 1)
+    - (typeof targetId === 'number' ? fx.sumOf(userKitEffects(targetId), 'critTaken') : 0); // anneau de chance de la cible
+  const strikeCrit = (gear = null, targetId = null) => critRoll() * 100 < critPct(gear, targetId);
 
   // Distinction (titre et avatar exclusif), une par campagne et par type.
   function award(userId, id) {
@@ -1382,10 +1397,28 @@ module.exports = function createCampaign(ctx) {
     if (!ch || !ps?.weapon_id) return null;
     const row = q.weaponRow.get(ps.weapon_id);
     const w = row && row.user_id === userId ? WEAP.get(row.weapon) : null;
-    if (!w || w.type === 'staff' || isBroken(w, row) || !usableTypes(ch.class, fx.pathOf(ch), userId).has(w.type)) return null;
+    if (!w || w.type === 'staff' || w.gear || isBroken(w, row) || !usableTypes(ch.class, fx.pathOf(ch), userId).has(w.type)) return null;
     return { row, weapon: w };
   }
   const userWeaponEffects = (userId, ch = q.char.get(userId)) => { const e = equippedWeapon(userId, ch); return e ? weaponEffects(e.weapon, ch.class) : []; };
+  // Objet équipé (emplacement « objet », config `weapons` avec `gear`) : bouclier, anneau ou relique, pour toutes les classes.
+  // Un effet avec `ifTypes` ne compte que si la classe manie l'un de ces types d'armes (Thyrse : magie blanche ou noire).
+  function equippedGear(userId, ch = q.char.get(userId), ps = q.state.get(userId)) {
+    if (!ch || !ps?.gear_id) return null;
+    const row = q.weaponRow.get(ps.gear_id);
+    const w = row && row.user_id === userId ? WEAP.get(row.weapon) : null;
+    return w?.gear ? { row, weapon: w } : null;
+  }
+  const gearEffects = (w, classId, types) => weaponEffects(w, classId).filter((e) => !e.ifTypes || e.ifTypes.some((x) => types.has(x)));
+  const userGearEffects = (userId, ch = q.char.get(userId)) => { const e = ch && equippedGear(userId, ch); return e ? gearEffects(e.weapon, ch.class, usableTypes(ch.class, fx.pathOf(ch), userId)) : []; };
+  const userKitEffects = (userId, ch = q.char.get(userId)) => [...userWeaponEffects(userId, ch), ...userGearEffects(userId, ch)]; // arme + objet
+  const genGear = (gid) => WEAP.get(GEN.get(gid)?.gear) || null;
+  function genGearEffects(gid) {
+    const w = genGear(gid);
+    if (!w || process.env.TEST_NO_WEAPONS === '1') return [];
+    const ty = weaponTypesOf(genClass(gid), genPath(gid));
+    return gearEffects(w, genClass(gid), new Set([ty.primary, ...ty.secondary].filter(Boolean)));
+  }
   const genWeapon = (gid) => WEAP.get(GEN.get(gid)?.weapon) || null;
   function genWeaponEffects(gid) {
     const w = genWeapon(gid);
@@ -1393,12 +1426,12 @@ module.exports = function createCampaign(ctx) {
     if (!(isLord(gid) || gid === CH.lord || gid === CH.immaculate || w.nodrop)) return [];
     return weaponEffects({ ...w, effects: w.lordEffects || w.effects }, genClass(gid)).filter((e) => e.kind !== 'hpCost');
   }
-  const genEffects = (gid) => [...fx.effectsOfPath(genPath(gid)), ...genWeaponEffects(gid)];
+  const genEffects = (gid) => [...fx.effectsOfPath(genPath(gid)), ...genWeaponEffects(gid), ...genGearEffects(gid)];
   // Bonus de soin (Parchemin de Talos équipé, Caducée porté) : s'ajoute aux soins donnés et reçus.
   function healBoostOf(userId) {
     if (typeof userId !== 'number' || process.env.TEST_NO_WEAPONS === '1') return 0;
     const staff = Math.max(0, ...q.weaponsOf.all(userId).map((r) => ({ r, w: WEAP.get(r.weapon) })).filter(({ r, w }) => w?.type === 'staff' && (r.uses == null || r.uses > 0)).map(({ w }) => fx.sumOf(w.effects || [], 'healBoost', 'pts')));
-    return fx.sumOf(userWeaponEffects(userId), 'healBoost', 'pts') + staff;
+    return fx.sumOf(userKitEffects(userId), 'healBoost', 'pts') + staff;
   }
   // Arme mythique : chaque action coûte un pourcentage des PV max, sans jamais descendre sous 1 PV.
   function mythicCost(userId, pct = fx.sumOf(userWeaponEffects(userId), 'hpCost')) {
@@ -1431,7 +1464,7 @@ module.exports = function createCampaign(ctx) {
     if (equippedWeapon(userId, ch, ps)) return;
     const types = weaponTypesOf(ch.class, fx.pathOf(ch));
     const usable = usableTypes(ch.class, fx.pathOf(ch), userId);
-    const ok = (r) => { const w = WEAP.get(r.weapon); return w && w.type !== 'staff' && !isBroken(w, r); };
+    const ok = (r) => { const w = WEAP.get(r.weapon); return w && w.type !== 'staff' && !w.gear && !isBroken(w, r); };
     const pick = owned.find((r) => ok(r) && WEAP.get(r.weapon).type === types.primary)
       || owned.find((r) => ok(r) && usable.has(WEAP.get(r.weapon).type));
     q.setWeapon.run(pick ? pick.id : null, userId);
@@ -1445,9 +1478,9 @@ module.exports = function createCampaign(ctx) {
     return {
       weapons: q.weaponsOf.all(userId).filter((r) => WEAP.has(r.weapon)).map((r) => {
         const w = WEAP.get(r.weapon);
-        return { id: r.id, weapon: r.weapon, uses: r.uses, usable: usable.has(w.type), ...(w.durable ? { maxUses: w.uses, broken: isBroken(w, r), repair: repairCost(w, r.uses) } : {}), ...(r.campaign_id ? { trophy: true } : {}) };
+        return { id: r.id, weapon: r.weapon, uses: r.uses, usable: !!w.gear || usable.has(w.type), ...(w.gear ? { gear: true } : {}), ...(w.durable ? { maxUses: w.uses, broken: isBroken(w, r), repair: repairCost(w, r.uses) } : {}), ...(r.campaign_id ? { trophy: true } : {}) };
       }),
-      equipped: { weapon: eq ? eq.row.id : null, gear: null },
+      equipped: { weapon: eq ? eq.row.id : null, gear: equippedGear(userId, ch)?.row.id || null },
       types: weaponTypesOf(ch.class, fx.pathOf(ch)),
       usableTypes: [...usable],
       skill: skillInfo(userId, ch),
@@ -1475,20 +1508,23 @@ module.exports = function createCampaign(ctx) {
   // mythique). Le premier joueur qui l'ouvre l'emporte ; une arme mythique est rendue à la fin de la campagne (une par campagne).
   // Les armes des Serpents et de l'Immaculée (nodrop) ne tombent jamais. Le coffre reste jusqu'à la fin de la campagne.
   function dropLoot(row, territory, by, t) {
-    const w = row && genWeapon(row.gid);
-    if (!w || w.nodrop || !territory || process.env.TEST_NO_WEAPONS === '1') return null;
-    if (w.trophy && (q.trophyTaken.get(w.id, currentCampaign().id) || q.lootChestOf.get(w.id, t))) return null;
-    const rarity = w.rarity === 'mythic' || isLord(row.gid) ? 'mythic' : 'rare';
-    const owner = ownersMap().get(territory) ?? by ?? '';
-    q.addLootChest.run(territory, owner || '', rarity, t, t + 365 * 86_400_000, w.id, row.gid);
-    journal('loot_chest', { general: row.gid, weapon: w.id, territory, rarity }, t);
-    const who = rarity === 'mythic' ? q.chars.all() : [...new Set([owner, by].filter(Boolean))].flatMap((f) => q.factionPlayers.all(f));
-    for (const c of who) notify(c.user_id, 'loot_chest', { general: row.gid, weapon: w.id, territory, rarity });
-    return w.id;
+    if (!row || !territory || process.env.TEST_NO_WEAPONS === '1') return null;
+    const out = [];
+    for (const w of [genWeapon(row.gid), genGear(row.gid)]) {
+      if (!w || w.nodrop) continue;
+      if (w.trophy && (q.trophyTaken.get(w.id, currentCampaign().id) || q.lootChestOf.get(w.id, t))) continue;
+      const rarity = w.rarity === 'mythic' || isLord(row) ? 'mythic' : 'rare';
+      const owner = ownersMap().get(territory) ?? by ?? '';
+      q.addLootChest.run(territory, owner || '', rarity, t, t + 365 * 86_400_000, w.id, row.gid);
+      journal('loot_chest', { general: row.gid, weapon: w.id, territory, rarity }, t);
+      const who = rarity === 'mythic' ? q.chars.all() : [...new Set([owner, by].filter(Boolean))].flatMap((f) => q.factionPlayers.all(f));
+      for (const c of who) notify(c.user_id, 'loot_chest', { general: row.gid, weapon: w.id, territory, rarity });
+      out.push(w.id);
+    }
+    return out[0] || null;
   }
   // Arme d'un général (fiche) : ce qu'il lâche à sa mort, et qui détient son arme mythique pendant cette campagne.
-  function trophyInfo(gid) {
-    const w = genWeapon(gid);
+  function trophyInfo(gid, w = genWeapon(gid)) {
     if (!w || process.env.TEST_NO_WEAPONS === '1') return null;
     const r = w.trophy ? q.trophyTaken.get(w.id, currentCampaign().id) : null;
     return { weapon: w.id, holder: r ? q.char.get(r.user_id)?.pseudo || null : null, drop: !w.nodrop, mythic: w.rarity === 'mythic', chest: !!q.lootChestOf.get(w.id, Date.now()) };
@@ -1506,7 +1542,7 @@ module.exports = function createCampaign(ctx) {
     }
     return { type: me.weaponType, adv, dis, pct: adv > dis ? TRI.pct : adv < dis ? -TRI.pct : 0 };
   }
-  const effectsOfRow = (row) => [...fx.effectsOfPath(fx.pathOf(row)), ...(row && typeof row.user_id === 'number' ? userWeaponEffects(row.user_id, row) : [])];
+  const effectsOfRow = (row) => [...fx.effectsOfPath(fx.pathOf(row)), ...(row && typeof row.user_id === 'number' ? userKitEffects(row.user_id, row) : [])];
   const effectsOfUser = (userId) => { const ch = q.char.get(userId); return ch ? effectsOfRow(ch) : []; };
   const productOf = (effects, kind, field) => effects.filter((e) => e.kind === kind).reduce((a, e) => a * (Number(e[field]) || 1), 1);
   // Réserve d'actions et vitesse de recharge d'un joueur (Chevalier wyverne et Lord wyverne en ont plus).
@@ -1623,9 +1659,13 @@ module.exports = function createCampaign(ctx) {
       const day = Math.floor((t + zoneOffset(t, C.boss.quietHours?.timezone || 'Europe/Paris')) / 86_400_000);
       if (ctx.statOf(ps.user_id, 'last_day') !== day) { ctx.setStat(ps.user_id, 'last_day', day); st(ps.user_id, 'days_played'); }
     }
-    q.setActions.run(s.actions - 1, s.actions >= s.max ? t : s.at, ps.user_id);
+    const kit = effectsOfUser(ps.user_id);
+    const actionRoll = () => (process.env.TEST_ACTION_ROLL !== undefined ? Number(process.env.TEST_ACTION_ROLL) : Math.random());
+    const saved = fx.sumOf(kit, 'actionSave') > 0 && actionRoll() * 100 < fx.sumOf(kit, 'actionSave');
+    if (!saved) q.setActions.run(s.actions - 1, s.actions >= s.max ? t : s.at, ps.user_id);
     poisonTick(ps.user_id);
     mythicCost(ps.user_id);
+    if (hpOn()) for (const e of kit.filter((x) => x.kind === 'actionHeal')) if (actionRoll() * 100 < (Number(e.pct) || 0)) healPlayer(ps.user_id, Number(e.pts) || 1);
     const turn = Math.floor(t / TURN_MS);
     if (C.cadenceGold > 0 && ps.bonus_turn !== turn) {
       q.setBonusTurn.run(turn, ps.user_id);
@@ -1660,7 +1700,7 @@ module.exports = function createCampaign(ctx) {
   }
   // PV max d'un joueur : ceux de sa classe, +perLevel par niveau de renommée, plus le bonus de soutien de Mercedes (kind hpMax).
   const hpPerLevel = () => Number(process.env.HP_PER_LEVEL ?? HP.perLevel) || 0; // HP_PER_LEVEL : tests
-  const weaponHpMax = (uid) => fx.sumOf(userWeaponEffects(uid), 'hpMax', 'pts');
+  const weaponHpMax = (uid) => fx.sumOf(userKitEffects(uid), 'hpMax', 'pts');
   const hpMaxPlayer = (uid, classId, rb = relBonuses(uid)) => {
     const lvl = hpPerLevel() ? renown(q.char.get(uid)?.xp || 0).level : 0;
     return hpMaxOf(classId) + lvl * hpPerLevel() + relSum(rb, 'hpMax') + weaponHpMax(uid); // arme équipée
@@ -1688,7 +1728,7 @@ module.exports = function createCampaign(ctx) {
   }
   function genHpOf(row) {
     if (!row || !GEN.has(row.gid)) return { cur: 1, max: 1, frac: 1 };
-    const max = hpMaxOf(genClass(row.gid)) + fx.sumOf(genWeaponEffects(row.gid), 'hpMax', 'pts'); // arme du seigneur
+    const max = hpMaxOf(genClass(row.gid)) + fx.sumOf([...genWeaponEffects(row.gid), ...genGearEffects(row.gid)], 'hpMax', 'pts'); // arme du seigneur, objet
     const cur = ptsOf(row.hp_pts, max);
     return { cur, max, frac: cur / max };
   }
@@ -1768,7 +1808,7 @@ module.exports = function createCampaign(ctx) {
     const h = genHpOf(row);
     const left = h.cur - PSN().perAction;
     if (left > 0) { storeGenHp(row, left, h.max); return true; }
-    if (isLord(row.gid) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); return true; }
+    if (isLord(row) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); return true; }
     storeGenHp(row, 0, h.max);
     killGeneral(row, row.poisoned, row.territory, t, true);
     return false;
@@ -1871,7 +1911,7 @@ module.exports = function createCampaign(ctx) {
     }
     const g = q.general.get(String(id).slice(2));
     if (!g || g.status !== 'alive') return true;
-    if (isLord(g.gid) || g.gid === CH.lord || g.gid === CH.immaculate) return false; // ils restent à 1 PV
+    if (isLord(g) || g.gid === CH.lord || g.gid === CH.immaculate) return false; // ils restent à 1 PV
     return genHpOf(g).cur - hpUp(w.loss) <= 0;
   }
   // Usure d'une bataille pour les joueurs qui y ont agi. Renvoie ceux qui sont tombés à 0 PV (déjà mis hors de combat).
@@ -1911,7 +1951,7 @@ module.exports = function createCampaign(ctx) {
       const w = W.get(`g:${c.gid}`) || wearOf(parts.find((x) => x.id === `g:${c.gid}`) || { id: `g:${c.gid}`, side: c.side, eff: [] }, parts, success, decisive);
       const left = h.cur - hpUp(w.loss);
       if (left > 0) { storeGenHp(row, Math.min(h.max, left + hpUp(w.gain)), h.max); continue; }
-      if (isLord(row.gid) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); continue; }
+      if (isLord(row) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); continue; }
       storeGenHp(row, 0, h.max);
       killGeneral(row, c.side === 'attack' ? b.defender : b.attacker, row.territory, t, true);
     }
@@ -1968,7 +2008,7 @@ module.exports = function createCampaign(ctx) {
       return ((allied ? buildEffect(at, 'hpRegen') : 0) + (passive.get(`${f}|${at}`) || 0)) * od;
     };
     for (const p of q.hpPlayers.all()) {
-      const flayn = (relSum(relBonuses(p.user_id), 'hpRegenHour') + fx.sumOf(userWeaponEffects(p.user_id), 'hpRegenHour', 'pts')) * od; // Flayn, arme
+      const flayn = (relSum(relBonuses(p.user_id), 'hpRegenHour') + fx.sumOf(userKitEffects(p.user_id), 'hpRegenHour', 'pts')) * od; // Flayn, arme, objet
       const hh = playerHp(p.user_id);
       if (!hh) continue;
       let gain = (bonusRate(p.faction, p.territory) + flayn) * h;
@@ -1988,7 +2028,7 @@ module.exports = function createCampaign(ctx) {
     if (!hpOn()) return null;
     const h = hpOfPlayer(userId);
     if (!h) return null;
-    return { ...h, heal: bestStaffHeal(userId), selfHeal: 0, poisoned: !!ps?.poisoned };
+    return { ...h, heal: bestStaffHeal(userId), selfHeal: 0, poisoned: !!ps?.poisoned, fatigue: fatiguePayload(userId, t) };
   }
 
   // Poids de la renommée : renownPower par niveau jusqu'au niveau renownSoftCap, puis renownPowerAfter (rendements décroissants).
@@ -2308,7 +2348,7 @@ module.exports = function createCampaign(ctx) {
           spendGen(row, cur, t, path.length);
           moveGeneral(row, home);
         }
-        genFight(row, cur, hb, 'defense', t, isLord(row.gid) && home === seatOf(row.faction)); // un seigneur défend toujours sa capitale
+        genFight(row, cur, hb, 'defense', t, isLord(row) && home === seatOf(row.faction)); // un seigneur défend toujours sa capitale
         continue;
       }
       // Ordre d'un joueur : le général le suit jusqu'au bout (ou jusqu'à ce qu'il devienne impossible).
@@ -2317,12 +2357,12 @@ module.exports = function createCampaign(ctx) {
       // Soigneur : une fois par tour, soigne l'allié le plus blessé sur son territoire (général ou joueur), lui compris.
       if (hpOn() && genHeal(row, cur, t, turn)) continue;
       // Seigneur dans sa capitale : il n'en bouge pas.
-      if (isLord(row.gid) && seatOf(row.faction) && row.territory === seatOf(row.faction) && owners.get(row.territory) === row.faction) continue;
+      if (isLord(row) && seatOf(row.faction) && row.territory === seatOf(row.faction) && owners.get(row.territory) === row.faction) continue;
       // Engagé dans un combat là où il se trouve : il reste jusqu'à la fin (partir annulerait ses actions).
       const hereB = q.openBattle.get(row.territory);
       if (hereB && q.generalContribed.get(hereB.id, row.gid)) continue;
       // Renfort : un général d'une faction en perdition défend un territoire de sa faction attaqué, là où il est ou à côté.
-      if (row.faction && PLAYABLE.has(row.faction) && !isLord(row.gid) && phase(t) === 'open' && warState(owners).desperate.has(row.faction)) {
+      if (row.faction && PLAYABLE.has(row.faction) && !isLord(row) && phase(t) === 'open' && warState(owners).desperate.has(row.faction)) {
         const spot = [row.territory, ...neighbors(row.territory)].find((id) => {
           const ob = q.openBattle.get(id);
           return ob && ob.defender === row.faction && ob.attacker !== row.faction && owners.get(id) === row.faction && !q.generalContribed.get(ob.id, row.gid);
@@ -2604,20 +2644,20 @@ module.exports = function createCampaign(ctx) {
       notify(uid, 'general_defeated', { general: row.gid, ...paid });
     }
     for (const uid of foes) {
-      if (isLord(row.gid)) st(uid, 'lords_slain');
+      if (isLord(row)) st(uid, 'lords_slain');
       if (row.faction === CH.faction && row.gid !== CH.lord && row.gid !== CH.immaculate) st(uid, 'knights_slain');
       if (row.gid === G.serpents.finalBoss) st(uid, 'epimenides_slain');
     }
     if (row.gid === CH.immaculate) return null; // l'Immaculée ne tombe qu'à son dernier assaut repoussé
     if (row.gid === CH.lord && b.territory === CH.seat && ownersMap().get(CH.seat) !== CH.faction) return awaken(winner, t);
-    const seat = isLord(row.gid) ? seatOf(row.faction) : null;
+    const seat = isLord(row) ? seatOf(row.faction) : null;
     if (seat && b.territory !== seat && ownersMap().get(seat) === row.faction) { // vaincu en campagne : il rentre à sa capitale, vivant
       moveGeneral(row, seat);
       q.dropOrder.run(row.gid);
       journal('lord_fallback', { general: row.gid, faction: row.faction, territory: seat }, t);
       return null;
     }
-    if (isLord(row.gid) && alliesOf(row).length) return protectLord(row, t, b.territory);
+    if (isLord(row) && alliesOf(row).length) return protectLord(row, t, b.territory);
     const cfg = GEN.get(row.gid);
     // Épargnable une fois par les factions de sa fiche ; une seconde fois seulement par sa faction d'origine (qui le récupère).
     const spareable = winner && PLAYABLE.has(winner) && winner !== row.faction
@@ -2709,7 +2749,7 @@ module.exports = function createCampaign(ctx) {
   function person(row) {
     const path = fx.pathOf(row);
     const eq = typeof row.user_id === 'number' ? equippedWeapon(row.user_id) : null;
-    return { id: row.user_id, faction: row.faction, territory: row.territory || null, classId: row.class, path, effects: [...fx.effectsOfPath(path), ...(eq ? weaponEffects(eq.weapon, row.class) : [])], level: renown(row.xp).level, weaponType: eq?.weapon.type || null };
+    return { id: row.user_id, faction: row.faction, territory: row.territory || null, classId: row.class, path, effects: [...fx.effectsOfPath(path), ...(eq ? weaponEffects(eq.weapon, row.class) : []), ...(typeof row.user_id === 'number' ? userGearEffects(row.user_id) : [])], level: renown(row.xp).level, weaponType: eq?.weapon.type || null };
   }
   // Un joueur correspond-il à un filtre d'effet ? { flying: true } : classe volante ; { lineage: [...] } : une de ces classes dans son arbre.
   const matchesFilter = (f, p) => !f || ((!f.flying || fx.isFlying(p.classId)) && (!f.lineage || p.path.some((c) => f.lineage.includes(c)))
@@ -2806,6 +2846,8 @@ module.exports = function createCampaign(ctx) {
       if (typeof id === 'string' && id.startsWith('g:')) return hpMult(genHpOf(gens.get(id.slice(2))).frac);
       return hpMult(playerHp(id)?.frac ?? 1);
     };
+    const fatCache = new Map();
+    const fatMemo = (uid) => { if (!fatCache.has(uid)) fatCache.set(uid, hpOnNow ? 1 - fatiguePowerPct(uid) / 100 : 1); return fatCache.get(uid); };
     // Contre-attaque : évaluée à l'ouverture de la bataille.
     const counter = b.boss_power === 0 && counterOn(b.attacker, T, owners0, b.started_at);
     const sums = { attack: 0, defense: 0 };
@@ -2888,6 +2930,7 @@ module.exports = function createCampaign(ctx) {
         power *= mult;
       }
       if (r.kind === 'action') power *= hpRowMult(r.user_id);
+      if (r.kind === 'action' && r.side === 'attack' && typeof r.user_id === 'number') power *= fatMemo(r.user_id); // fatigue
       const exiled = exiles.has(r.user_id);
       power *= capMult(r.faction, owners0) * (exiled ? 1 : lordMult(r.faction, r.side));
       if (!exiled) power *= 1 + despPct(r.faction, ws0) / 100; // Force du désespoir
@@ -3388,7 +3431,12 @@ module.exports = function createCampaign(ctx) {
     q.clearStates.run();
     db.exec('DELETE FROM territory_builds; DELETE FROM pings');
     q.clearFactionMeta.run();
-    q.dropTrophies.run(); // les armes mythiques remportées sont rendues
+    // Armes et objets mythiques lâchés par les généraux : temporaires, repris à la fin de la campagne (les autres restent).
+    const returned = new Map();
+    for (const r of q.trophiesHeld.all()) returned.set(r.user_id, [...(returned.get(r.user_id) || []), r.weapon]);
+    q.unequipTrophies.run();
+    q.dropTrophies.run();
+    for (const [uid, list] of returned) { notify(uid, 'trophies_returned', { items: list.join(',') }); ensureWeapons(uid); }
     q.dropLootChests.run(); // et les coffres de butin non ouverts disparaissent
     q.newCampaign.run(iso());
     // PV : activés à la première campagne d'une nouvelle saison (start = 'season').
@@ -3508,7 +3556,7 @@ module.exports = function createCampaign(ctx) {
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.faction === C.boss.faction) continue;
       if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
-      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g.gid), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
+      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
     }
     for (const list of occupants.values()) list.sort((a, b) => (b.me - a.me) || (b.level - a.level) || a.pseudo.localeCompare(b.pseudo));
     const campaign = currentCampaign();
@@ -3713,12 +3761,59 @@ module.exports = function createCampaign(ctx) {
     }
     return !ws.reach.has(T);
   }
-  // Fatigue : au-delà de `free` attaques menées dans la fenêtre, chaque attaque fait perdre `perBattle` PV de plus (plafonné).
-  const FAT = () => ({ windowHours: 3, free: 2, perBattle: 1, max: 6, ...(HP.fatigue || {}), ...(process.env.TEST_NO_FATIGUE === '1' ? { max: 0 } : {}) }); // TEST_NO_FATIGUE : tests
-  function fatigueOf(uid, t = Date.now(), extra = 0) {
+  // Fatigue : niveau = attaques menées (batailles réglées) dans la fenêtre, depuis le dernier repos complet, au-delà de `free`.
+  // Chaque niveau coûte `perBattle` PV de plus par attaque (plafonné à `max`) et retire `powerPct` % de puissance en attaque
+  // (plafonné à `powerMax`). Rester au niveau `exhaustLevel` ou plus pendant `exhaustAfterHours` d'affilée rend exténué :
+  // plus d'attaque pendant `exhaustedHours`.
+  const FAT = () => ({ windowHours: 6, free: 1, perBattle: 4, max: 20, powerPct: 8, powerMax: 40, exhaustLevel: 2, exhaustAfterHours: 6, exhaustedHours: 18, ...(HP.fatigue || {}),
+    ...(process.env.TEST_NO_FATIGUE === '1' ? { max: 0, powerPct: 0, exhaustLevel: 999 } : {}) }); // TEST_NO_FATIGUE : tests
+  const HOUR = 3_600_000;
+  const fatigueTimes = (uid, from) => q.attackTimes.all(uid, Math.max(from, Number(q.state.get(uid)?.fatigue_since || 0) + 1)).map((r) => r.at);
+  function fatigueLevel(uid, t = Date.now(), extra = 0) {
+    if (typeof uid !== 'number') return 0;
     const F = FAT();
-    const n = q.recentAttacks.get(uid, t - F.windowHours * 3_600_000).n + extra;
-    return Math.min(F.max, Math.max(0, n - F.free) * F.perBattle);
+    return Math.max(0, fatigueTimes(uid, t - F.windowHours * HOUR).filter((x) => x <= t).length + extra - F.free);
+  }
+  const fatigueOf = (uid, t = Date.now(), extra = 0) => Math.min(FAT().max, fatigueLevel(uid, t, extra) * FAT().perBattle);
+  const fatiguePowerPct = (uid, t = Date.now()) => Math.min(FAT().powerMax, fatigueLevel(uid, t) * FAT().powerPct);
+  // Depuis combien de temps le niveau de fatigue est resté au moins à `exhaustLevel`, sans interruption jusqu'à t (0 sinon).
+  function heavyFatigueMs(uid, t = Date.now()) {
+    const F = FAT();
+    const W = F.windowHours * HOUR;
+    const k = F.free + F.exhaustLevel;
+    const times = fatigueTimes(uid, t - F.exhaustAfterHours * HOUR - W).filter((x) => x <= t);
+    let start = null;
+    let end = -Infinity;
+    for (let i = 0; i + k - 1 < times.length; i += 1) {
+      const a = times[i + k - 1];
+      const z = times[i] + W;
+      if (a > end) start = a; // nouvel intervalle (sinon il prolonge le précédent)
+      end = Math.max(end, z);
+    }
+    return start != null && start <= t && t < end ? t - start : 0;
+  }
+  // Exténué : jusqu'à quand (0 sinon). Le passage à l'état exténué se constate ici, puis tient même après un repos.
+  function exhaustedUntil(uid, t = Date.now()) {
+    if (typeof uid !== 'number' || !hpOn()) return 0;
+    const until = Number(q.state.get(uid)?.exhausted_until || 0);
+    if (until > t) return until;
+    const F = FAT();
+    if (heavyFatigueMs(uid, t) < F.exhaustAfterHours * HOUR) return 0;
+    const u = t + F.exhaustedHours * HOUR;
+    q.setExhausted.run(u, t, uid); // la fatigue repart de zéro
+    notify(uid, 'exhausted', { hours: F.exhaustedHours });
+    const ch = q.char.get(uid);
+    if (ch) journal('exhausted', { pseudo: ch.pseudo, faction: effFaction(uid) || ch.faction }, t);
+    return u;
+  }
+  // Fatigue d'un joueur pour l'interface.
+  function fatiguePayload(uid, t = Date.now()) {
+    const F = FAT();
+    const level = fatigueLevel(uid, t);
+    const ex = exhaustedUntil(uid, t);
+    const heavy = level >= F.exhaustLevel ? heavyFatigueMs(uid, t) : 0;
+    return { level, hpCost: fatigueOf(uid, t, 1), powerPct: fatiguePowerPct(uid, t), exhaustedUntil: ex || null,
+      exhaustAt: heavy && !ex ? t - heavy + F.exhaustAfterHours * HOUR : null, counted: fatigueTimes(uid, t - F.windowHours * HOUR).length };
   }
 
   // Faction minoritaire : moins de territoires que la moyenne des factions jouables encore en jeu.
@@ -3771,7 +3866,7 @@ module.exports = function createCampaign(ctx) {
     const item = (g, state) => {
       const cfg = GEN.get(g.gid);
       const n = pts.get(g.gid) || 0;
-      return { id: g.gid, name: cfg.name, avatar: cfg.avatar, faction: g.faction || null, origin: cfg.faction || null, state, lord: isLord(g.gid), class: genClass(g.gid), territory: g.territory || null, points: n, level: relLevel(n) };
+      return { id: g.gid, name: cfg.name, avatar: cfg.avatar, faction: g.faction || null, origin: cfg.faction || null, state, lord: isLord(g), class: genClass(g.gid), territory: g.territory || null, points: n, level: relLevel(n) };
     };
     const allied = rows.filter((g) => side && g.status === 'alive' && g.faction === side).map((g) => item(g, 'allied'));
     const gone = rows.filter((g) => side && GEN.get(g.gid).faction === side && !(g.status === 'alive' && g.faction === side))
@@ -3894,7 +3989,11 @@ module.exports = function createCampaign(ctx) {
       if (ws.coalition.has(side)) out.push({ type: 'perk', perk: 'coalition', faction: ws.dominant, tone: 'buff' });
       if (ws.leader && ws.leader !== side) out.push({ type: 'perk', perk: 'bounty', faction: ws.leader, n: CBB.rewardPct, tone: 'buff' });
     }
-    if (hpOn() && ps && ps.status !== 'dead') { const fat = fatigueOf(userId, Date.now(), 1); if (fat) out.push({ type: 'perk', perk: 'fatigue', n: fat, tone: 'debuff' }); }
+    if (hpOn() && ps && ps.status !== 'dead') {
+      const fp = fatiguePayload(userId);
+      if (fp.exhaustedUntil) out.push({ type: 'exhausted', until: fp.exhaustedUntil, tone: 'debuff' });
+      else if (fp.level || fp.hpCost) out.push({ type: 'fatigue', level: fp.level, hp: fp.hpCost, pct: fp.powerPct, exhaustAt: fp.exhaustAt, tone: 'debuff' });
+    }
     if (side && capitalLost(side, ownersMap())) out.push({ type: 'capitalLost', pct: C.capital.lossPct || 0, tone: 'debuff' });
     if (exiled) out.push({ type: 'exile', pct: Math.round((1 - (C.exile.rewardMultiplier ?? 1)) * 100), tone: 'debuff' });
     if ((ps?.reward_debuff || 0) > 0) out.push({ type: 'rewardDebuff', n: ps.reward_debuff, tone: 'debuff' });
@@ -3987,7 +4086,7 @@ module.exports = function createCampaign(ctx) {
   function genModsOf(row) {
     const out = [];
     for (const id of genPath(row.gid)) if (config.classes.find((c) => c.id === id)?.effectText) out.push({ type: 'class', class: id, tone: 'buff' });
-    if (isLord(row.gid)) out.push({ type: 'lordGen', tone: 'buff' });
+    if (isLord(row)) out.push({ type: 'lordGen', tone: 'buff' });
     if (row.faction && PLAYABLE.has(row.faction) && activeBuff(row.faction)) out.push({ type: 'lord', faction: row.faction, until: buffUntil(row.faction), tone: 'buff' });
     if (row.faction && PLAYABLE.has(row.faction) && capitalLost(row.faction, ownersMap())) out.push({ type: 'capitalLost', pct: C.capital.lossPct || 0, tone: 'debuff' });
     if (row.status === 'alive' && hpOn()) { const h = genHpOf(row); const m = hpMalus(h.frac); if (m) out.push({ type: 'hpLow', pct: m, hp: hpPct(h), tone: 'debuff' }); }
@@ -4253,6 +4352,7 @@ module.exports = function createCampaign(ctx) {
         if (owner === ch.faction || guardians[ch.faction] === owner) throw new HttpError(409, 'invalid_action');
         const lockNeed = healLockNeed(user.id);
         if (lockNeed) throw new HttpError(409, 'needs_heal');
+        if (exhaustedUntil(user.id, t)) throw new HttpError(409, 'exhausted');
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
         if (shieldUntil(here, owners, t)) throw new HttpError(409, 'untouchable');
         if (phase(t) === 'closing') throw new HttpError(409, 'campaign_closing');
@@ -4339,6 +4439,18 @@ module.exports = function createCampaign(ctx) {
         score(user.id, C.ranking.combat);
         if (side === 'attack') onEvent(user.id, 'battalion');
         st(user.id, 'hires');
+      } else if (action === 'rest') {
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        if (owner !== effFaction(user.id)) throw new HttpError(409, 'invalid_action');
+        if (battle) throw new HttpError(409, 'battle_here');
+        const h = playerHp(user.id, ps, ch);
+        const counted = fatigueTimes(user.id, t - FAT().windowHours * HOUR);
+        if (h.cur >= h.max && !counted.length) throw new HttpError(409, 'rest_useless');
+        bonus = spend(ps, t);
+        const before = fatigueLevel(user.id, t);
+        if (counted.length) q.setFatigueSince.run(counted[0], user.id); // l'attaque la plus ancienne ne compte plus
+        const healed = h.cur < h.max ? healPlayer(user.id, Number(HP.restHp) || 1) : null;
+        relFx.push({ kind: 'rest', hp: healed ? 1 : 0, from: before, to: fatigueLevel(user.id, t) });
       } else if (action === 'heal') {
         // Soigner avec un bâton (Heal, Mend) : 1 action, un allié présent sur le même territoire (joueur ou général), jamais soi-même.
         // Sans Moine dans son arbre de classes, le soin est divisé par deux. Le bâton perd une utilisation.
@@ -4520,6 +4632,10 @@ module.exports = function createCampaign(ctx) {
       const row = q.weaponRow.get(Number(id));
       const w = row && row.user_id === user.id ? WEAP.get(row.weapon) : null;
       if (!w) throw new HttpError(400, 'invalid_weapon');
+      if (w.gear) { // objet : emplacement « objet », toutes les classes
+        q.setGear.run(row.id, user.id);
+        return reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id), targets: itemTargets(user.id), armory: armoryOf(user.id) });
+      }
       if (w.type === 'staff') throw new HttpError(409, 'staff_not_equippable');
       if (isBroken(w, row)) throw new HttpError(409, 'weapon_broken');
       if (!usableTypes(ch.class, fx.pathOf(q.char.get(user.id)), user.id).has(w.type)) throw new HttpError(409, 'weapon_type_locked');
@@ -4612,7 +4728,7 @@ module.exports = function createCampaign(ctx) {
       if (q.takeTreasure.run(c.id).changes !== 1) throw new HttpError(409, 'no_treasure');
       const loot = treasureLoot(c.rarity);
       for (const it of loot) giveItem(user.id, it);
-      const weapons = c.weapon ? [c.weapon].filter((id) => WEAP.has(id)) : treasureWeapons(c.rarity);
+      const weapons = c.weapon ? [c.weapon, ...(c.rarity === 'mythic' ? treasureWeapons('mythic') : [])].filter((id) => WEAP.has(id)) : treasureWeapons(c.rarity);
       const cid = currentCampaign().id;
       for (const id of weapons) {
         const w = WEAP.get(id);
@@ -4644,6 +4760,11 @@ module.exports = function createCampaign(ctx) {
         if (h.cur >= h.max) throw new HttpError(409, 'hp_full');
         q.invTake.run(user.id, item);
         effect = { hp: healPlayer(user.id, it.hp === 'full' ? h.max : it.hp) };
+      } else if (it.cureFatigue) {
+        if (!fatigueTimes(user.id, t - FAT().windowHours * HOUR).length) throw new HttpError(409, 'no_fatigue');
+        q.invTake.run(user.id, item);
+        q.setFatigueSince.run(t, user.id);
+        effect = { fatigue: 0 };
       } else if (it.battlePowerPct) {
         // Bannière de ralliement : +X % de puissance pour ma faction dans cette bataille (une bannière par faction et par bataille).
         const b = battleHere();
@@ -4812,6 +4933,7 @@ module.exports = function createCampaign(ctx) {
       const { target } = await readJson(req);
       const { user, ps, ch, t } = actor(req);
       mustBeAlive(ps);
+      if (exhaustedUntil(user.id, t)) throw new HttpError(409, 'exhausted');
       const { battle, list } = strikeTargets(user.id, t);
       const tg = list.find((r) => r.pseudo === target);
       if (!battle || !tg) throw new HttpError(409, 'strike_target');
@@ -4821,7 +4943,7 @@ module.exports = function createCampaign(ctx) {
       let dmg = 0;
       let crit = false;
       for (let i = 0; i < gear.hits; i += 1) {
-        const c = !isSturdy(tg.class) && strikeCrit(gear);
+        const c = !isSturdy(tg.class) && strikeCrit(gear, tg.user_id);
         crit = crit || c;
         dmg += strikeOn(user.id, tg.user_id, c, gear);
       }
@@ -4889,7 +5011,7 @@ module.exports = function createCampaign(ctx) {
         send(res, 200, {
           type: 'general', id: gid, name: cfg.name, avatar: cfg.avatar, faction: g.faction || null, origin: cfg.faction || null, home: cfg.home || null,
           territory: g.territory || null, path: cfg.path, class: genClass(gid), level: genLevel(g), status: g.status, spared: !!g.spared, spareAgain: g.spared === 1 && cfg.faction && PLAYABLE.has(cfg.faction) && g.faction !== cfg.faction ? cfg.faction : null,
-          spare: cfg.spare || [], alwaysSpare: cfg.alwaysSpare || [], weapon: cfg.weapon || null, trophy: trophyInfo(gid), coef: cfg.coef, lord: isLord(gid), mods: genModsOf(g),
+          spare: cfg.spare || [], alwaysSpare: cfg.alwaysSpare || [], weapon: cfg.weapon || null, trophy: trophyInfo(gid), gearInfo: trophyInfo(gid, genGear(gid)), coef: cfg.coef, lord: isLord(g), mods: genModsOf(g),
           closest: closestOfGeneral(gid), ...orderPayload(user.id, g),
           hp: hpOn() && g.status === 'alive' ? (() => { const h = genHpOf(g); return { hp: h.cur, max: h.max, pct: hpPct(h) }; })() : null,
           others: g.status === 'alive' && g.territory ? otherSources(genPerson(g), g.faction, g.territory) : null,
@@ -4902,7 +5024,7 @@ module.exports = function createCampaign(ctx) {
       const cid = currentCampaign().id;
       const sc = q.myScore.get(cid, ch.user_id)?.score || 0;
       send(res, 200, {
-        type: 'player', weapon: (ensureWeapons(ch.user_id), equippedWeapon(ch.user_id)?.weapon.id || null), pseudo: ch.pseudo, formerPseudo: ch.former_pseudo || null, avatar: ch.avatar, faction: ch.faction, exile: ps?.exile_faction || null, territory: ps?.territory || null, class: ch.class, path: fx.pathOf(ch),
+        type: 'player', weapon: (ensureWeapons(ch.user_id), equippedWeapon(ch.user_id)?.weapon.id || null), gear: equippedGear(ch.user_id)?.weapon.id || null, pseudo: ch.pseudo, formerPseudo: ch.former_pseudo || null, avatar: ch.avatar, faction: ch.faction, exile: ps?.exile_faction || null, territory: ps?.territory || null, class: ch.class, path: fx.pathOf(ch),
         level: renown(ch.xp).level, birthday: ch.birthday, score: sc, rank: sc > 0 ? q.betterScores.get(cid, sc).n + 1 : null,
         distinctions: distinctionsOf(ch.user_id), feats: featsOf(ch.user_id), status: ps?.status || null, me: ch.user_id === user.id, mods: modsOf(ch.user_id), others: playerOthers(ch.user_id),
         hp: hpOn() && ps && ps.status !== 'dead' ? (({ hp, max, pct }) => ({ hp, max, pct }))(hpOfPlayer(ch.user_id)) : null,

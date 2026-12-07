@@ -9918,6 +9918,10 @@
             {
               "fr": "Tomes rares nettement renforcés, bien au-dessus de leur version de base (les mages restent fragiles : pas de PV max). Bolganone : +15 % d'attaque, Strike down! +3 dégâts. Lame de vent : +10 % d'attaque, -20 % aux volants. Thoron : +10 % d'attaque, -25 % aux classes lourdes. Lame de glace : +12 % de défense, -10 % d'attaque aux ennemis. Sagittae : +9 % en attaque et en défense, 3 PV rendus après chaque bataille.",
               "en": "Rare tomes strongly buffed, well above their basic version (mages stay frail: no max HP). Bolganone: +15% attack, Strike down! +3 damage. Cutting Gale: +10% attack, -20% to fliers. Thoron: +10% attack, -25% to heavy classes. Ice Blade: +12% defence, -10% attack to enemies. Sagittae: +9% attack and defence, 3 HP restored after each battle."
+            },
+            {
+              "fr": "Boutique fermée pendant une bataille : tant que ton attaque ou ta défense est en cours sur ton territoire, tu ne peux plus rien acheter.",
+              "en": "Shop closed during a battle: while your attack or defence is underway on your territory, you cannot buy anything."
             }
           ]
         },

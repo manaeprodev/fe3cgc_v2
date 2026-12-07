@@ -1088,5 +1088,7 @@
   "error.not_birthday": "It is not their birthday today.",
   "error.already_wished": "You already wished them a happy birthday today.",
   "camp.meTag": "You",
-  "profile.equipment": "Equipment"
+  "profile.equipment": "Equipment",
+  "error.in_combat": "In the middle of a battle: you cannot buy while your attack or defence is underway here.",
+  "inv.shopLocked": "Shop closed during a battle: you are engaged in the fight on your territory."
 }

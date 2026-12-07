@@ -71,6 +71,25 @@ const notes = async (n) => (await C[n]('/notifications')).d.notifications;
     check('pas assez d\'or : refusé', r.s === 409 && r.d.error === 'not_enough_gold' && gold('Rouge1') === 550);
     r = await C.Rouge1('/shop/buy', { item: 'fog' });
     check('le brouillard ne se vend pas', r.s === 400 && r.d.error === 'invalid_item');
+    // Engagé dans une bataille (action en cours sur place) : boutique fermée.
+    run('UPDATE characters SET gold = 5000 WHERE user_id = ?', uid('Rouge2'));
+    const cbT = MAP.territories.find((t) => t.faction === 'bleue' && !ANNEX.has(t.id) && !GAME.generals.roster.some((g) => g.home === t.id)).id;
+    place('Rouge2', cbT);
+    const cbB = withDb((d) => {
+      const cid = d.prepare('SELECT id FROM campaigns WHERE ended_at IS NULL').get().id;
+      const now = Date.now();
+      const id = Number(d.prepare('INSERT INTO battles (campaign_id, territory, attacker, defender, boss_power, started_at, ends_at) VALUES (?, ?, ?, ?, 0, ?, ?)').run(cid, cbT, 'rouge', 'bleue', now, now + 3_600_000).lastInsertRowid);
+      d.prepare("INSERT INTO contributions (battle_id, territory, user_id, faction, side, power, created_at, expires_at, kind, streak) VALUES (?, ?, ?, 'rouge', 'attack', 1, ?, NULL, 'action', 0)").run(id, cbT, uid('Rouge2'), now);
+      return id;
+    });
+    r = await C.Rouge2('/inventory');
+    check('en pleine bataille : la boutique est marquée fermée', r.s === 200 && r.d.shop.length > 0 && r.d.shop.every((x) => x.locked === 'in_combat'), JSON.stringify(r.d.shop?.[0]));
+    r = await C.Rouge2('/shop/buy', { item: 'vulnerary' });
+    check('… et l\'achat est refusé', r.s === 409 && r.d.error === 'in_combat' && gold('Rouge2') === 5000, JSON.stringify([r.s, r.d.error]));
+    run('DELETE FROM contributions WHERE battle_id = ?', cbB);
+    run('DELETE FROM battles WHERE id = ?', cbB);
+    r = await C.Rouge2('/shop/buy', { item: 'vulnerary' });
+    check('hors bataille : l\'achat repasse', r.s === 200 && gold('Rouge2') === 4500, JSON.stringify([r.s, r.d.error]));
 
     console.log('# Soins');
     place('Rouge1', 'gerth'); // pas de général soigneur ici (ils soignent les alliés blessés)

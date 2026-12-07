@@ -2171,16 +2171,16 @@ async function showProfile(target) {
   const pathHtml = (d.path || []).map((c) => `<span class="path-step">${classIcon(klass(c))}<small>${esc(className(c))}</small></span>`).join('<span class="path-arrow">\u203A</span>');
   const img = d.type === 'general' ? esc(d.avatar) : avatarUrl(d.avatar);
   const row = (k, v) => (v === null || v === undefined || v === '' ? '' : `<div class="pf-row"><span>${esc(k)}</span><b>${v}</b></div>`);
-  const stat = (k, v) => (v === null || v === undefined || v === '' ? '' : `<div class="pf-stat"><span>${esc(k)}</span><b>${v}</b></div>`);
-  // Équipement : une carte par emplacement (arme, objet), cliquable pour la fiche ; pour un général, où en est son butin.
+  // Arme ou objet : nom et petit i (fiche détaillée), puis rareté et, pour un général, où en est son butin.
   const lootState = (x) => (!x ? '' : x.holder ? `\u{1F3C6} ${esc(x.holder)}` : esc(t(!x.drop ? 'weap.noDrop' : x.chest ? 'weap.inChest' : 'weap.dropsOnDeath')));
-  const equipCard = (slot, id, info) => {
+  const equipRow = (slot, id, info) => {
     const w = id && weaponDef(id);
     if (!w) return '';
-    return `<button type="button" class="pf-eq rar-${esc(w.rarity || 'common')}" data-weapinfo="${esc(id)}">${weaponImg(w, 'pf-eq-img')}<span class="pf-eq-body"><small>${esc(slot)}</small><b>${esc(loc(w.name))}</b>
-      <span class="pf-eq-meta"><span class="pill rar-${esc(w.rarity || 'common')}">${esc(t(`weap.rarity.${w.rarity || 'common'}`))}</span>${info ? `<em>${lootState(info)}</em>` : ''}</span></span><span class="pf-eq-more" aria-hidden="true">\u203A</span></button>`;
+    const r = w.rarity || 'common';
+    return `<div class="pf-row pf-eqrow"><span>${esc(slot)}</span><b><button type="button" class="pf-weapon linkish" data-weapinfo="${esc(id)}" aria-label="${esc(loc(w.name))} : ${esc(t('weapSrc.title'))}">${weaponImg(w)} <span class="pf-wname">${esc(loc(w.name))}</span> <i class="pf-i" aria-hidden="true">i</i></button>
+      <small class="pf-sub">${r !== 'common' || info ? `<span class="pill rar-${esc(r)}">${esc(t(`weap.rarity.${r}`))}</span>` : ''}${info ? ` ${lootState(info)}` : ''}</small></b></div>`;
   };
-  const equipHtml = equipCard(t('weap.equipped'), d.trophy?.weapon || d.weapon, d.trophy) + equipCard(t('weap.slotGear'), d.gearInfo?.weapon || d.gear, d.gearInfo);
+  const equipHtml = equipRow(t('weap.equipped'), d.trophy?.weapon || d.weapon, d.trophy) + equipRow(t('weap.slotGear'), d.gearInfo?.weapon || d.gear, d.gearInfo);
   const statusTxt = d.type === 'general' ? t(`profile.status.${d.status}`) : '';
   const dists = [...(d.distinctions || []).map(distPill), ...[...(d.feats || [])].sort((a, b) => b.tier - a.tier).map((x) => featPill(x).replace('data-feat=', `data-tier="${x.tier}" data-feat=`))].join('');
   const overlay = document.createElement('div');
@@ -2200,18 +2200,18 @@ async function showProfile(target) {
     </div>
     <div class="pf-body">
       <div class="pf-class">${classIcon(klass(d.class))}<div><b>${esc(className(d.class))}</b><small>${esc(t('menu.playerRenown', { level: d.level }))}</small></div></div>
-      <div class="pf-stats">
-        ${stat(t('profile.birthday'), d.birthday ? esc(fmtDate(d.birthday)) : null)}
-        ${d.type === 'player' ? stat(t('profile.score'), `${fmtNum(d.score)}${d.rank ? ` <small class="muted">#${d.rank}</small>` : ''}`) : ''}
-        ${d.type === 'general' ? stat(t('profile.statusLabel'), esc(statusTxt)) : ''}
-        ${d.type === 'general' && d.home ? stat(t('profile.home'), esc(loc(state.config.map.territories.find((x) => x.id === d.home)?.name))) : ''}
-        ${d.type === 'player' && d.relation ? stat(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
-        ${d.type === 'general' && (d.spare || []).length && !d.spared ? stat(t('profile.spare'), d.spare.map((f) => flag(f)).join(' ')) : ''}
-        ${d.type === 'general' && d.spareAgain ? stat(t('profile.spare'), flag(d.spareAgain) + ' <small>' + esc(t('profile.spareAgain')) + '</small>') : ''}
-        ${d.type === 'general' && d.spared && (d.alwaysSpare || []).length ? stat(t('profile.spare'), d.alwaysSpare.map((f) => flag(f)).join(' ') + ' <small>' + esc(t('profile.spareAlways')) + '</small>') : ''}
-        ${d.hp ? `<div class="pf-stat wide"><span>${esc(t('hp.label'))}</span><b>${heartImg(false, 'tiny')} ${d.hp.hp} / ${d.hp.max}</b><i class="hpbar ${d.hp.pct < 25 ? 'crit' : d.hp.pct < 50 ? 'low' : ''}"><b style="width:${d.hp.pct}%"></b></i></div>` : ''}
+      <div class="pf-list">
+        ${row(t('profile.birthday'), d.birthday ? esc(fmtDate(d.birthday)) : null)}
+        ${d.type === 'player' ? row(t('profile.score'), `${fmtNum(d.score)}${d.rank ? ` <small class="muted">· #${d.rank}</small>` : ''}`) : ''}
+        ${d.hp ? row(t('hp.label'), `${d.hp.hp} / ${d.hp.max} <i class="hpbar inline ${d.hp.pct < 25 ? 'crit' : d.hp.pct < 50 ? 'low' : ''}"><b style="width:${d.hp.pct}%"></b></i>`) : ''}
+        ${d.type === 'general' ? row(t('profile.statusLabel'), esc(statusTxt)) : ''}
+        ${d.type === 'general' && d.home ? row(t('profile.home'), esc(loc(state.config.map.territories.find((x) => x.id === d.home)?.name))) : ''}
+        ${d.type === 'general' && (d.spare || []).length && !d.spared ? row(t('profile.spare'), d.spare.map((f) => flag(f)).join(' ')) : ''}
+        ${d.type === 'general' && d.spareAgain ? row(t('profile.spare'), flag(d.spareAgain) + ' ' + esc(t('profile.spareAgain'))) : ''}
+        ${d.type === 'general' && d.spared && (d.alwaysSpare || []).length ? row(t('profile.spare'), d.alwaysSpare.map((f) => flag(f)).join(' ') + ' ' + esc(t('profile.spareAlways'))) : ''}
+        ${d.type === 'player' && d.relation ? row(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
+        ${equipHtml}
       </div>
-      ${equipHtml ? `<h3>${esc(t('profile.equipment'))}</h3><div class="pf-equip">${equipHtml}</div>` : ''}
       ${ordersHtml(d)}
       ${closestHtml(d)}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
@@ -2363,7 +2363,7 @@ async function renderInventory() {
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
-    const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`;
+    const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price || x.locked ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`;
     // Armes en boutique : icône du type, rareté, et si ta classe la manie.
     const usableNow = new Set(arm.usableTypes || []);
     const weaponCard = (x) => { const w = weaponDef(x.id); if (!w) return ''; return `<div class="item-card weapon-card ${w.rarity !== 'common' ? 'rare' : ''}">${weaponImg(w, 'item-icon')}<div class="item-text"><strong>${esc(loc(w.name))} <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${w.gear || usableNow.has(w.type) ? '' : ` <span class="pill muted">${esc(t('weap.notYours'))}</span>`}</strong><small>${esc(loc(weaponType(w.type)?.name))} · ${esc(loc(w.description))}</small></div>${buyBtn(x)}</div>`; };
@@ -2406,7 +2406,7 @@ async function renderInventory() {
       if (d) detail = `<div class="inv-detail-head"><img class="inv-detail-img" src="${esc(d.icon)}" alt=""><div><strong>${esc(itemName(x.id))}</strong><div>${d.rare ? `<span class="pill rare-pill">${esc(t('inv.rare'))}</span> ` : ''}<span class="pill">×${x.qty}</span></div></div></div><p class="small">${esc(loc(d.description))}</p>${x.readyAt ? `<p class="muted small">${withTimer('inv.readyIn', {}, x.readyAt)}</p>` : ''}<div class="row">${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button>${x.sell != null ? `<button type="button" class="btn compact ghost" data-sell-item="${esc(x.id)}">${esc(t('inv.sell', { gold: fmtNum(x.sell) }))}</button>` : ''}</div>`;
       if (d) hasDetail = true;
     }
-    view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}
+    view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}${data.shop.some((x) => x.locked) ? `<p class="note">\u{2694}\uFE0F ${esc(t('inv.shopLocked'))}</p>` : ''}
       ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
       ${odShop.length ? `<details class="card od-shop"><summary><h2>\u{26A1} ${esc(t('inv.odShop'))} <small class="muted">(${odShop.length})</small></h2></summary><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></details>` : ''}
       <section class="card eq-card"><h2>${esc(t('weap.equipment'))}</h2>

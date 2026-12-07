@@ -1136,6 +1136,8 @@ module.exports = function createCampaign(ctx) {
   }
   const giveItem = (userId, item, n = 1) => { if (ITEM.has(item) && n > 0) q.invAdd.run(userId, item, n); };
   // Prix en boutique : moitié prix pendant l'Overdrive pour les factions en Overdrive+ (minoritaires, coalition).
+  // Engagé dans une bataille : action d'attaque ou de défense en cours sur le territoire où l'on se trouve.
+  const inCombat = (userId, t = Date.now()) => { const ps = q.state.get(userId); return !!ps && ps.status === 'alive' && !!ps.territory && q.myEngagements.get(userId, ps.territory, t).n > 0; };
   function shopOf(userId, t = Date.now()) {
     const cut = overdriveOf(userId, t) === 'plus' ? IT.shopOverdriveDiscountPct || 0 : 0;
     const regular = IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
@@ -1151,7 +1153,8 @@ module.exports = function createCampaign(ctx) {
       ...(config.weapons || []).filter((w) => w.price > 0).map((w) => ({ id: w.id, weapon: true, base: w.price, price: Math.round(w.price * (1 - cut / 100)), discountPct: cut })),
       ...(overdriveOf(userId, t) ? (config.weapons || []).filter((w) => w.overdrivePrice > 0).map((w) => ({ id: w.id, weapon: true, base: w.overdrivePrice, price: Math.round(w.overdrivePrice * (1 - cut / 100)), discountPct: cut, overdrive: true })) : []),
     ];
-    return [...regular, ...keepSecret, ...od.filter((x) => !keptIds.has(x.id)), ...weapons];
+    const list = [...regular, ...keepSecret, ...od.filter((x) => !keptIds.has(x.id)), ...weapons];
+    return inCombat(userId, t) ? list.map((x) => ({ ...x, locked: 'in_combat' })) : list; // engagé dans une bataille : boutique fermée
   }
   // Brouillard actif sur un territoire (et nettoyé s'il a expiré).
   function fogAt(T, t = Date.now()) {
@@ -4778,6 +4781,7 @@ module.exports = function createCampaign(ctx) {
       const { user, t } = actor(req);
       const offer = shopOf(user.id, t).find((x) => x.id === item && !!x.weapon === !!weapon);
       if (!offer) throw new HttpError(400, 'invalid_item');
+      if (offer.locked) throw new HttpError(409, offer.locked);
       if (!pay(user.id, offer.price, 'shop')) throw new HttpError(409, 'not_enough_gold');
       if (offer.weapon) { q.addWeapon.run(user.id, item, WEAP.get(item).uses ?? null); ensureWeapons(user.id); } else giveItem(user.id, item);
       reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id, t), targets: itemTargets(user.id, t), armory: armoryOf(user.id) });

@@ -1119,7 +1119,7 @@ module.exports = function createCampaign(ctx) {
   // ------------------------------------------------------------ Objets : inventaire, boutique, brouillard, dons
   const IT = { giftHours: 4, giftActiveDays: 2, giftPool: {}, shopOverdriveDiscountPct: 50, list: [], ...(config.items || {}) };
   const ITEM = new Map(IT.list.map((x) => [x.id, x]));
-  const inventoryOf = (userId) => q.invAll.all(userId).filter((r) => ITEM.has(r.item)).map((r) => ({ id: r.item, qty: r.qty }));
+  const inventoryOf = (userId) => q.invAll.all(userId).filter((r) => ITEM.has(r.item)).map((r) => ({ id: r.item, qty: r.qty, sell: itemSellPrice(r.item) }));
   const gameMs = (minutes) => Math.round((minutes * TURN_MS) / C.turnMinutes);
   function itemTargets(userId, t = Date.now()) {
     const ps = q.state.get(userId);
@@ -1349,6 +1349,8 @@ module.exports = function createCampaign(ctx) {
   const AURA_CAP = C.classEffects.auraCap ?? 25;
   // ------------------------------------------------------------ Armes (config « weapons », « weaponTypes », « equipment »)
   const WEAP = new Map((config.weapons || []).map((w) => [w.id, w]));
+  // Arme devenue durable (Gantelets résistants, patch 3.2) : les exemplaires déjà possédés reçoivent leur solidité complète.
+  for (const w of WEAP.values()) if (w.durable && w.uses) db.prepare('UPDATE weapons_owned SET uses = ? WHERE weapon = ? AND uses IS NULL').run(w.uses, w.id);
   const EQ = { defaultWeapons: [], secondaryUnlocked: true, staffNoMonkFactor: 0.5, ...(config.equipment || {}) };
   const CLASS_BY_ID = new Map(config.classes.map((c) => [c.id, c]));
   // Type d'arme d'une classe : une valeur, ou { ifLineage, then, else } selon l'arbre de classes.
@@ -1409,15 +1411,15 @@ module.exports = function createCampaign(ctx) {
     const w = row && row.user_id === userId ? WEAP.get(row.weapon) : null;
     return w?.gear ? { row, weapon: w } : null;
   }
-  const gearEffects = (w, classId, types) => weaponEffects(w, classId).filter((e) => !e.ifTypes || e.ifTypes.some((x) => types.has(x)));
-  const userGearEffects = (userId, ch = q.char.get(userId)) => { const e = ch && equippedGear(userId, ch); return e ? gearEffects(e.weapon, ch.class, usableTypes(ch.class, fx.pathOf(ch), userId)) : []; };
+  const gearEffects = (w, classId, types, held = null) => weaponEffects(w, classId).filter((e) => (!e.ifTypes || e.ifTypes.some((x) => types.has(x))) && (!e.ifEquipped || e.ifEquipped.includes(held)));
+  const userGearEffects = (userId, ch = q.char.get(userId)) => { const e = ch && equippedGear(userId, ch); return e ? gearEffects(e.weapon, ch.class, usableTypes(ch.class, fx.pathOf(ch), userId), equippedWeapon(userId, ch)?.weapon.type || null) : []; };
   const userKitEffects = (userId, ch = q.char.get(userId)) => [...userWeaponEffects(userId, ch), ...userGearEffects(userId, ch)]; // arme + objet
   const genGear = (gid) => WEAP.get(GEN.get(gid)?.gear) || null;
   function genGearEffects(gid) {
     const w = genGear(gid);
     if (!w || process.env.TEST_NO_WEAPONS === '1') return [];
     const ty = weaponTypesOf(genClass(gid), genPath(gid));
-    return gearEffects(w, genClass(gid), new Set([ty.primary, ...ty.secondary].filter(Boolean)));
+    return gearEffects(w, genClass(gid), new Set([ty.primary, ...ty.secondary].filter(Boolean)), genWeaponType(gid));
   }
   const genWeapon = (gid) => WEAP.get(GEN.get(gid)?.weapon) || null;
   function genWeaponEffects(gid) {
@@ -1433,7 +1435,7 @@ module.exports = function createCampaign(ctx) {
     const staff = Math.max(0, ...q.weaponsOf.all(userId).map((r) => ({ r, w: WEAP.get(r.weapon) })).filter(({ r, w }) => w?.type === 'staff' && (r.uses == null || r.uses > 0)).map(({ w }) => fx.sumOf(w.effects || [], 'healBoost', 'pts')));
     return fx.sumOf(userKitEffects(userId), 'healBoost', 'pts') + staff;
   }
-  // Arme mythique : chaque action coûte un pourcentage des PV max, sans jamais descendre sous 1 PV.
+  // Arme mythique : chaque attaque ou défense coûte un pourcentage des PV max, sans jamais descendre sous 1 PV.
   function mythicCost(userId, pct = fx.sumOf(userWeaponEffects(userId), 'hpCost')) {
     if (!pct || !hpOn()) return 0;
     const h = playerHp(userId);
@@ -1478,7 +1480,7 @@ module.exports = function createCampaign(ctx) {
     return {
       weapons: q.weaponsOf.all(userId).filter((r) => WEAP.has(r.weapon)).map((r) => {
         const w = WEAP.get(r.weapon);
-        return { id: r.id, weapon: r.weapon, uses: r.uses, usable: !!w.gear || usable.has(w.type), ...(w.gear ? { gear: true } : {}), ...(w.durable ? { maxUses: w.uses, broken: isBroken(w, r), repair: repairCost(w, r.uses) } : {}), ...(r.campaign_id ? { trophy: true } : {}) };
+        return { id: r.id, weapon: r.weapon, uses: r.uses, usable: !!w.gear || usable.has(w.type), sell: weaponSellPrice(r, w), ...(w.gear ? { gear: true } : {}), ...(w.durable ? { maxUses: w.uses, broken: isBroken(w, r), repair: repairCost(w, r.uses) } : {}), ...(r.campaign_id ? { trophy: true } : {}) };
       }),
       equipped: { weapon: eq ? eq.row.id : null, gear: equippedGear(userId, ch)?.row.id || null },
       types: weaponTypesOf(ch.class, fx.pathOf(ch)),
@@ -1486,6 +1488,22 @@ module.exports = function createCampaign(ctx) {
       skill: skillInfo(userId, ch),
       monk: fx.pathOf(ch).includes('monk'),
     };
+  }
+  // Revente : equipment.sell.pct % de la valeur (prix en boutique, sinon prix de l'Overdrive, prix secret, valeur fixée ou forfait
+  // selon la rareté), au prorata de la solidité ou des utilisations restantes. Ni les armes de base, ni le butin mythique temporaire.
+  const SELL = { pct: 50, fallback: {}, ...(EQ.sell || {}) };
+  const DEFAULT_W = new Set(EQ.defaultWeapons || []);
+  function weaponSellPrice(row, w = WEAP.get(row?.weapon)) {
+    if (!w || row.campaign_id || DEFAULT_W.has(w.id) || w.nodrop) return null;
+    const base = w.price || w.overdrivePrice || w.value || w.repairBase || SELL.fallback[w.rarity] || 600;
+    const frac = w.uses && row.uses != null ? Math.max(0, Math.min(1, row.uses / w.uses)) : 1;
+    return Math.floor((base * SELL.pct / 100) * frac);
+  }
+  function itemSellPrice(id) {
+    const it = ITEM.get(id);
+    if (!it) return null;
+    const base = it.price || it.secretPrice || it.overdrivePrice || it.value || (it.rare ? SELL.fallback.itemRare : SELL.fallback.item) || 600;
+    return Math.floor(base * SELL.pct / 100);
   }
   // Réparation : equipment.repairPct % du prix de l'arme, au prorata des utilisations perdues.
   function repairCost(w, uses) {
@@ -1650,7 +1668,8 @@ module.exports = function createCampaign(ctx) {
     return s.max - s.actions;
   }
   // Dépense 1 action. La première action de chaque tour rapporte un petit bonus de régularité.
-  function spend(ps, t) {
+  // combat : action Attaquer ou Défendre, la seule qui coûte des PV avec une arme mythique.
+  function spend(ps, t, combat = false) {
     const s = settle(ps, t);
     if (s.actions < 1) throw new HttpError(409, 'no_actions');
     metric('actions_spent', 1);
@@ -1664,7 +1683,7 @@ module.exports = function createCampaign(ctx) {
     const saved = fx.sumOf(kit, 'actionSave') > 0 && actionRoll() * 100 < fx.sumOf(kit, 'actionSave');
     if (!saved) q.setActions.run(s.actions - 1, s.actions >= s.max ? t : s.at, ps.user_id);
     poisonTick(ps.user_id);
-    mythicCost(ps.user_id);
+    if (combat) mythicCost(ps.user_id);
     if (hpOn()) for (const e of kit.filter((x) => x.kind === 'actionHeal')) if (actionRoll() * 100 < (Number(e.pct) || 0)) healPlayer(ps.user_id, Number(e.pts) || 1);
     const turn = Math.floor(t / TURN_MS);
     if (C.cadenceGold > 0 && ps.bonus_turn !== turn) {
@@ -4356,7 +4375,7 @@ module.exports = function createCampaign(ctx) {
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
         if (shieldUntil(here, owners, t)) throw new HttpError(409, 'untouchable');
         if (phase(t) === 'closing') throw new HttpError(409, 'campaign_closing');
-        bonus = spend(ps, t);
+        bonus = spend(ps, t, true);
         const b = battle || startBattle(here, ch.faction, owner, t, 0, null, user.id);
         joinAlly(battle, 'attack');
         if (streak >= 1) relGold('streakGold', relSum(rb, 'streakGold')); // Bernadetta
@@ -4373,7 +4392,7 @@ module.exports = function createCampaign(ctx) {
         q.tickDebuff.run(user.id);
       } else if (action === 'defend') {
         if (owner !== ch.faction && !guarding(ch.faction, owner, battle)) throw new HttpError(409, 'invalid_action');
-        bonus = spend(ps, t);
+        bonus = spend(ps, t, true);
         joinAlly(battle, 'defense');
         if (streak >= 1) relGold('streakGold', relSum(rb, 'streakGold')); // Bernadetta
         homeXp(); // Monica
@@ -4467,7 +4486,7 @@ module.exports = function createCampaign(ctx) {
         const amountFor = (missing) => {
           staffRow = chosen(spec) || pickHealStaff(user.id, missing, ch);
           if (!staffRow) throw new HttpError(409, 'no_staff');
-          return WEAP.get(staffRow.weapon).heal * staffFactor(ch) + healBoostOf(user.id);
+          return WEAP.get(staffRow.weapon).heal * staffFactor(ch) + healBoostOf(user.id) + fx.sumOf(userGearEffects(user.id), 'healGiven', 'pts');
         };
         if (String(target).startsWith('g:')) {
           const g = q.general.get(String(target).slice(2));
@@ -4488,7 +4507,6 @@ module.exports = function createCampaign(ctx) {
           notify(other.user_id, 'healed_by', { pseudo: ch.pseudo, hp: heal.hp });
         }
         heal.staff = staffRow.weapon;
-        mythicCost(user.id, fx.sumOf(WEAP.get(staffRow.weapon).effects || [], 'hpCost'));
         heal.usesLeft = spendStaff(staffRow);
         addSkill(user.id, SK.heal);
         if (!heal.self && HP.healXp) grant(user.id, 0, HP.healXp, 'heal');
@@ -4659,7 +4677,7 @@ module.exports = function createCampaign(ctx) {
       const zone = fx.pathOf(ch).includes('gremory') ? [here, ...neighbors(here)] : [here]; // la Gremory porte plus loin
       let effect = {};
       if (w.fortify) {
-        const amount = w.fortify * staffFactor(ch) + healBoostOf(user.id);
+        const amount = w.fortify * staffFactor(ch) + healBoostOf(user.id) + fx.sumOf(userGearEffects(user.id), 'healGiven', 'pts');
         let healed = 0;
         let n = 0;
         for (const T of zone) {
@@ -4701,6 +4719,34 @@ module.exports = function createCampaign(ctx) {
       if (!pay(user.id, offer.price, 'shop')) throw new HttpError(409, 'not_enough_gold');
       if (offer.weapon) { q.addWeapon.run(user.id, item, WEAP.get(item).uses ?? null); ensureWeapons(user.id); } else giveItem(user.id, item);
       reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id, t), targets: itemTargets(user.id, t), armory: armoryOf(user.id) });
+    },
+    // Revendre une arme, un objet équipable (id d'exemplaire) ou un objet de l'inventaire (item), un exemplaire à la fois.
+    'POST /api/sell': async (req, res) => {
+      const { id, item } = await readJson(req);
+      const { user, t } = actor(req);
+      let gold = 0;
+      let sold = null;
+      if (item != null) {
+        const price = itemSellPrice(item);
+        if (price == null) throw new HttpError(400, 'invalid_item');
+        if (q.invTake.run(user.id, item).changes !== 1) throw new HttpError(409, 'no_item');
+        gold = price;
+        sold = item;
+      } else {
+        const row = q.weaponRow.get(Number(id));
+        if (!row || row.user_id !== user.id || !WEAP.has(row.weapon)) throw new HttpError(400, 'invalid_weapon');
+        const price = weaponSellPrice(row);
+        if (price == null) throw new HttpError(409, 'not_sellable');
+        const ps = q.state.get(user.id);
+        if (ps?.gear_id === row.id) q.setGear.run(null, user.id);
+        if (ps?.weapon_id === row.id) q.setWeapon.run(null, user.id);
+        q.dropWeapon.run(row.id);
+        ensureWeapons(user.id); // une autre arme reprend l'emplacement
+        gold = price;
+        sold = row.weapon;
+      }
+      if (gold > 0) q.addGoldRaw.run(gold, user.id); // prix fixe, sans bonus de gains
+      reply(res, user, { sold: { id: sold, gold }, items: inventoryOf(user.id), shop: shopOf(user.id, t), targets: itemTargets(user.id, t), armory: armoryOf(user.id) });
     },
     // Réparer une arme durable (or, au prorata des utilisations perdues).
     'POST /api/weapon/repair': async (req, res) => {

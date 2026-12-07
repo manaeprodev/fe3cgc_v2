@@ -372,7 +372,7 @@
   "weap.equippedNow": "{name} equipped.",
   "weap.wardDone": "Ward: +{n}% defence for your allies here for an hour.",
   "weap.fortifyDone": "Fortify: {hp} HP restored to {n} ally(ies).",
-  "inv.pickHint": "Tap a weapon or an item to see its effect.",
+  "inv.pickHint": "Tap a weapon or item to equip, use, repair or sell it.",
   "error.no_staff": "You need a healing staff.",
   "error.no_staff_class": "Your class cannot wield staves.",
   "error.heal_self": "You cannot heal yourself.",
@@ -1048,5 +1048,12 @@
   "weap.gearList": "Items",
   "weap.noGear": "No items: shields and rings are sold in the shop or found in chests.",
   "notif.trophies_returned.title": "Mythic loot returned",
-  "notif.trophies_returned.body": "The campaign is over: {items} returned to their holder. Generals' mythic weapons and items only last one campaign."
+  "notif.trophies_returned.body": "The campaign is over: {items} returned to their holder. Generals' mythic weapons and items only last one campaign.",
+  "inv.sell": "Sell ({gold} gold)",
+  "inv.noSell": "Cannot be sold.",
+  "inv.sellTitle": "Sell {name}?",
+  "inv.sellBody": "You will receive {gold} gold. The sale is final.",
+  "inv.sellOk": "Sell",
+  "inv.sold": "{name} sold: +{gold} gold.",
+  "error.not_sellable": "This cannot be sold."
 }

@@ -2308,7 +2308,8 @@ async function renderInventory() {
     const slot = (label, inner) => `<div class="eq-slot ${inner ? 'full' : ''}"><span class="eq-label">${esc(label)}</span>${inner || '<span class="eq-empty">—</span>'}</div>`;
     const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${isEq(x) ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' || w.rarity === 'uncommon' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${isEq(x) ? '<i class="inv-eq">E</i>' : ''}${x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
     const iTile = (x) => { const d = itemDef(x.id); return `<button type="button" class="inv-tile ${d?.rare ? 'rare' : ''} ${selected?.kind === 'item' && selected.id === x.id ? 'sel' : ''}" data-pick-item="${esc(x.id)}" title="${esc(itemName(x.id))}"><img class="inv-img" src="${esc(d?.icon || '')}" alt="">${x.qty > 1 ? `<b class="inv-qty">${x.qty}</b>` : ''}</button>`; };
-    let detail = `<p class="muted small">${esc(t('inv.pickHint'))}</p>`;
+    let detail = '';
+    let hasDetail = false;
     if (selected?.kind === 'weapon') {
       const x = arm.weapons.find((y) => y.id === selected.id);
       const w = x && weaponDef(x.weapon);
@@ -2325,29 +2326,34 @@ async function renderInventory() {
         else if (staff) actionsW = `<p class="small muted">${esc(t('weap.staffOnMap'))}</p>`;
         else if (isEq(x)) actionsW = `<p class="small muted">${esc(t('weap.isEquipped'))}</p>`;
         else actionsW = `<button type="button" class="btn compact" data-equip="${x.id}">${esc(t('weap.equip'))}</button>`;
-        detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${x.trophy ? `<p class="small muted">${esc(t('weap.trophyHint'))}</p>` : ''}${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}<div class="row">${actionsW}${repair}</div>`;
+        const sellW = x.sell != null ? `<button type="button" class="btn compact ghost" data-sell-weapon="${x.id}">${esc(t('inv.sell', { gold: fmtNum(x.sell) }))}</button>` : `<p class="small muted">${esc(t('inv.noSell'))}</p>`;
+        detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${x.trophy ? `<p class="small muted">${esc(t('weap.trophyHint'))}</p>` : ''}${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}<div class="row">${actionsW}${repair}${sellW}</div>`;
+        hasDetail = true;
       }
     } else if (selected?.kind === 'item') {
       const x = data.items.find((y) => y.id === selected.id);
       const d = x && itemDef(x.id);
-      if (d) detail = `<div class="inv-detail-head"><img class="inv-detail-img" src="${esc(d.icon)}" alt=""><div><strong>${esc(itemName(x.id))}</strong><div>${d.rare ? `<span class="pill rare-pill">${esc(t('inv.rare'))}</span> ` : ''}<span class="pill">×${x.qty}</span></div></div></div><p class="small">${esc(loc(d.description))}</p><div class="row">${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button></div>`;
+      if (d) detail = `<div class="inv-detail-head"><img class="inv-detail-img" src="${esc(d.icon)}" alt=""><div><strong>${esc(itemName(x.id))}</strong><div>${d.rare ? `<span class="pill rare-pill">${esc(t('inv.rare'))}</span> ` : ''}<span class="pill">×${x.qty}</span></div></div></div><p class="small">${esc(loc(d.description))}</p><div class="row">${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}">${esc(t('inv.use'))}</button>${x.sell != null ? `<button type="button" class="btn compact ghost" data-sell-item="${esc(x.id)}">${esc(t('inv.sell', { gold: fmtNum(x.sell) }))}</button>` : ''}</div>`;
+      if (d) hasDetail = true;
     }
     view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}
       ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
-      ${odShop.length ? `<section class="card od-shop"><h2>\u{26A1} ${esc(t('inv.odShop'))}</h2><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></section>` : ''}
+      ${odShop.length ? `<details class="card od-shop"><summary><h2>\u{26A1} ${esc(t('inv.odShop'))} <small class="muted">(${odShop.length})</small></h2></summary><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></details>` : ''}
       <section class="card eq-card"><h2>${esc(t('weap.equipment'))}</h2>
         <div class="eq-slots">${slot(t('weap.slotWeapon'), eqW ? `${weaponImg(weaponDef(eqW.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqW.weapon).name))}</b>` : '')}${slot(t('weap.slotGear'), eqG ? `${weaponImg(weaponDef(eqG.weapon), 'eq-img')}<b>${esc(loc(weaponDef(eqG.weapon).name))}</b>` : '')}</div>
         <p class="muted small">${esc(t('weap.typesYou'))} ${weaponIcons(klass(state.me.character.class), state.me.character.path || [])}</p>
         ${arm.skill?.steps?.length ? `<div class="skill-box"><p class="small"><b>${esc(t('weap.skillPts', { n: arm.skill.pts }))}</b> <small class="muted">${esc(t('weap.skillHint'))}</small></p>${arm.skill.steps.map((s) => `<div class="skill-step ${s.unlocked ? 'on' : ''}"><img class="weapon-icon" src="${esc(weaponType(s.type)?.icon || '')}" alt=""><span>${esc(loc(weaponType(s.type)?.name))}</span><i class="skill-bar"><b style="width:${Math.min(100, Math.round((Math.min(arm.skill.pts, s.need) / s.need) * 100))}%"></b></i><small>${s.unlocked ? '\u2714' : `${Math.min(arm.skill.pts, s.need)}/${s.need}`}</small></div>`).join('')}</div>` : ''}</section>
-      <section class="card"><div class="inv-detail">${detail}</div>
+      <section class="card"><p class="muted small">${esc(t('inv.pickHint'))}</p>
         <h3 class="inv-h">${esc(t('weap.weapons'))}</h3><div class="inv-grid">${arm.weapons.filter((x) => !x.gear).map(wTile).join('') || `<p class="muted small">${esc(t('weap.none'))}</p>`}</div>
         <h3 class="inv-h">${esc(t('weap.gearList'))}</h3><div class="inv-grid">${arm.weapons.filter((x) => x.gear).map(wTile).join('') || `<p class="muted small">${esc(t('weap.noGear'))}</p>`}</div>
         <h3 class="inv-h">${esc(t('inv.mine'))}</h3><div class="inv-grid">${data.items.map(iTile).join('') || `<p class="muted small">${esc(t('inv.empty'))}</p>`}</div>
         <p class="muted small">${esc(t('inv.hint'))}</p></section>
       <section class="card"><h2>\u{1F6D2} ${esc(t('inv.shop'))}</h2>${data.shop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: data.shop[0].discountPct }))}</p>` : ''}<div class="item-list">${shop}</div>
         ${weaponShop ? `<h3 class="inv-h">\u{2694}\u{FE0F} ${esc(t('inv.weaponShop'))}</h3><div class="item-list">${weaponShop}</div>` : ''}
-        <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>`;
+        <p class="muted small">${esc(t('inv.gold', { gold: fmtNum(state.me.character.gold || 0) }))}</p></section>
+      ${hasDetail ? `<div class="overlay inv-overlay" data-inv-close><div class="modal inv-modal" role="dialog" aria-modal="true"><div class="inv-detail">${detail}</div><div class="inv-modal-foot"><button type="button" class="btn ghost" data-inv-close>${esc(t('common.close'))}</button></div></div></div>` : ''}`;
     bindClose(view);
+    view.querySelectorAll('[data-inv-close]').forEach((el) => el.addEventListener('click', (e) => { if (e.target === el) { selected = null; draw(); } }));
     const act = async (path, body, ok) => {
       view.querySelectorAll('[data-use], [data-buy], [data-repair]').forEach((b) => { b.disabled = true; });
       try {
@@ -2355,6 +2361,7 @@ async function renderInventory() {
         setMe(res);
         if (res.map) setMap(res.map);
         data = { items: res.items, shop: res.shop, targets: res.targets, armory: res.armory || data.armory };
+        selected = null;
         draw(ok(res));
       } catch (err) {
         if (err.status === 401) return sessionLost();
@@ -2389,6 +2396,10 @@ async function renderInventory() {
     view.querySelectorAll('[data-pick-weapon]').forEach((b) => b.addEventListener('click', () => { selected = { kind: 'weapon', id: Number(b.dataset.pickWeapon) }; draw(); }));
     view.querySelectorAll('[data-pick-item]').forEach((b) => b.addEventListener('click', () => { selected = { kind: 'item', id: b.dataset.pickItem }; draw(); }));
     view.querySelector('[data-equip]')?.addEventListener('click', (e) => act('/equip', { id: Number(e.currentTarget.dataset.equip) }, () => t('weap.equippedNow', { name: loc(weaponDef(arm.weapons.find((y) => y.id === selected.id)?.weapon)?.name) })));
+    // Revente : confirmation, puis or crédité.
+    const sellAsk = async (name, gold) => confirmBox({ title: t('inv.sellTitle', { name }), body: t('inv.sellBody', { name, gold: fmtNum(gold) }), ok: t('inv.sellOk'), cancel: t('common.cancel') });
+    view.querySelector('[data-sell-weapon]')?.addEventListener('click', async (e) => { const x = arm.weapons.find((y) => y.id === Number(e.currentTarget.dataset.sellWeapon)); const name = loc(weaponDef(x?.weapon)?.name); if (x && await sellAsk(name, x.sell)) act('/sell', { id: x.id }, (res) => t('inv.sold', { name, gold: fmtNum(res.sold.gold) })); });
+    view.querySelector('[data-sell-item]')?.addEventListener('click', async (e) => { const id = e.currentTarget.dataset.sellItem; const x = data.items.find((y) => y.id === id); if (x && await sellAsk(itemName(id), x.sell)) act('/sell', { item: id }, (res) => t('inv.sold', { name: itemName(id), gold: fmtNum(res.sold.gold) })); });
     view.querySelector('[data-staff]')?.addEventListener('click', (e) => act('/staff', { id: Number(e.currentTarget.dataset.staff) }, (res) => (res.staff.ward ? t('weap.wardDone', { n: res.staff.ward }) : t('weap.fortifyDone', { hp: res.staff.healed, n: res.staff.allies }))));
   };
   draw();

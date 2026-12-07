@@ -1037,3 +1037,14 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 .patch-hero.full img { height: auto; object-fit: contain; -webkit-mask-image: none; mask-image: none; }
 .patch-hero.full::after { display: none; }
 .patch-modal .patch-hero.full + .patch-modal-body { padding-top: 12px; }
+
+/* Inventaire : fenêtre d'action d'une arme ou d'un objet, boutique de l'Overdrive repliée. */
+.inv-modal { max-width: 420px; width: calc(100% - 32px); padding: 16px; }
+.inv-modal .row { flex-wrap: wrap; gap: 8px; }
+.inv-modal-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+details.od-shop > summary { list-style: none; cursor: pointer; }
+details.od-shop > summary::-webkit-details-marker { display: none; }
+details.od-shop > summary h2 { display: flex; align-items: center; gap: 6px; margin: 0; }
+details.od-shop > summary h2::after { content: '\25B8'; margin-left: auto; transition: transform .2s; }
+details.od-shop[open] > summary h2::after { transform: rotate(90deg); }
+details.od-shop[open] > summary { margin-bottom: 8px; }

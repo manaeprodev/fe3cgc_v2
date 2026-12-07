@@ -372,7 +372,7 @@
   "weap.equippedNow": "{name} équipée.",
   "weap.wardDone": "Protection : +{n} % de défense pour tes alliés ici pendant une heure.",
   "weap.fortifyDone": "Fortification : {hp} PV rendus à {n} allié(s).",
-  "inv.pickHint": "Touche une arme ou un objet pour voir son effet.",
+  "inv.pickHint": "Touche une arme ou un objet pour l'équiper, l'utiliser, le réparer ou le vendre.",
   "error.no_staff": "Il te faut un bâton de soin.",
   "error.no_staff_class": "Ta classe ne manie pas les bâtons.",
   "error.heal_self": "On ne peut pas se soigner soi-même.",
@@ -1053,5 +1053,12 @@
   "weap.gearList": "Objets",
   "weap.noGear": "Aucun objet : boucliers et anneaux s'achètent en boutique ou se trouvent dans les coffres.",
   "notif.trophies_returned.title": "Butin mythique rendu",
-  "notif.trophies_returned.body": "La campagne est finie : {items} retourne(nt) à son porteur. Les armes et objets mythiques des généraux ne durent qu'une campagne."
+  "notif.trophies_returned.body": "La campagne est finie : {items} retourne(nt) à son porteur. Les armes et objets mythiques des généraux ne durent qu'une campagne.",
+  "inv.sell": "Vendre ({gold} or)",
+  "inv.noSell": "Ne se revend pas.",
+  "inv.sellTitle": "Vendre {name} ?",
+  "inv.sellBody": "Tu recevras {gold} or. La vente est définitive.",
+  "inv.sellOk": "Vendre",
+  "inv.sold": "{name} vendu : +{gold} or.",
+  "error.not_sellable": "Cet objet ne se revend pas."
 }

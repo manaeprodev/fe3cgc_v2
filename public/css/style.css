@@ -1048,3 +1048,14 @@ details.od-shop > summary h2 { display: flex; align-items: center; gap: 6px; mar
 details.od-shop > summary h2::after { content: '\25B8'; margin-left: auto; transition: transform .2s; }
 details.od-shop[open] > summary h2::after { transform: rotate(90deg); }
 details.od-shop[open] > summary { margin-bottom: 8px; }
+
+/* Bandeau : fatigue et exténuation, profil au toucher */
+.res-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.res-btn.fatigue strong { color: #8fd0f2; }
+.res-btn.fatigue.warn strong { color: #f2b56b; }
+.res-btn.exhausted small { color: #c9b6ee; }
+#topbar .avatar[data-profile], #topbar .who[data-profile] { cursor: pointer; }
+/* Profil : arme et objet cliquables */
+.pf-weapon.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+#weapinfo-overlay { z-index: 1200; }
+.weap-src { margin: 4px 0 10px; padding-left: 18px; }

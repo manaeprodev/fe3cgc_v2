@@ -542,6 +542,7 @@ module.exports = function createCampaign(ctx) {
                               GROUP BY b.id ORDER BY at`),
     setFatigueSince: db.prepare('UPDATE player_state SET fatigue_since = ? WHERE user_id = ?'),
     setExhausted: db.prepare('UPDATE player_state SET exhausted_until = ?, fatigue_since = ? WHERE user_id = ?'),
+    setExhaustedOnly: db.prepare('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?'),
     weaponsOf: db.prepare('SELECT id, weapon, uses, campaign_id FROM weapons_owned WHERE user_id = ? ORDER BY id'),
     addTrophy: db.prepare('INSERT INTO weapons_owned (user_id, weapon, uses, campaign_id) VALUES (?, ?, ?, ?)'),
     trophyTaken: db.prepare('SELECT user_id FROM weapons_owned WHERE weapon = ? AND campaign_id = ?'),
@@ -1119,7 +1120,9 @@ module.exports = function createCampaign(ctx) {
   // ------------------------------------------------------------ Objets : inventaire, boutique, brouillard, dons
   const IT = { giftHours: 4, giftActiveDays: 2, giftPool: {}, shopOverdriveDiscountPct: 50, list: [], ...(config.items || {}) };
   const ITEM = new Map(IT.list.map((x) => [x.id, x]));
-  const inventoryOf = (userId) => q.invAll.all(userId).filter((r) => ITEM.has(r.item)).map((r) => ({ id: r.item, qty: r.qty, sell: itemSellPrice(r.item) }));
+  // Objet à recharge (Adrenaline Rush) : de nouveau utilisable à partir de readyAt.
+  const itemReadyAt = (userId, id) => { const h = Number(ITEM.get(id)?.cooldownHours) || 0; const at = h && ctx.statOf ? Number(ctx.statOf(userId, `item_${id}_at`) || 0) : 0; return at ? at + h * 3_600_000 : 0; };
+  const inventoryOf = (userId, t = Date.now()) => q.invAll.all(userId).filter((r) => ITEM.has(r.item)).map((r) => { const ready = itemReadyAt(userId, r.item); return { id: r.item, qty: r.qty, sell: itemSellPrice(r.item), ...(ready > t ? { readyAt: ready } : {}) }; });
   const gameMs = (minutes) => Math.round((minutes * TURN_MS) / C.turnMinutes);
   function itemTargets(userId, t = Date.now()) {
     const ps = q.state.get(userId);
@@ -2867,6 +2870,8 @@ module.exports = function createCampaign(ctx) {
     };
     const fatCache = new Map();
     const fatMemo = (uid) => { if (!fatCache.has(uid)) fatCache.set(uid, hpOnNow ? 1 - fatiguePowerPct(uid) / 100 : 1); return fatCache.get(uid); };
+    const exhCache = new Map();
+    const exhMemo = (uid) => { if (!exhCache.has(uid)) exhCache.set(uid, exhaustedMult(uid)); return exhCache.get(uid); };
     // Contre-attaque : évaluée à l'ouverture de la bataille.
     const counter = b.boss_power === 0 && counterOn(b.attacker, T, owners0, b.started_at);
     const sums = { attack: 0, defense: 0 };
@@ -2959,6 +2964,7 @@ module.exports = function createCampaign(ctx) {
       const od = r.side === 'attack' && typeof r.user_id === 'number' ? odCfg(odMemo(r.user_id)) : null;
       if (od) power *= (1 + (od.attackPct || 0) / 100) * (T === CH.seat ? 1 + (od.garregPct || 0) / 100 : 1);
       if (counter && r.side === 'attack') power *= 1 + (exiled ? C.counter.attackBonus : counterBonus(b.attacker)) / 100;
+      if (r.kind === 'action' && typeof r.user_id === 'number') power *= exhMemo(r.user_id); // exténué : en tout dernier, sur la puissance totale
       sums[r.side] += power;
       perUser.set(r.user_id, (perUser.get(r.user_id) || 0) + power);
     }
@@ -3782,9 +3788,10 @@ module.exports = function createCampaign(ctx) {
   }
   // Fatigue : niveau = attaques menées (batailles réglées) dans la fenêtre, depuis le dernier repos complet, au-delà de `free`.
   // Chaque niveau coûte `perBattle` PV de plus par attaque (plafonné à `max`) et retire `powerPct` % de puissance en attaque
-  // (plafonné à `powerMax`). Rester au niveau `exhaustLevel` ou plus pendant `exhaustAfterHours` d'affilée rend exténué :
-  // plus d'attaque pendant `exhaustedHours`.
-  const FAT = () => ({ windowHours: 6, free: 1, perBattle: 4, max: 20, powerPct: 8, powerMax: 40, exhaustLevel: 2, exhaustAfterHours: 6, exhaustedHours: 18, ...(HP.fatigue || {}),
+  // (plafonné à `powerMax`). Rester au niveau `exhaustLevel` ou plus pendant `exhaustAfterHours` d'affilée rend exténué pendant
+  // `exhaustedHours` : la puissance totale (après tous les bonus et malus) perd `exhaustedPowerPct` %, le Strike down! aussi.
+  // Se reposer retire `restExhaustHours` heure(s) d'exténuation.
+  const FAT = () => ({ windowHours: 6, free: 1, perBattle: 4, max: 20, powerPct: 8, powerMax: 40, exhaustLevel: 2, exhaustAfterHours: 6, exhaustedHours: 18, exhaustedPowerPct: 90, restExhaustHours: 1, ...(HP.fatigue || {}),
     ...(process.env.TEST_NO_FATIGUE === '1' ? { max: 0, powerPct: 0, exhaustLevel: 999 } : {}) }); // TEST_NO_FATIGUE : tests
   const HOUR = 3_600_000;
   const fatigueTimes = (uid, from) => q.attackTimes.all(uid, Math.max(from, Number(q.state.get(uid)?.fatigue_since || 0) + 1)).map((r) => r.at);
@@ -3825,13 +3832,15 @@ module.exports = function createCampaign(ctx) {
     if (ch) journal('exhausted', { pseudo: ch.pseudo, faction: effFaction(uid) || ch.faction }, t);
     return u;
   }
+  // Exténué : multiplicateur de puissance totale (1 sinon).
+  const exhaustedMult = (uid, t = Date.now()) => (exhaustedUntil(uid, t) ? 1 - Math.min(100, FAT().exhaustedPowerPct) / 100 : 1);
   // Fatigue d'un joueur pour l'interface.
   function fatiguePayload(uid, t = Date.now()) {
     const F = FAT();
     const level = fatigueLevel(uid, t);
     const ex = exhaustedUntil(uid, t);
     const heavy = level >= F.exhaustLevel ? heavyFatigueMs(uid, t) : 0;
-    return { level, hpCost: fatigueOf(uid, t, 1), powerPct: fatiguePowerPct(uid, t), exhaustedUntil: ex || null,
+    return { level, hpCost: fatigueOf(uid, t, 1), powerPct: fatiguePowerPct(uid, t), exhaustedUntil: ex || null, exhaustedPct: ex ? F.exhaustedPowerPct : 0,
       exhaustAt: heavy && !ex ? t - heavy + F.exhaustAfterHours * HOUR : null, counted: fatigueTimes(uid, t - F.windowHours * HOUR).length };
   }
 
@@ -4371,7 +4380,7 @@ module.exports = function createCampaign(ctx) {
         if (owner === ch.faction || guardians[ch.faction] === owner) throw new HttpError(409, 'invalid_action');
         const lockNeed = healLockNeed(user.id);
         if (lockNeed) throw new HttpError(409, 'needs_heal');
-        if (exhaustedUntil(user.id, t)) throw new HttpError(409, 'exhausted');
+        exhaustedUntil(user.id, t); // constate un passage à l'état exténué (puissance réduite, pas de refus)
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
         if (shieldUntil(here, owners, t)) throw new HttpError(409, 'untouchable');
         if (phase(t) === 'closing') throw new HttpError(409, 'campaign_closing');
@@ -4464,12 +4473,20 @@ module.exports = function createCampaign(ctx) {
         if (battle) throw new HttpError(409, 'battle_here');
         const h = playerHp(user.id, ps, ch);
         const counted = fatigueTimes(user.id, t - FAT().windowHours * HOUR);
-        if (h.cur >= h.max && !counted.length) throw new HttpError(409, 'rest_useless');
+        const exUntil = exhaustedUntil(user.id, t);
+        if (h.cur >= h.max && !counted.length && !exUntil) throw new HttpError(409, 'rest_useless');
         bonus = spend(ps, t);
         const before = fatigueLevel(user.id, t);
         if (counted.length) q.setFatigueSince.run(counted[0], user.id); // l'attaque la plus ancienne ne compte plus
-        const healed = h.cur < h.max ? healPlayer(user.id, Number(HP.restHp) || 1) : null;
-        relFx.push({ kind: 'rest', hp: healed ? 1 : 0, from: before, to: fatigueLevel(user.id, t) });
+        // Linhardt (Sieste) : le repos rend en plus un pourcentage des PV max.
+        const restPts = (Number(HP.restHp) || 1) + hpUp(h.max * relSum(relBonuses(user.id), 'restHealPct') / 100);
+        const healed = h.cur < h.max ? healPlayer(user.id, restPts) : null;
+        relFx.push({ kind: 'rest', hp: healed || 0, from: before, to: fatigueLevel(user.id, t) });
+        if (exUntil) { // exténué : le repos raccourcit l'exténuation
+          const left = exUntil - FAT().restExhaustHours * HOUR;
+          q.setExhaustedOnly.run(left > t ? left : 0, user.id);
+          relFx.push({ kind: 'restExhausted', h: FAT().restExhaustHours, done: left <= t });
+        }
       } else if (action === 'heal') {
         // Soigner avec un bâton (Heal, Mend) : 1 action, un allié présent sur le même territoire (joueur ou général), jamais soi-même.
         // Sans Moine dans son arbre de classes, le soin est divisé par deux. Le bâton perd une utilisation.
@@ -4958,10 +4975,18 @@ module.exports = function createCampaign(ctx) {
         if (!b || (b.attacker !== side && !defenseCamps(b.defender, b.attacker).includes(side))) throw new HttpError(409, 'item_no_battle');
         const target = t + Math.round(it.battleMinutes * TURN_MS / C.turnMinutes);
         if (b.ends_at <= target) throw new HttpError(409, 'item_too_late');
+        if (itemReadyAt(user.id, item) > t) throw new HttpError(409, 'item_cooldown');
         q.invTake.run(user.id, item);
         q.setBattleEnds.run(target, b.id);
         journal('adrenaline', { pseudo: ch.pseudo, territory: here, faction: side }, t);
         effect = { endsAt: target };
+        if (it.cooldownHours && ctx.setStat) ctx.setStat(user.id, `item_${item}_at`, t);
+        // Contrecoup : exténué tout de suite (-90 % de puissance totale), la fatigue repart de zéro.
+        if (it.exhausts && hpOn()) {
+          const until = Math.max(Number(q.state.get(user.id)?.exhausted_until || 0), t + FAT().exhaustedHours * HOUR);
+          q.setExhausted.run(until, t, user.id);
+          effect.exhaustedUntil = until;
+        }
       } else if (it.fogHours) {
         const other = fogAt(here, t);
         if (other && other.faction !== side) throw new HttpError(409, 'item_fog_taken');
@@ -4979,7 +5004,7 @@ module.exports = function createCampaign(ctx) {
       const { target } = await readJson(req);
       const { user, ps, ch, t } = actor(req);
       mustBeAlive(ps);
-      if (exhaustedUntil(user.id, t)) throw new HttpError(409, 'exhausted');
+      const exMult = exhaustedMult(user.id, t);
       const { battle, list } = strikeTargets(user.id, t);
       const tg = list.find((r) => r.pseudo === target);
       if (!battle || !tg) throw new HttpError(409, 'strike_target');
@@ -4993,6 +5018,7 @@ module.exports = function createCampaign(ctx) {
         crit = crit || c;
         dmg += strikeOn(user.id, tg.user_id, c, gear);
       }
+      if (exMult < 1) dmg = Math.max(1, hpUp(dmg * exMult)); // exténué : frappe affaiblie
       if (crit) st(user.id, 'strike_crits');
       const h = playerHp(tg.user_id);
       let ko = h.cur - dmg <= 0;

@@ -211,6 +211,15 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     place('Rouge2', GAME.campaign.capitals.rouge);
     r = await C.Rouge2('/act', { action: 'rest' });
     check('PV pleins et aucune fatigue : inutile', r.s === 409 && r.d.error === 'rest_useless', JSON.stringify([r.s, r.d.error]));
+    // Linhardt (Sieste) : le repos rend en plus un % des PV max.
+    run("UPDATE generals SET status = 'alive', faction = 'rouge' WHERE gid = 'linhardt'");
+    run('INSERT INTO relations (user_id, gid, points) VALUES (?, ?, ?) ON CONFLICT (user_id, gid) DO UPDATE SET points = excluded.points', uid('Rouge2'), 'linhardt', 400);
+    run('UPDATE player_state SET hp_pts = 5 WHERE user_id = ?', uid('Rouge2'));
+    const linMax = (await C.Rouge2('/map')).d.player.hp.max;
+    r = await C.Rouge2('/act', { action: 'rest' });
+    const linGain = (r.d.relFx || []).find((x) => x.kind === 'rest')?.hp || 0; // PV rendus par le repos lui-même
+    check('Linhardt : se reposer rend en plus un % des PV max', r.s === 200 && linGain > 1 && GAME.relations.bonuses.linhardt.values.some((v) => linGain === 1 + Math.ceil(linMax * v / 100)), JSON.stringify([r.s, r.d.error, linGain, linMax]));
+    run('DELETE FROM relations WHERE user_id = ?', uid('Rouge2'));
     run("UPDATE territories SET faction = 'rouge' WHERE id = ?", t3); // conquis par l'attaque plus haut
     place('Bleu2', t3);
     r = await C.Bleu2('/act', { action: 'rest' });
@@ -233,15 +242,32 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     check(`exténué pour ${F.exhaustedHours} heures`, ex && Math.abs(ex.until - Date.now() - F.exhaustedHours * H) < 60000, JSON.stringify(ms.filter((x) => x.tone === 'debuff')));
     place('Bleu1', t3);
     r = await C.Bleu1('/act', { action: 'attack' });
-    check('exténué : plus d\'attaque', r.s === 409 && r.d.error === 'exhausted', JSON.stringify([r.s, r.d.error]));
+    check('exténué : l\'attaque reste possible', r.d.error !== 'exhausted', JSON.stringify([r.s, r.d.error]));
     run("INSERT INTO inventory (user_id, item, qty) VALUES (?, 'eau-de-vie', 1)", uid('Bleu1'));
     pastAttacks('Bleu1', [1000, 2000]);
     r = await C.Bleu1('/item/use', { item: 'eau-de-vie' });
-    r = await C.Bleu1('/act', { action: 'attack' });
-    check('l\'Eau-de-vie ne guérit pas l\'exténuation', r.s === 409 && r.d.error === 'exhausted', JSON.stringify([r.s, r.d.error]));
+    check('l\'Eau-de-vie ne guérit pas l\'exténuation', !!(await mods('Bleu1')).find((x) => x.type === 'exhausted'), JSON.stringify([r.s, r.d.error]));
+    // Puissance totale : -X % sur tout ce que le joueur apporte, appliqué en dernier.
+    run('DELETE FROM battles WHERE resolved_at IS NULL');
+    run('DELETE FROM contributions');
+    battle(t3, 'bleue', 'rouge', [['Bleu1', 'attack', 'bleue', 500]], 600000);
+    const atkPow = async () => (await C.Bleu1('/map')).d.territories.find((x) => x.id === t3).battle?.power?.attack;
+    const pEx = await atkPow();
+    const exUntil = row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until;
     run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() - 1000, uid('Bleu1'));
-    r = await C.Bleu1('/act', { action: 'attack' });
-    check('l\'exténuation passée, elle ne bloque plus l\'attaque', r.d.error !== 'exhausted', JSON.stringify([r.s, r.d.error]));
+    const pOk = await atkPow();
+    check(`exténué : puissance totale -${F.exhaustedPowerPct} %`, pOk > 0 && Math.abs(pEx - pOk * (1 - F.exhaustedPowerPct / 100)) < 0.05, JSON.stringify([pEx, pOk]));
+    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', exUntil, uid('Bleu1'));
+    run('DELETE FROM battles WHERE resolved_at IS NULL');
+    run('DELETE FROM contributions');
+    // Se reposer : une heure d'exténuation en moins, même PV pleins et sans fatigue.
+    place('Bleu1', home);
+    r = await C.Bleu1('/act', { action: 'rest' });
+    const exAfter = row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until;
+    check(`repos : -${F.restExhaustHours} h d'exténuation`, r.s === 200 && Math.abs(exUntil - exAfter - F.restExhaustHours * H) < 1000 && (r.d.relFx || []).some((x) => x.kind === 'restExhausted'), JSON.stringify([r.s, r.d.error, exUntil - exAfter, r.d.relFx]));
+    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() + H / 2, uid('Bleu1'));
+    r = await C.Bleu1('/act', { action: 'rest' });
+    check('repos dans la dernière heure : exténuation terminée', r.s === 200 && !row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until, JSON.stringify([r.s, r.d.error]));
     run('DELETE FROM battles WHERE resolved_at IS NULL');
 
     console.log('# Yuri dans une autre faction');

@@ -142,12 +142,12 @@ const setPoints = (gid, n) => withDb((d) => d.prepare('INSERT INTO relations (us
     setPoints('hubert', 1400);
     const c1 = (await powerAt('rowe')).chance;
     check('Hubert (A+) : +6 points de chances en attaque', c1 - c0 === 6, `${c0} → ${c1}`);
-    // Linhardt : blessure moins pénalisante.
+    // Linhardt : son soutien porte désormais sur le repos (testé dans comeback).
     setPoints('linhardt', 400);
     withDb((d) => { d.exec('DELETE FROM battles; DELETE FROM contributions'); d.prepare("UPDATE player_state SET status = 'retreating', retreat_until = ? WHERE user_id = ?").run(Date.now() - 1, uid()); });
     await a('/map');
     const st = row('SELECT status, reward_debuff FROM player_state WHERE user_id = ?', uid());
-    check('Linhardt (C+) : 8 actions à gains réduits au lieu de 10', st.reward_debuff === 8, JSON.stringify(st));
+    check('Linhardt (Sieste) ne touche plus aux actions à gains réduits : 10', st.reward_debuff === 10, JSON.stringify(st));
     // Généraux des Cerfs passés chez les Aigles pour le test : Marianne (soin après blessure), Ignatz (appel à l'aide), Lorenz (constructions).
     withDb((d) => d.exec("UPDATE generals SET faction = 'rouge' WHERE gid IN ('marianne', 'ignatz', 'lorenz')"));
     setPoints('marianne', 250);

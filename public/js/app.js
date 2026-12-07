@@ -1150,10 +1150,15 @@ async function renderMap() {
     : esc(t('map.neutral'))}${tags.length ? ' · ' + esc(tags.join(' · ')) : ''}${present ? ` · ${present}` : ''}</p>
       ${(st.occupants || []).length ? `<div class="present-list" aria-label="${esc(t('camp.present'))}">${st.occupants.map((o) => {
     const of = faction(o.faction);
-    return `<span class="who ${o.me ? 'me' : ''} ${o.general ? 'general' : ''}" style="--c:${esc(of?.color || '#888')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
-        <img src="${occImg(o)}" alt=""><span><b>${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>
-        <small>${flag(o.faction)}<img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${occWeapon(o)}${o.general ? `<em>${esc(t('camp.general'))}</em> · ` : ''}${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</small>
-        ${o.hp != null ? `<span class="who-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}</span></span>`;
+    // Carte d'un présent : bande et halo à la couleur de sa faction, badge Général / Toi, PV en bas.
+    const tag = o.me ? `<span class="occ-tag me">${esc(t('camp.meTag'))}</span>` : o.general ? `<span class="occ-tag">${esc(t(o.lord ? 'profile.lord' : 'camp.general'))}</span>` : '';
+    return `<span class="occ ${o.me ? 'me' : ''} ${o.general ? 'general' : ''} ${o.retreating ? 'retreating' : ''}" style="--c:${esc(of?.color || '#8a8fa3')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
+        <span class="occ-ava"><img src="${occImg(o)}" alt="">${of?.logo ? `<img class="occ-flag" src="${esc(of.logo)}" alt="">` : ''}</span>
+        <span class="occ-body">
+          <span class="occ-top"><b class="occ-name">${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>${tag}</span>
+          <span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${occWeapon(o)}<span>${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</span></span>
+          ${o.hp != null ? `<span class="occ-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}
+        </span></span>`;
   }).join('')}</div>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}

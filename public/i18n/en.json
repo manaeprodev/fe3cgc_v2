@@ -1086,5 +1086,6 @@
   "bday.mineHint": "All of Fódlan wishes you a wonderful day. Other players can send you a gift today.",
   "prel.kind.birthday": "a birthday gift",
   "error.not_birthday": "It is not their birthday today.",
-  "error.already_wished": "You already wished them a happy birthday today."
+  "error.already_wished": "You already wished them a happy birthday today.",
+  "camp.meTag": "You"
 }

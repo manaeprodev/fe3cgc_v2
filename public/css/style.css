@@ -1089,3 +1089,4 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .occ-hp .hpbar { flex: 1; min-width: 50px; }
 .occ-hp small { font-size: .66rem; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
 .present-list .occ-hp small img { width: 11px; height: 11px; border-radius: 0; }
+.sa-initial { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--c); background: var(--panel-2); box-sizing: border-box; font-style: normal; font-size: 2rem; font-weight: 800; color: var(--c); }

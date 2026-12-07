@@ -8362,10 +8362,18 @@
         "en": "The Inexhaustible"
       },
       "description": {
-        "fr": "Rend 2 PV par heure. Strike down! : x1,5 contre les volants (arc). Arme mythique : chaque attaque ou défense coûte 2 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
-        "en": "Restores 2 HP per hour. Strike down!: x1.5 against fliers (bow). Mythic weapon: every attack or defence costs 2% of your max HP (never below 1 HP). 10 uses before repair."
+        "fr": "+8 % de pouvoir (attaque et défense). Rend 2 PV par heure. Strike down! : frappe deux fois, x1,5 contre les volants (arc). Arme mythique : chaque attaque ou défense coûte 2 % de tes PV max (sans jamais descendre sous 1 PV). 10 utilisations avant réparation.",
+        "en": "+8% power (attack and defence). Restores 2 HP per hour. Strike down!: strikes twice, x1.5 against fliers (bow). Mythic weapon: every attack or defence costs 2% of your max HP (never below 1 HP). 10 uses before repair."
       },
       "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 8
+        },
+        {
+          "kind": "strikeTwice"
+        },
         {
           "kind": "hpRegenHour",
           "pts": 2
@@ -9902,6 +9910,10 @@
             {
               "fr": "Soutien de Linhardt, nouveau : Sieste. Quand tu te reposes, tu récupères en plus 3 à 15 % de tes PV max (selon le niveau de soutien). Il ne réduit plus les actions à gains réduits après une blessure.",
               "en": "Linhardt's support, new: Catnap. When you rest, you also recover 3 to 15% of your max HP (depending on support level). It no longer reduces the reduced-gain actions after a wound."
+            },
+            {
+              "fr": "L'Inépuisable renforcé : +8 % de pouvoir en attaque et en défense, et le Strike down! frappe deux fois.",
+              "en": "The Inexhaustible strengthened: +8% attack and defence power, and Strike down! strikes twice."
             }
           ]
         },
@@ -9914,6 +9926,10 @@
             {
               "fr": "Armes mythiques : seules les actions Attaquer et Défendre coûtent des PV. Se déplacer, récolter, construire, soigner ou se reposer n'en coûtent plus.",
               "en": "Mythic weapons: only Attack and Defend actions cost HP. Moving, gathering, building, healing or resting no longer do."
+            },
+            {
+              "fr": "Strike down! : le portrait de l'attaquant s'affiche de nouveau dans l'animation.",
+              "en": "Strike down!: the attacker's portrait shows again in the animation."
             }
           ]
         }

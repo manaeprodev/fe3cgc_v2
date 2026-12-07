@@ -537,7 +537,9 @@ function runStrikeQueue() {
   if (strikePlaying || !strikeQueue.length) return;
   strikePlaying = true;
   const { anim: a, victim } = strikeQueue.shift();
-  const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><span class="sa-face"><img src="${avatarUrl(who.avatar)}" alt=""></span><b>${esc(who.pseudo)}</b></div>`;
+  // Portrait : l'avatar reçu ; à défaut (anciennes frappes enregistrées sans avatar), le mien si c'est moi, sinon une initiale.
+  const face = (who) => { const av = who.avatar || (who.pseudo === state.me?.character?.pseudo ? state.me.character.avatar : null); return av ? `<img src="${avatarUrl(av)}" alt="">` : `<i class="sa-initial">${esc((who.pseudo || '?').slice(0, 1).toUpperCase())}</i>`; };
+  const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><span class="sa-face">${face(who)}</span><b>${esc(who.pseudo)}</b></div>`;
   const el = document.createElement('div');
   el.className = `strike-anim ${a.crit ? 'crit' : ''} ${a.ko ? 'ko' : ''}`;
   el.setAttribute('role', 'dialog');

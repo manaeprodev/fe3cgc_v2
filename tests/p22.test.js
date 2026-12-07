@@ -115,6 +115,7 @@ const occ = async (n, T, who) => (await C[n]('/map')).d.territories.find((t) => 
     r = await C.Rouge1('/strike', { target: 'Bleu3' });
     check('jamais de coup critique (dé à 0)', r.s === 200 && r.d.strike.crit === false && r.d.strike.hp === GAME.campaign.hp.strikeDown - 2, JSON.stringify([r.s, r.d.error, r.d.strike, hb3]));
     check('l\'animation part chez celui qui frappe', r.d.strike.anim?.attacker?.pseudo === 'Rouge1' && r.d.strike.anim?.victim?.pseudo === 'Bleu3');
+    check('… avec les portraits des deux joueurs', !!r.d.strike.anim?.attacker?.avatar && !!r.d.strike.anim?.victim?.avatar, JSON.stringify(r.d.strike.anim));
 
     console.log('# Animation chez la victime');
     let anims = (await C.Bleu3('/map')).d.strikeAnims;

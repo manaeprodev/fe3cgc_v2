@@ -983,6 +983,7 @@ const routes = {
     const tier = cls && tierById(cls.tier);
     if (!cls || cls.npc || !tier || !Number.isInteger(tier.cost) || !Number.isInteger(tier.renown)) throw new HttpError(400, 'invalid_class');
     if (cls.id === ch.class) throw new HttpError(409, 'class_same');
+    if (campaign.inCombat(user.id)) throw new HttpError(409, 'in_combat_class'); // pas de changement de classe en pleine bataille
     if (cls.tier !== BASE_TIER && !(cls.requires || []).includes(ch.class)) throw new HttpError(409, 'class_path');
     if (renown(ch.xp).level < tier.renown) throw new HttpError(409, 'class_renown');
     // Certaines classes demandent un exploit en plus (clé "unlock" : event et count), compté par le serveur.

@@ -656,9 +656,9 @@ function fatigueChip(pl) {
     const tip = t('top.exhaustedTip', { n: fat.exhaustedPct || 90, time: fmtLeft(fat.exhaustedUntil - serverNow()) });
     return `<button type="button" class="res res-btn exhausted" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/exhausted.svg" alt=""><small class="timer" data-until="${fat.exhaustedUntil}">${fmtLeft(fat.exhaustedUntil - serverNow())}</small></button>`;
   }
-  if (!fat.level) return '';
-  const tip = t('top.fatigueTip', { level: fat.level, pct: fat.pct ?? fat.powerPct ?? 0, hp: fat.hpCost ?? 0 }) + (fat.exhaustAt ? ' ' + t('top.fatigueWarn', { time: fmtLeft(fat.exhaustAt - serverNow()) }) : '');
-  return `<button type="button" class="res res-btn fatigue ${fat.exhaustAt ? 'warn' : ''}" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/fatigue.svg" alt=""><strong>${fat.level}</strong></button>`;
+  const lvl = fat.level || 0; // toujours visible, même à 0 (grisé)
+  const tip = t('top.fatigueTip', { level: lvl, pct: fat.pct ?? fat.powerPct ?? 0, hp: fat.hpCost ?? 0 }) + (fat.exhaustAt ? ' ' + t('top.fatigueWarn', { time: fmtLeft(fat.exhaustAt - serverNow()) }) : '');
+  return `<button type="button" class="res res-btn fatigue ${fat.exhaustAt ? 'warn' : lvl ? '' : 'idle'}" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/fatigue.svg" alt=""><strong>${lvl}</strong></button>`;
 }
 
 // Met à jour le joueur (ressources, pastilles) à partir d'une réponse de l'API.
@@ -2221,15 +2221,16 @@ async function showProfile(target) {
         ${othersHtml(d)}
       </details>
     </div>
-    ${d.type === 'general' ? `<button type="button" class="btn ghost" data-relopen hidden>${esc(t('rel.open'))}</button>` : ''}
-    ${d.type === 'player' && !d.me ? `<button type="button" class="btn ghost" data-prelopen>${esc(t('rel.open'))}</button>` : ''}
     ${d.type === 'player' && d.me ? `<button type="button" class="btn ghost" data-rename>${esc(t('rename.open', { gold: fmtNum(state.config.player?.renameGold ?? 750) }))}</button>
       <form class="rename-form" hidden><label class="small muted" for="rename-input">${esc(t('rename.label'))}</label>
         <input id="rename-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(d.pseudo)}">
         <p class="small muted">${esc(t('rename.hint', { gold: fmtNum(state.config.player?.renameGold ?? 750) }))}</p>
         <p class="small rename-error" hidden></p>
         <div class="row"><button type="button" class="btn ghost" data-rename-cancel>${esc(t('build.back'))}</button><button type="submit" class="btn">${esc(t('rename.do'))}</button></div></form>` : ''}
-    <button type="button" class="btn" data-close>${esc(t('common.close'))}</button></div>`;
+    <div class="pf-foot">
+      ${d.type === 'general' ? `<button type="button" class="btn ghost" data-relopen hidden>${esc(t('rel.open'))}</button>` : ''}
+      ${d.type === 'player' && !d.me ? `<button type="button" class="btn ghost" data-prelopen>${esc(t('rel.open'))}</button>` : ''}
+      <button type="button" class="btn" data-close>${esc(t('common.close'))}</button></div></div>`;
   document.body.appendChild(overlay);
   overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
   overlay.querySelector('[data-prelopen]')?.addEventListener('click', () => { overlay.remove(); showPlayerRelation(d.pseudo); });
@@ -2388,13 +2389,14 @@ async function renderInventory() {
         const staff = w.type === 'staff';
         const tags = `<span class="pill">${esc(loc(wt?.name))}</span> <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${x.maxUses ? ` <span class="pill ${x.broken ? 'danger' : ''}">${esc(x.broken ? t('weap.broken') : t('weap.durability', { n: x.uses, max: x.maxUses }))}</span>` : x.uses != null ? ` <span class="pill">${esc(t('weap.uses', { n: x.uses }))}</span>` : ''}${x.trophy ? ` <span class="pill rar-mythic">\u{1F3C6} ${esc(t('weap.trophy'))}</span>` : ''}`;
         const step = (arm.skill?.steps || []).find((s) => s.type === w.type && !s.unlocked);
-        const repair = x.repair ? `<button type="button" class="btn compact ghost" data-repair="${x.id}" ${(state.me.character.gold || 0) < x.repair ? 'disabled' : ''}>${esc(t('weap.repair', { gold: fmtNum(x.repair) }))}</button>` : '';
+        const repair = x.repair ? `<button type="button" class="btn compact ghost" data-repair="${x.id}" ${(state.me.character.gold || 0) < x.repair || arm.inCombat ? 'disabled' : ''}>${esc(t('weap.repair', { gold: fmtNum(x.repair) }))}</button>` : '';
         let actionsW = '';
         if (!x.usable) actionsW = `<p class="small note">${esc(step ? t('weap.lockedSkill', { need: step.need, pts: arm.skill.pts }) : t('weap.locked'))}</p>`;
         else if (x.broken) actionsW = `<p class="small note">${esc(t('weap.brokenHint'))}</p>`;
         else if (staff && (w.fortify || w.ward)) actionsW = `<button type="button" class="btn compact" data-staff="${x.id}">${esc(t('weap.useStaff'))}</button>`;
         else if (staff) actionsW = `<p class="small muted">${esc(t('weap.staffOnMap'))}</p>`;
         else if (isEq(x)) actionsW = `<p class="small muted">${esc(t('weap.isEquipped'))}</p>`;
+        else if (arm.inCombat) actionsW = `<p class="small note">\u{2694}\uFE0F ${esc(t('weap.inCombat'))}</p>`;
         else actionsW = `<button type="button" class="btn compact" data-equip="${x.id}">${esc(t('weap.equip'))}</button>`;
         const sellW = x.sell != null ? `<button type="button" class="btn compact ghost" data-sell-weapon="${x.id}">${esc(t('inv.sell', { gold: fmtNum(x.sell) }))}</button>` : `<p class="small muted">${esc(t('inv.noSell'))}</p>`;
         detail = `<div class="inv-detail-head">${weaponImg(w, 'inv-detail-img')}<div><strong>${esc(loc(w.name))}</strong><div>${tags}</div></div></div><p class="small">${esc(loc(w.description))}</p>${x.trophy ? `<p class="small muted">${esc(t('weap.trophyHint'))}</p>` : ''}${staff && !arm.monk && x.usable ? `<p class="small muted">${esc(t('weap.noMonk'))}</p>` : ''}<div class="row">${actionsW}${repair}${sellW}</div>`;
@@ -2990,6 +2992,7 @@ function renderClasses() {
         ? `<p class="small">${esc(t('classes.confirm', { name: loc(sel.name), gold: fmtNum(tier.cost) }))}</p>
            <div class="row"><button type="button" class="btn ghost" data-cancel>${esc(t('common.cancel'))}</button>
            <button type="button" class="btn" data-become>${esc(t('common.confirm'))}</button></div>`
+        : state.me.player?.inCombat ? `<p class="why">\u{2694}\uFE0F ${esc(t('error.in_combat_class'))}</p>`
         : `<button type="button" class="btn" data-ask>${esc(t('classes.become', { name: loc(sel.name), gold: fmtNum(tier.cost) }))}</button>`}
       </section>`;
     bindClose(view);

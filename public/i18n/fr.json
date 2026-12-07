@@ -1095,5 +1095,9 @@
   "camp.meTag": "Toi",
   "profile.equipment": "Équipement",
   "error.in_combat": "En pleine bataille : impossible d'acheter tant que ton attaque ou ta défense est en cours ici.",
-  "inv.shopLocked": "Boutique fermée pendant une bataille : tu es engagé dans le combat de ton territoire."
+  "inv.shopLocked": "Boutique fermée pendant une bataille : tu es engagé dans le combat de ton territoire.",
+  "error.in_combat_equip": "En pleine bataille : impossible de changer d'arme ou d'objet tant que ton attaque ou ta défense est en cours ici.",
+  "error.in_combat_repair": "En pleine bataille : impossible de réparer tant que ton attaque ou ta défense est en cours ici.",
+  "error.in_combat_class": "En pleine bataille : impossible de changer de classe tant que ton attaque ou ta défense est en cours.",
+  "weap.inCombat": "En pleine bataille : pas de changement d'équipement ni de réparation."
 }

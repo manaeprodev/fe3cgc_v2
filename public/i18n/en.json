@@ -1090,5 +1090,9 @@
   "camp.meTag": "You",
   "profile.equipment": "Equipment",
   "error.in_combat": "In the middle of a battle: you cannot buy while your attack or defence is underway here.",
-  "inv.shopLocked": "Shop closed during a battle: you are engaged in the fight on your territory."
+  "inv.shopLocked": "Shop closed during a battle: you are engaged in the fight on your territory.",
+  "error.in_combat_equip": "In the middle of a battle: you cannot change weapon or item while your attack or defence is underway here.",
+  "error.in_combat_repair": "In the middle of a battle: you cannot repair while your attack or defence is underway here.",
+  "error.in_combat_class": "In the middle of a battle: you cannot change class while your attack or defence is underway.",
+  "weap.inCombat": "In the middle of a battle: no equipment changes or repairs."
 }

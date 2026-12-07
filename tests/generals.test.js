@@ -175,14 +175,17 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     const heldNow = (m) => { const h = { rouge: 0, bleue: 0, jaune: 0 }; for (const t of m.territories) if (!t.annex && h[t.faction] !== undefined) h[t.faction] += 1; return h; };
     const warOf = (h, f) => { const avg = (h.rouge + h.bleue + h.jaune) / 3; return lvClamp(1 + LV.war.weight * (1 - h[f] / avg), LV.war.min, LV.war.max); };
     const numOf = (n) => lvClamp(Math.sqrt(4.5 / n), LV.numbers.min, LV.numbers.max); // 7 Aigles et 2 Lions actifs : 4,5 en moyenne
-    const expect = (base, f, n, coef, h) => Math.max(LV.min, Math.round(base * warOf(h, f) * numOf(n) * (LV.base + LV.perCoef * coef)));
+    // Rattrapage : total des niveaux (Aigles 70, Lions 0) ; l'écart avec 70 est comblé à share près, réparti entre les généraux vivants.
+    const totalsLv = { rouge: 70, bleue: 0, jaune: 0 };
+    const compOf = (f) => { const n = withDb((d) => d.prepare("SELECT COUNT(*) AS n FROM generals WHERE status = 'alive' AND faction = ?").get(f).n); return n ? Math.min(LV.compensate.maxPerGeneral, LV.compensate.share * (70 - totalsLv[f]) / n) : 0; };
+    const expect = (base, f, n, coef, h) => Math.max(LV.min, Math.round((base * warOf(h, f) * numOf(n) + compOf(f)) * (LV.base + LV.perCoef * coef)));
     const h0 = heldNow(map);
-    check('Aigles (médiane 10, la plus haute) : base 10, freinés par leur nombre (7 actifs contre 4,5 en moyenne) ; coef 2, 1 et 0,5',
+    check('Aigles (total 70, le plus haut) : pas de rattrapage ; coef 2, 1 et 0,5',
       lv('Edelgard') === expect(lvBaseR, 'rouge', 7, 2, h0) && lv('Hubert') === expect(lvBaseR, 'rouge', 7, 1, h0) && lv('Dorothea') === expect(lvBaseR, 'rouge', 7, 0.5, h0),
       [lv('Edelgard'), lv('Hubert'), lv('Dorothea'), expect(lvBaseR, 'rouge', 7, 2, h0)].join('/'));
     check('un indépendant suit la moyenne de tous les joueurs (coef 2 : ×1)', (() => { const l = terrOf(map, 'brigid').occupants[0].level; return l >= 1 && l <= 10; })());
     const annette = terrOf(map, 'dominic').occupants.find((o) => o.pseudo === 'Annette');
-    check('Lions (médiane 0, 2 actifs) : base 7 (médiane générale 10 pour 70 %), relevés par leur petit nombre', annette && annette.level === expect(lvBaseB, 'bleue', 2, 2, h0) && annette.level > Math.round(lvBaseB), String(annette?.level));
+    check('Lions (total 0 contre 70) : leurs généraux comblent leur retard', annette && annette.level === expect(lvBaseB, 'bleue', 2, 2, h0) && annette.level > lv('Edelgard'), String(annette?.level));
     // Le cours de la guerre : les Aigles prennent presque toutes les terres des Lions ; leurs généraux baissent, ceux des Lions montent.
     const lionsLand = map.territories.filter((t) => t.faction === 'bleue' && !t.annex).map((t) => t.id);
     const keep = new Set(['blaiddyd', 'dominic']);

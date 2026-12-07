@@ -3261,15 +3261,19 @@
         "max": 1.8
       },
       "numbers": {
-        "min": 0.8,
-        "max": 1.4
+        "min": 1,
+        "max": 1
       },
       "church": {
         "topMult": 1.2,
         "plus": 2,
         "minAboveTop": 1
       },
-      "ref": "mean"
+      "ref": "mean",
+      "compensate": {
+        "share": 0.9,
+        "maxPerGeneral": 30
+      }
     },
     "reward": {
       "gold": 120,
@@ -9920,8 +9924,12 @@
               "en": "Rare tomes strongly buffed, well above their basic version (mages stay frail: no max HP). Bolganone: +15% attack, Strike down! +3 damage. Cutting Gale: +10% attack, -20% to fliers. Thoron: +10% attack, -25% to heavy classes. Ice Blade: +12% defence, -10% attack to enemies. Sagittae: +9% attack and defence, 3 HP restored after each battle."
             },
             {
-              "fr": "Boutique fermée pendant une bataille : tant que ton attaque ou ta défense est en cours sur ton territoire, tu ne peux plus rien acheter.",
-              "en": "Shop closed during a battle: while your attack or defence is underway on your territory, you cannot buy anything."
+              "fr": "En pleine bataille (attaque ou défense en cours sur ton territoire), tu ne peux plus : acheter en boutique, changer d'arme ou d'objet équipé, réparer une arme, ni changer de classe. Les objets de soin et de bataille restent utilisables.",
+              "en": "In the middle of a battle (attack or defence underway on your territory), you can no longer: buy in the shop, change your equipped weapon or item, repair a weapon, or change class. Healing and battle items stay usable."
+            },
+            {
+              "fr": "Renommée des généraux : chaque faction additionne les niveaux de ses joueurs actifs. Ses généraux vivants comblent 90 % de l'écart avec la faction la mieux dotée (réparti entre eux, +30 niveaux au plus chacun). Exemple : 2 Aigles niveau 10 (20) contre 4 Lions niveau 15 (60) → les généraux des Aigles se partagent +36 niveaux.",
+              "en": "Generals' renown: each faction adds up its active players' levels. Its living generals make up 90% of the gap with the strongest faction (shared between them, at most +30 levels each). Example: 2 Eagles at level 10 (20) vs 4 Lions at level 15 (60) → the Eagles' generals share +36 levels."
             }
           ]
         },

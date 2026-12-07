@@ -102,9 +102,9 @@ const near = (a, b, e = 0.006) => Math.abs(a - b) < e;
     unlock('Rouge3', 'mage', 'darkTome');
     place('Rouge3', B[0]);
     battle(B[0], 'rouge', 'bleue', [['Rouge3', 'attack', 'rouge']]);
-    await C.Rouge3('/equip', { id: await wid('Rouge3', 'fire') });
+    run('UPDATE player_state SET weapon_id = ? WHERE user_id = ?', await wid('Rouge3', 'fire'), uid('Rouge3')); // en pleine bataille : on n'équipe plus par l'API
     const pFire = (await powerOf('Rouge3', B[0])).attack;
-    await C.Rouge3('/equip', { id: await wid('Rouge3', 'miasma') });
+    run('UPDATE player_state SET weapon_id = ? WHERE user_id = ?', await wid('Rouge3', 'miasma'), uid('Rouge3'));
     const pMiasma = (await powerOf('Rouge3', B[0])).attack;
     check('Miasme (+3 %) pèse un peu plus que Feu (+2 %) en attaque', pMiasma > pFire && pMiasma / pFire < 1.012, `${pFire} / ${pMiasma}`);
     setClass('Rouge3', ['monk', 'mage', 'dark-mage']);

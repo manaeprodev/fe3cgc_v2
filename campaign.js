@@ -1490,6 +1490,7 @@ module.exports = function createCampaign(ctx) {
         return { id: r.id, weapon: r.weapon, uses: r.uses, usable: !!w.gear || usable.has(w.type), sell: weaponSellPrice(r, w), ...(w.gear ? { gear: true } : {}), ...(w.durable ? { maxUses: w.uses, broken: isBroken(w, r), repair: repairCost(w, r.uses) } : {}), ...(r.campaign_id ? { trophy: true } : {}) };
       }),
       equipped: { weapon: eq ? eq.row.id : null, gear: equippedGear(userId, ch)?.row.id || null },
+      inCombat: inCombat(userId),
       types: weaponTypesOf(ch.class, fx.pathOf(ch)),
       usableTypes: [...usable],
       skill: skillInfo(userId, ch),
@@ -2103,7 +2104,10 @@ module.exports = function createCampaign(ctx) {
   //    pleine de joueurs avancés n'a donc plus des généraux plus forts que les autres ;
   //  - guerre (`level.war`) : une faction à capitale qui tient moins de territoires que la moyenne voit ses généraux relevés,
   //    celle qui en tient plus les voit baisser (facteur 1 + weight × (1 - part / moyenne), borné entre min et max) ;
-  //  - nombre (`level.numbers`) : moins de joueurs actifs que la moyenne des factions relève aussi ses généraux (racine du rapport, bornée).
+  //  - nombre (`level.numbers`) : moins de joueurs actifs que la moyenne des factions relève aussi ses généraux (racine du rapport, bornée) ;
+  //  - rattrapage (`level.compensate`) : chaque faction compte la somme des niveaux de ses joueurs actifs ; l'écart avec la faction la
+  //    mieux dotée est comblé à `share` près par ses généraux vivants (écart × share ÷ nombre de généraux, au plus `maxPerGeneral` chacun).
+  //    Joueurs + généraux convergent ainsi vers le total de la faction la plus forte.
   // Le tout est lissé dans le temps (`level.smoothing` à chaque minute) pour éviter les sauts. Un général qui change de camp prend
   // aussitôt le niveau de sa nouvelle faction.
   function avgLevels() {
@@ -2140,6 +2144,13 @@ module.exports = function createCampaign(ctx) {
     const withPlayers = [...counts.values()].filter((n) => n > 0);
     const avgCount = withPlayers.length ? withPlayers.reduce((x, y) => x + y, 0) / withPlayers.length : 0;
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    // Rattrapage : somme des niveaux des joueurs actifs (à défaut, de tous) et généraux vivants de chaque faction.
+    const K = { share: 0, maxPerGeneral: Infinity, ...(G.level.compensate || {}) };
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const totals = new Map([...PLAYABLE].map((f) => [f, by.has(f) ? sum((act.get(f) || []).length ? act.get(f) : by.get(f)) : 0]));
+    const topTotal = Math.max(0, ...totals.values());
+    const gens = new Map();
+    if (K.share > 0) for (const g of q.generals.all()) if (g.status === 'alive' && PLAYABLE.has(g.faction)) gens.set(g.faction, (gens.get(g.faction) || 0) + 1);
     const target = new Map();
     const factors = {};
     for (const f of PLAYABLE) {
@@ -2147,8 +2158,9 @@ module.exports = function createCampaign(ctx) {
       const base = global * (1 - own) + mine * own;
       const war = held.has(f) && avgHeld > 0 ? clamp(1 + W.weight * (1 - held.get(f) / avgHeld), W.min, W.max) : 1;
       const num = avgCount > 0 ? clamp(Math.sqrt(avgCount / Math.max(counts.get(f) || 0, 0.5)), N.min, N.max) : 1;
-      target.set(f, base * war * num);
-      factors[f] = { war: Math.round(war * 100) / 100, numbers: Math.round(num * 100) / 100 };
+      const comp = gens.get(f) ? Math.min(K.maxPerGeneral, (K.share * (topTotal - totals.get(f))) / gens.get(f)) : 0;
+      target.set(f, base * war * num + comp);
+      factors[f] = { war: Math.round(war * 100) / 100, numbers: Math.round(num * 100) / 100, catchUp: Math.round(comp * 10) / 10, total: totals.get(f) };
     }
     smooth = Object.fromEntries(target); // recalcul direct (pas de lissage) : la carte décide
     // Meilleur joueur actif (à défaut, de tous) : référence des généraux de l'Église de Seiros.
@@ -3539,7 +3551,7 @@ module.exports = function createCampaign(ctx) {
     return {
       now: t, // heure du serveur, pour que l'app affiche des comptes à rebours justes
       territory: ps.territory || null, status: ps.status, retreatUntil: ps.retreat_until,
-      actions: s.actions, maxActions: s.max, nextActionAt: s.next,
+      actions: s.actions, maxActions: s.max, nextActionAt: s.next, inCombat: inCombat(userId, t),
       regenGold, // or gagné à l'instant grâce à Hilda (actions rendues par le compteur)
       hp: hpPayload(userId, ps, ch, t), // points de vie (null tant qu'ils ne sont pas activés)
       rewardDebuff: ps.reward_debuff || 0, // actions restantes pendant lesquelles les récompenses sont réduites (téléportation)
@@ -4715,6 +4727,7 @@ module.exports = function createCampaign(ctx) {
       const row = q.weaponRow.get(Number(id));
       const w = row && row.user_id === user.id ? WEAP.get(row.weapon) : null;
       if (!w) throw new HttpError(400, 'invalid_weapon');
+      if (inCombat(user.id)) throw new HttpError(409, 'in_combat_equip'); // pas de changement d'arme ni d'objet en pleine bataille
       if (w.gear) { // objet : emplacement « objet », toutes les classes
         q.setGear.run(row.id, user.id);
         return reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id), targets: itemTargets(user.id), armory: armoryOf(user.id) });
@@ -4821,6 +4834,7 @@ module.exports = function createCampaign(ctx) {
       const row = q.weaponRow.get(Number(id));
       const w = row && row.user_id === user.id ? WEAP.get(row.weapon) : null;
       if (!w || !w.durable || row.uses == null) throw new HttpError(400, 'invalid_weapon');
+      if (inCombat(user.id, t)) throw new HttpError(409, 'in_combat_repair');
       const cost = repairCost(w, row.uses);
       if (!cost) throw new HttpError(409, 'weapon_intact');
       if (!pay(user.id, cost, 'repair')) throw new HttpError(409, 'not_enough_gold');
@@ -5274,5 +5288,5 @@ module.exports = function createCampaign(ctx) {
     try { return JSON.parse(r.data); } catch { return null; }
   }
 
-  return { campaignId: () => currentCampaign().id, featsOf, featProgress, checkFeats, markFeats, touchFeats, routes, tick, giveActions, onLevelUp, rewardActions, phaseNow: () => phase(Date.now()), missionState, missionsClaimable, claimMission, playerPayload, mapPayload, ensurePlayer, TURN_MS, fallenState, distinctionsOf, rewardMods, exileMult, resultFor, giftStates };
+  return { campaignId: () => currentCampaign().id, featsOf, featProgress, checkFeats, markFeats, touchFeats, routes, tick, giveActions, onLevelUp, rewardActions, phaseNow: () => phase(Date.now()), missionState, missionsClaimable, claimMission, playerPayload, mapPayload, ensurePlayer, inCombat, TURN_MS, fallenState, distinctionsOf, rewardMods, exileMult, resultFor, giftStates };
 };

@@ -191,6 +191,7 @@ const SD = GAME.campaign.hp.strikeDown;
     check('dernière utilisation : la Hache en acier casse', r.s === 200 && sx.broken === true && sx.uses === 0, JSON.stringify([r.s, r.d.error, sx]));
     check('… une autre hache est équipée à sa place', a.equipped.weapon !== steel && W.get(a.weapons.find((x) => x.id === a.equipped.weapon)?.weapon)?.type === 'axe', JSON.stringify(a.equipped));
     check('… notification « arme cassée »', (await notes('Rouge1')).some((x) => x.type === 'weapon_broken'));
+    run('DELETE FROM contributions WHERE user_id = ?', uid('Rouge1')); // sortir de la bataille : on n'équipe ni ne répare en plein combat
     r = await C.Rouge1('/equip', { id: steel });
     check('… cassée, elle ne s\'équipe plus', r.s === 409 && r.d.error === 'weapon_broken', JSON.stringify(r.d.error));
     const cost = Math.round(W.get('steel-axe').overdrivePrice * GAME.equipment.repairPct / 100);
@@ -329,6 +330,7 @@ const SD = GAME.campaign.hp.strikeDown;
     check('… l\'action est dépensée', row('SELECT actions FROM player_state WHERE user_id = ?', uid('Rouge2')).actions === act0 - 1);
     // Entraves de Dromi : +1 action max, une action pas consommée (dé à 0).
     const maxA = (await C.Rouge2('/map')).d.player.maxActions;
+    run('DELETE FROM contributions WHERE user_id = ?', uid('Rouge2')); // hors bataille pour changer d'objet
     await C.Rouge2('/equip', { id: giveW('Rouge2', 'dromi-fetters') });
     const act1 = row('SELECT actions FROM player_state WHERE user_id = ?', uid('Rouge2')).actions;
     r = await C.Rouge2('/act', { action: 'defend' });

@@ -598,7 +598,7 @@ html { touch-action: manipulation; } /* pas de zoom au double tap (le pincement 
 .fname { font-weight: 600; }
 .topbar { position: relative; overflow: hidden; }
 .topbar > :not(.top-nation) { position: relative; z-index: 1; }
-.top-nation { position: absolute; right: -26px; top: -46px; height: 230%; width: auto; opacity: .3; transform: rotate(16deg); transform-origin: 70% 40%; pointer-events: none;
+.top-nation { display: none; position: absolute; right: -26px; top: -46px; height: 230%; width: auto; opacity: .3; transform: rotate(16deg); transform-origin: 70% 40%; pointer-events: none;
   -webkit-mask-image: linear-gradient(250deg, #000 20%, transparent 80%); mask-image: linear-gradient(250deg, #000 20%, transparent 80%); }
 .gameover h2 { color: var(--danger); }
 .gameover.faction h2 { color: var(--accent); }
@@ -1090,3 +1090,35 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .occ-hp small { font-size: .66rem; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
 .present-list .occ-hp small img { width: 11px; height: 11px; border-radius: 0; }
 .sa-initial { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--c); background: var(--panel-2); box-sizing: border-box; font-style: normal; font-size: 2rem; font-weight: 800; color: var(--c); }
+/* ---------- Profil, version 4.0 : tuiles et cartes, plus de débordement sur téléphone ---------- */
+.profile-card { display: block; }
+.pf-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.pf-body > * { min-width: 0; }
+.pf-head { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 30%, var(--panel)) 0%, var(--panel) 75%); border-bottom: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.pf-avatar { box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.pf-class { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, var(--panel-2)), var(--panel-2)); border: 1px solid rgba(255,255,255,.06); border-left: 4px solid var(--c); }
+.pf-body h3 { margin: 6px 0 0; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pf-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid rgba(255,255,255,.06); }
+.pf-stat > span { font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pf-stat > b { font-size: .95rem; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.pf-stat > b small { font-weight: 500; color: var(--muted); }
+.pf-stat .flag { height: 18px; }
+.pf-stat.wide { grid-column: 1 / -1; }
+.pf-stat.wide .hpbar { display: block; width: 100%; margin-top: 2px; }
+.pf-equip { display: grid; gap: 8px; }
+.pf-eq { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 12px; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  background: var(--panel-2); border: 1px solid rgba(255,255,255,.07); border-left: 4px solid #8a8fa3; transition: transform .12s, border-color .12s; }
+.pf-eq:hover, .pf-eq:focus-visible { transform: translateY(-1px); border-color: rgba(255,255,255,.18); outline: none; }
+.pf-eq.rar-uncommon { border-left-color: #5fb36b; }
+.pf-eq.rar-rare { border-left-color: #5b8dd9; }
+.pf-eq.rar-mythic, .pf-eq.rar-legendary { border-left-color: #d9a441; background: linear-gradient(90deg, rgba(217,164,65,.14), var(--panel-2) 60%); }
+.pf-eq-img { width: 34px; height: 34px; flex: none; }
+.pf-eq-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pf-eq-body > small { font-size: .66rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.pf-eq-body > b { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-eq-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .72rem; }
+.pf-eq-meta em { font-style: normal; color: var(--muted); }
+.pf-eq-more { flex: none; font-size: 1.4rem; color: var(--muted); }
+.pf-path { padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid rgba(255,255,255,.06); }
+.pf-mods { margin-top: 2px; }

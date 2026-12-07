@@ -2171,6 +2171,16 @@ async function showProfile(target) {
   const pathHtml = (d.path || []).map((c) => `<span class="path-step">${classIcon(klass(c))}<small>${esc(className(c))}</small></span>`).join('<span class="path-arrow">\u203A</span>');
   const img = d.type === 'general' ? esc(d.avatar) : avatarUrl(d.avatar);
   const row = (k, v) => (v === null || v === undefined || v === '' ? '' : `<div class="pf-row"><span>${esc(k)}</span><b>${v}</b></div>`);
+  const stat = (k, v) => (v === null || v === undefined || v === '' ? '' : `<div class="pf-stat"><span>${esc(k)}</span><b>${v}</b></div>`);
+  // Équipement : une carte par emplacement (arme, objet), cliquable pour la fiche ; pour un général, où en est son butin.
+  const lootState = (x) => (!x ? '' : x.holder ? `\u{1F3C6} ${esc(x.holder)}` : esc(t(!x.drop ? 'weap.noDrop' : x.chest ? 'weap.inChest' : 'weap.dropsOnDeath')));
+  const equipCard = (slot, id, info) => {
+    const w = id && weaponDef(id);
+    if (!w) return '';
+    return `<button type="button" class="pf-eq rar-${esc(w.rarity || 'common')}" data-weapinfo="${esc(id)}">${weaponImg(w, 'pf-eq-img')}<span class="pf-eq-body"><small>${esc(slot)}</small><b>${esc(loc(w.name))}</b>
+      <span class="pf-eq-meta"><span class="pill rar-${esc(w.rarity || 'common')}">${esc(t(`weap.rarity.${w.rarity || 'common'}`))}</span>${info ? `<em>${lootState(info)}</em>` : ''}</span></span><span class="pf-eq-more" aria-hidden="true">\u203A</span></button>`;
+  };
+  const equipHtml = equipCard(t('weap.equipped'), d.trophy?.weapon || d.weapon, d.trophy) + equipCard(t('weap.slotGear'), d.gearInfo?.weapon || d.gear, d.gearInfo);
   const statusTxt = d.type === 'general' ? t(`profile.status.${d.status}`) : '';
   const dists = [...(d.distinctions || []).map(distPill), ...[...(d.feats || [])].sort((a, b) => b.tier - a.tier).map((x) => featPill(x).replace('data-feat=', `data-tier="${x.tier}" data-feat=`))].join('');
   const overlay = document.createElement('div');
@@ -2190,21 +2200,20 @@ async function showProfile(target) {
     </div>
     <div class="pf-body">
       <div class="pf-class">${classIcon(klass(d.class))}<div><b>${esc(className(d.class))}</b><small>${esc(t('menu.playerRenown', { level: d.level }))}</small></div></div>
-      ${row(t('profile.birthday'), d.birthday ? esc(fmtDate(d.birthday)) : null)}
-      ${d.type === 'player' ? row(t('profile.score'), `${fmtNum(d.score)}${d.rank ? ` \u00B7 #${d.rank}` : ''}`) : ''}
-      ${d.hp ? row(t('hp.label'), `${d.hp.hp} / ${d.hp.max} <i class="hpbar inline ${d.hp.pct < 25 ? 'crit' : d.hp.pct < 50 ? 'low' : ''}"><b style="width:${d.hp.pct}%"></b></i>`) : ''}
-      ${d.type === 'general' ? row(t('profile.statusLabel'), esc(statusTxt)) : ''}
-      ${d.type === 'general' && d.home ? row(t('profile.home'), esc(loc(state.config.map.territories.find((x) => x.id === d.home)?.name))) : ''}
-      ${d.type === 'general' && (d.spare || []).length && !d.spared ? row(t('profile.spare'), d.spare.map((f) => flag(f)).join(' ')) : ''}
-      ${d.type === 'general' && d.spareAgain ? row(t('profile.spare'), flag(d.spareAgain) + ' ' + esc(t('profile.spareAgain'))) : ''}
-      ${d.type === 'general' && d.spared && (d.alwaysSpare || []).length ? row(t('profile.spare'), d.alwaysSpare.map((f) => flag(f)).join(' ') + ' ' + esc(t('profile.spareAlways'))) : ''}
-      ${d.type === 'player' && d.relation ? row(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
+      <div class="pf-stats">
+        ${stat(t('profile.birthday'), d.birthday ? esc(fmtDate(d.birthday)) : null)}
+        ${d.type === 'player' ? stat(t('profile.score'), `${fmtNum(d.score)}${d.rank ? ` <small class="muted">#${d.rank}</small>` : ''}`) : ''}
+        ${d.type === 'general' ? stat(t('profile.statusLabel'), esc(statusTxt)) : ''}
+        ${d.type === 'general' && d.home ? stat(t('profile.home'), esc(loc(state.config.map.territories.find((x) => x.id === d.home)?.name))) : ''}
+        ${d.type === 'player' && d.relation ? stat(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
+        ${d.type === 'general' && (d.spare || []).length && !d.spared ? stat(t('profile.spare'), d.spare.map((f) => flag(f)).join(' ')) : ''}
+        ${d.type === 'general' && d.spareAgain ? stat(t('profile.spare'), flag(d.spareAgain) + ' <small>' + esc(t('profile.spareAgain')) + '</small>') : ''}
+        ${d.type === 'general' && d.spared && (d.alwaysSpare || []).length ? stat(t('profile.spare'), d.alwaysSpare.map((f) => flag(f)).join(' ') + ' <small>' + esc(t('profile.spareAlways')) + '</small>') : ''}
+        ${d.hp ? `<div class="pf-stat wide"><span>${esc(t('hp.label'))}</span><b>${heartImg(false, 'tiny')} ${d.hp.hp} / ${d.hp.max}</b><i class="hpbar ${d.hp.pct < 25 ? 'crit' : d.hp.pct < 50 ? 'low' : ''}"><b style="width:${d.hp.pct}%"></b></i></div>` : ''}
+      </div>
+      ${equipHtml ? `<h3>${esc(t('profile.equipment'))}</h3><div class="pf-equip">${equipHtml}</div>` : ''}
       ${ordersHtml(d)}
       ${closestHtml(d)}
-      ${d.trophy ? row(t('weap.trophyRow'), `<button type="button" class="pf-weapon linkish" data-weapinfo="${esc(d.trophy.weapon)}">${weaponImg(weaponDef(d.trophy.weapon))} ${esc(loc(weaponDef(d.trophy.weapon)?.name))} <small class="muted">ⓘ</small></button> <span class="pill rar-${weaponDef(d.trophy.weapon)?.rarity}">${esc(t(`weap.rarity.${weaponDef(d.trophy.weapon)?.rarity}`))}</span> · ${d.trophy.holder ? `\u{1F3C6} ${esc(d.trophy.holder)}` : esc(t(!d.trophy.drop ? 'weap.noDrop' : d.trophy.chest ? 'weap.inChest' : 'weap.dropsOnDeath'))}<br><small class="muted">${esc(loc(weaponDef(d.trophy.weapon)?.description))}</small>`) : ''}
-      ${d.gearInfo ? row(t('weap.gearRow'), `<button type="button" class="pf-weapon linkish" data-weapinfo="${esc(d.gearInfo.weapon)}">${weaponImg(weaponDef(d.gearInfo.weapon))} ${esc(loc(weaponDef(d.gearInfo.weapon)?.name))} <small class="muted">ⓘ</small></button> <span class="pill rar-${weaponDef(d.gearInfo.weapon)?.rarity}">${esc(t(`weap.rarity.${weaponDef(d.gearInfo.weapon)?.rarity}`))}</span> · ${d.gearInfo.holder ? `\u{1F3C6} ${esc(d.gearInfo.holder)}` : esc(t(!d.gearInfo.drop ? 'weap.noDrop' : d.gearInfo.chest ? 'weap.inChest' : 'weap.dropsOnDeath'))}<br><small class="muted">${esc(loc(weaponDef(d.gearInfo.weapon)?.description))}</small>`) : ''}
-      ${d.weapon && !d.trophy && weaponDef(d.weapon) ? `<div class="pf-row"><span>${esc(t('weap.equipped'))}</span><button type="button" class="pf-weapon linkish" data-weapinfo="${esc(d.weapon)}">${weaponImg(weaponDef(d.weapon))} ${esc(loc(weaponDef(d.weapon).name))} <small class="muted">ⓘ</small></button></div>` : ''}
-      ${d.gear && weaponDef(d.gear) ? `<div class="pf-row"><span>${esc(t('weap.slotGear'))}</span><button type="button" class="pf-weapon linkish" data-weapinfo="${esc(d.gear)}">${weaponImg(weaponDef(d.gear))} ${esc(loc(weaponDef(d.gear).name))} <small class="muted">ⓘ</small></button></div>` : ''}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
       ${dists ? `<h3>${esc(t('menu.distinctions'))}</h3><div class="pf-dists">${dists}</div>` : ''}
       <details class="pf-mods"><summary>${esc(t('mods.button', { n: (d.mods || []).length }))}</summary>

@@ -1092,5 +1092,6 @@
   "prel.kind.birthday": "un cadeau d'anniversaire",
   "error.not_birthday": "Ce n'est pas son anniversaire aujourd'hui.",
   "error.already_wished": "Tu lui as déjà souhaité son anniversaire aujourd'hui.",
-  "camp.meTag": "Toi"
+  "camp.meTag": "Toi",
+  "profile.equipment": "Équipement"
 }

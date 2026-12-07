@@ -1087,5 +1087,6 @@
   "prel.kind.birthday": "a birthday gift",
   "error.not_birthday": "It is not their birthday today.",
   "error.already_wished": "You already wished them a happy birthday today.",
-  "camp.meTag": "You"
+  "camp.meTag": "You",
+  "profile.equipment": "Equipment"
 }

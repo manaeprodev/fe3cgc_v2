@@ -8020,8 +8020,8 @@
         "en": "Thoron"
       },
       "description": {
-        "fr": "+6 % de pouvoir d'attaque. -5 % de pouvoir (attaque et défense) aux ennemis lourds. 20 utilisations avant réparation.",
-        "en": "+6% attack power. -5% power (attack and defence) to heavy enemies. 20 uses before repair."
+        "fr": "+10 % de pouvoir d'attaque. -25 % de pouvoir (attaque et défense) aux ennemis lourds (classes robustes). 20 utilisations avant réparation.",
+        "en": "+10% attack power. -25% power (attack and defence) to heavy enemies (sturdy classes). 20 uses before repair."
       },
       "rarity": "rare",
       "tier": "tome",
@@ -8032,12 +8032,12 @@
         {
           "kind": "power",
           "side": "attack",
-          "pct": 6
+          "pct": 10
         },
         {
           "kind": "debuff",
           "target": "both",
-          "pct": 5,
+          "pct": 25,
           "filter": {
             "sturdy": true
           }
@@ -8053,8 +8053,8 @@
         "en": "Bolganone"
       },
       "description": {
-        "fr": "+6 % de pouvoir d'attaque. Strike down! : +2 dégâts. 20 utilisations avant réparation.",
-        "en": "+6% attack power. Strike down!: +2 damage. 20 uses before repair."
+        "fr": "+15 % de pouvoir d'attaque. Strike down! : +3 dégâts. 20 utilisations avant réparation.",
+        "en": "+15% attack power. Strike down!: +3 damage. 20 uses before repair."
       },
       "rarity": "rare",
       "tier": "tome",
@@ -8065,11 +8065,11 @@
         {
           "kind": "power",
           "side": "attack",
-          "pct": 6
+          "pct": 15
         },
         {
           "kind": "strikePts",
-          "pts": 2
+          "pts": 3
         }
       ],
       "icon": "assets/weapons/fire.svg"
@@ -8082,8 +8082,8 @@
         "en": "Cutting Gale"
       },
       "description": {
-        "fr": "+6 % de pouvoir d'attaque. -10 % de pouvoir (attaque et défense) aux ennemis volants. 20 utilisations avant réparation.",
-        "en": "+6% attack power. -10% power (attack and defence) to flying enemies. 20 uses before repair."
+        "fr": "+10 % de pouvoir d'attaque. -20 % de pouvoir (attaque et défense) aux ennemis volants. 20 utilisations avant réparation.",
+        "en": "+10% attack power. -20% power (attack and defence) to flying enemies. 20 uses before repair."
       },
       "rarity": "rare",
       "tier": "tome",
@@ -8094,12 +8094,12 @@
         {
           "kind": "power",
           "side": "attack",
-          "pct": 6
+          "pct": 10
         },
         {
           "kind": "debuff",
           "target": "both",
-          "pct": 10,
+          "pct": 20,
           "filter": {
             "flying": true
           }
@@ -8116,8 +8116,8 @@
         "en": "Ice Blade"
       },
       "description": {
-        "fr": "+6 % de pouvoir de défense. -5 % de pouvoir d'attaque aux ennemis présents. 20 utilisations avant réparation.",
-        "en": "+6% defence power. -5% attack power to enemies present. 20 uses before repair."
+        "fr": "+12 % de pouvoir de défense. -10 % de pouvoir d'attaque aux ennemis présents. 20 utilisations avant réparation.",
+        "en": "+12% defence power. -10% attack power to enemies present. 20 uses before repair."
       },
       "rarity": "rare",
       "tier": "tome",
@@ -8128,12 +8128,12 @@
         {
           "kind": "power",
           "side": "defense",
-          "pct": 6
+          "pct": 12
         },
         {
           "kind": "debuff",
           "target": "attack",
-          "pct": 5
+          "pct": 10
         }
       ]
     },
@@ -8145,8 +8145,8 @@
         "en": "Sagittae"
       },
       "description": {
-        "fr": "+4 % de pouvoir (attaque et défense). Après chaque bataille, rend 2 PV. 20 utilisations avant réparation.",
-        "en": "+4% power (attack and defence). After each battle, restores 2 HP. 20 uses before repair."
+        "fr": "+9 % de pouvoir (attaque et défense). Après chaque bataille, rend 3 PV. 20 utilisations avant réparation.",
+        "en": "+9% power (attack and defence). After each battle, restores 3 HP. 20 uses before repair."
       },
       "rarity": "rare",
       "tier": "tome",
@@ -8157,11 +8157,11 @@
         {
           "kind": "power",
           "side": "both",
-          "pct": 4
+          "pct": 9
         },
         {
           "kind": "hpAfterBattle",
-          "pts": 2
+          "pts": 3
         }
       ]
     },
@@ -9914,6 +9914,10 @@
             {
               "fr": "L'Inépuisable renforcé : +8 % de pouvoir en attaque et en défense, et le Strike down! frappe deux fois.",
               "en": "The Inexhaustible strengthened: +8% attack and defence power, and Strike down! strikes twice."
+            },
+            {
+              "fr": "Tomes rares nettement renforcés, bien au-dessus de leur version de base (les mages restent fragiles : pas de PV max). Bolganone : +15 % d'attaque, Strike down! +3 dégâts. Lame de vent : +10 % d'attaque, -20 % aux volants. Thoron : +10 % d'attaque, -25 % aux classes lourdes. Lame de glace : +12 % de défense, -10 % d'attaque aux ennemis. Sagittae : +9 % en attaque et en défense, 3 PV rendus après chaque bataille.",
+              "en": "Rare tomes strongly buffed, well above their basic version (mages stay frail: no max HP). Bolganone: +15% attack, Strike down! +3 damage. Cutting Gale: +10% attack, -20% to fliers. Thoron: +10% attack, -25% to heavy classes. Ice Blade: +12% defence, -10% attack to enemies. Sagittae: +9% attack and defence, 3 HP restored after each battle."
             }
           ]
         },

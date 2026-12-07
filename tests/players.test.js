@@ -229,6 +229,23 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Da
     set('Sylvestre', 'UPDATE characters SET gold = 750 WHERE user_id = ?');
     r = await C.Rouge1('/pseudo', { pseudo: 'Rouge1' });
     check('revenir à son ancien pseudo : l\'alias devient le dernier abandonné', r.s === 200 && row('SELECT former_pseudo FROM characters WHERE user_id = ?', me1).former_pseudo === 'Sylvestre' && r.d.character.gold === 0, JSON.stringify([r.d.error, r.d.character?.gold]));
+
+    console.log('# Anniversaires');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).slice(5);
+    run('UPDATE characters SET birthday = ? WHERE user_id = ?', `1995-${today}`, uid('Bleu1'));
+    run("UPDATE characters SET birthday = '1995-01-01' WHERE user_id IN (?, ?)", uid('Rouge1'), uid('Rouge2'));
+    if (today === '01-01') run("UPDATE characters SET birthday = '1995-06-15' WHERE user_id IN (?, ?)", uid('Rouge1'), uid('Rouge2'));
+    setPair('Rouge2', 'Bleu1', 0);
+    let bd = await C.Rouge2('/birthdays');
+    check('anniversaire du jour listé (pas le sien)', bd.s === 200 && bd.d.people.length === 1 && bd.d.people[0].pseudo === 'Bleu1' && !bd.d.people[0].wished && !bd.d.mine && bd.d.points === 50, JSON.stringify(bd.d));
+    check('celui qui fête son anniversaire le sait', (await C.Bleu1('/birthdays')).d.mine === true);
+    r = await C.Rouge2('/birthday', { pseudo: 'Rouge1' });
+    check('pas son anniversaire : refusé', r.s === 409 && r.d.error === 'not_birthday', JSON.stringify(r.d));
+    r = await C.Rouge2('/birthday', { pseudo: 'Bleu1' });
+    check("souhaiter l'anniversaire : +50 points de soutien", r.s === 200 && r.d.wish.gained === 50 && pairPts('Rouge2', 'Bleu1') === 50 && r.d.birthdays.people[0].wished, JSON.stringify(r.d));
+    check('… le joueur fêté reçoit le cadeau (et peut dire merci)', !!row("SELECT 1 FROM player_gifts WHERE kind = 'birthday' AND to_id = ? AND thanked = 0", uid('Bleu1')));
+    r = await C.Rouge2('/birthday', { pseudo: 'Bleu1' });
+    check('une seule fois par jour', r.s === 409 && r.d.error === 'already_wished', JSON.stringify(r.d));
   } catch (e) {
     failures += 1;
     console.error('ERREUR', e);

@@ -248,6 +248,7 @@ async function signedIn(me) {
   maybeGameOver();
   showMajorPatch();
   showTeaser();
+  showBirthdays();
 }
 
 // Titre du jeu sur l'écran d'accueil : trois couronnes, puis le titre sur trois niveaux
@@ -666,6 +667,7 @@ function setMe(me) {
   maybeGameOver();
   showMajorPatch();
   showTeaser();
+  showBirthdays();
   // On ne redessine pas le bandeau pendant que le joueur manipule le sélecteur de langue.
   if (!document.activeElement || !document.activeElement.matches('#topbar [data-lang]')) drawTopbar();
 }
@@ -2585,6 +2587,57 @@ function showTeaser() {
   document.body.appendChild(overlay);
   try { localStorage.setItem(key, '1'); } catch { /* navigation privée : il pourra revenir */ }
   overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
+}
+
+// Anniversaires du jour : une fenêtre à la connexion (une fois par jour), pour souhaiter l'anniversaire avec un cadeau
+// (+points de soutien). Elle attend que les autres fenêtres soient fermées.
+let birthdayChecked = '';
+async function showBirthdays(force = false) {
+  if (!state.me?.character) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `birthday_seen_${day}`;
+  if (!force) {
+    if (birthdayChecked === day) return;
+    try { if (localStorage.getItem(key)) { birthdayChecked = day; return; } } catch { /* navigation privée */ }
+    if (document.querySelector('.overlay')) return; // on réessaiera au prochain rafraîchissement
+  }
+  birthdayChecked = day;
+  let d;
+  try { d = await api('/birthdays'); } catch { return; }
+  const open = d.people.filter((p) => !p.wished);
+  if (!force && !open.length && !d.mine) return;
+  if (!force && document.querySelector('.overlay')) { birthdayChecked = ''; return; }
+  try { localStorage.setItem(key, '1'); } catch { /* navigation privée */ }
+  document.getElementById('birthday-overlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'birthday-overlay';
+  overlay.className = 'overlay';
+  const draw = () => {
+    overlay.innerHTML = `<div class="modal birthday-modal" role="dialog" aria-modal="true" aria-label="${esc(t('bday.title'))}">
+      <div class="bday-hero">\u{1F382}</div>
+      ${d.mine ? `<h2>${esc(t('bday.mine'))}</h2><p class="muted small">${esc(t('bday.mineHint'))}</p>` : ''}
+      ${d.people.length ? `<h2>${esc(t('bday.title'))}</h2><p class="muted small">${esc(t('bday.hint', { n: d.points }))}</p>
+      <ul class="bday-list">${d.people.map((p) => `<li><img class="avatar tiny" src="${avatarUrl(p.avatar)}" alt="" data-profile="${esc(p.pseudo)}"><span data-profile="${esc(p.pseudo)}" role="button" tabindex="0">${esc(p.pseudo)} ${flag(p.faction)}</span>
+        ${p.wished ? `<small class="muted">\u{1F381} ${esc(t('bday.wished'))}</small>` : `<button type="button" class="btn compact" data-wish="${esc(p.pseudo)}">\u{1F381} ${esc(t('bday.wish'))}</button>`}</li>`).join('')}</ul>` : ''}
+      <button type="button" class="btn ghost" data-close>${esc(t('common.close'))}</button></div>`;
+    overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
+    overlay.querySelectorAll('[data-wish]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const r = await api('/birthday', { pseudo: b.dataset.wish });
+        d = r.birthdays;
+        flash(t('bday.sent', { pseudo: r.wish.pseudo, n: r.wish.gained }));
+        draw();
+      } catch (err) {
+        if (err.status === 401) return sessionLost();
+        flash(err.message, 'error');
+        b.disabled = false;
+      }
+    }));
+  };
+  draw();
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
 }
 
 // Mise à jour majeure (« major » dans game.json) pas encore lue : elle s'ouvre d'elle-même à la connexion, une seule fois.

@@ -505,6 +505,7 @@ module.exports = function createCampaign(ctx) {
     pairsOf: db.prepare(`SELECT CASE WHEN r.a = ? THEN r.b ELSE r.a END AS other, r.points FROM player_relations r WHERE (r.a = ? OR r.b = ?) AND r.points > 0`),
     addPlayerGift: db.prepare('INSERT INTO player_gifts (from_id, to_id, kind, points, at) VALUES (?, ?, ?, ?, ?)'),
     lastPlayerGift: db.prepare('SELECT at FROM player_gifts WHERE from_id = ? AND to_id = ? AND kind = ? ORDER BY at DESC LIMIT 1'),
+    birthdaysOn: db.prepare('SELECT user_id, pseudo, faction, class, avatar FROM characters WHERE substr(birthday, 6) IN (?, ?) ORDER BY pseudo'),
     playerGift: db.prepare('SELECT * FROM player_gifts WHERE id = ?'),
     thankGift: db.prepare('UPDATE player_gifts SET thanked = 1 WHERE id = ? AND thanked = 0'),
     giftsTo: db.prepare('SELECT id, thanked, at FROM player_gifts WHERE to_id = ? AND at >= ?'),
@@ -4244,6 +4245,36 @@ module.exports = function createCampaign(ctx) {
     notify(g.from_id, 'player_thanks', { pseudo: me.pseudo, points: r.gained });
     return { pseudo: giver?.pseudo || '', gained: r.gained, points: r.after, level: relLevel(r.after) };
   }
+  // Anniversaires : les joueurs nés ce jour (heure de Paris ; un 29 février se fête le 28 les années non bissextiles). On peut
+  // souhaiter l'anniversaire une fois par jour et par personne, avec un cadeau qui rapporte `birthday.points` points de soutien.
+  const BDAY = { points: 50, ...(RP.birthday || {}) };
+  const bdayTz = () => C.schedule?.timezone || 'Europe/Paris';
+  function birthdayKeys(t) {
+    const p = zoneParts(t, bdayTz());
+    const key = `${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+    const leap = (p.y % 4 === 0 && p.y % 100 !== 0) || p.y % 400 === 0;
+    return [key, key === '02-28' && !leap ? '02-29' : key];
+  }
+  const sameDay = (a, b) => { const x = zoneParts(a, bdayTz()); const y = zoneParts(b, bdayTz()); return x.y === y.y && x.m === y.m && x.d === y.d; };
+  function birthdaysPayload(userId, t = Date.now()) {
+    const all = q.birthdaysOn.all(...birthdayKeys(t));
+    const people = all.filter((r) => r.user_id !== userId).map((r) => {
+      const last = q.lastPlayerGift.get(userId, r.user_id, 'birthday')?.at || 0;
+      return { pseudo: r.pseudo, avatar: r.avatar, faction: effFaction(r.user_id) || r.faction, class: r.class, wished: !!last && sameDay(last, t) };
+    });
+    return { mine: all.some((r) => r.user_id === userId), people, points: BDAY.points };
+  }
+  function wishBirthday(userId, other, t) {
+    if (!other || other.user_id === userId) throw new HttpError(409, 'invalid_action');
+    if (!q.birthdaysOn.all(...birthdayKeys(t)).some((r) => r.user_id === other.user_id)) throw new HttpError(409, 'not_birthday');
+    const last = q.lastPlayerGift.get(userId, other.user_id, 'birthday')?.at || 0;
+    if (last && sameDay(last, t)) throw new HttpError(409, 'already_wished');
+    const r = addPairPoints(userId, other.user_id, BDAY.points, t);
+    const id = Number(q.addPlayerGift.run(userId, other.user_id, 'birthday', r.gained, t).lastInsertRowid);
+    notify(other.user_id, 'player_gift', { pseudo: q.char.get(userId).pseudo, kind: 'birthday', points: r.gained, gift: id, level: relLevel(r.after) });
+    metric('pgift:birthday', 1);
+    return { pseudo: other.pseudo, gained: r.gained, points: r.after, level: relLevel(r.after), up: relLevel(r.after) !== relLevel(r.before) };
+  }
   // État « Dire merci » des offrandes reçues récemment (pour les boutons des notifications).
   function giftStates(userId, t = Date.now()) {
     const out = {};
@@ -4287,6 +4318,20 @@ module.exports = function createCampaign(ctx) {
       const other = findPlayer(pseudo);
       const gift = givePlayerGift(user.id, ps, other, String(kind || ''), t);
       reply(res, user, { gift, relation: playerRelationPayload(user.id, other, t), relations: relationsPayload(user.id) });
+    },
+    'GET /api/birthdays': async (req, res) => {
+      const user = currentUser(req);
+      if (!user) throw new HttpError(401, 'unauthorized');
+      send(res, 200, birthdaysPayload(user.id));
+    },
+    'POST /api/birthday': async (req, res) => {
+      const { pseudo } = await readJson(req);
+      const user = currentUser(req);
+      if (!user) throw new HttpError(401, 'unauthorized');
+      if (!q.char.get(user.id)) throw new HttpError(409, 'no_character');
+      const t = Date.now();
+      const wish = wishBirthday(user.id, findPlayer(pseudo), t);
+      send(res, 200, { wish, birthdays: birthdaysPayload(user.id, t) });
     },
     'POST /api/relations/thanks': async (req, res) => {
       const { gift } = await readJson(req);

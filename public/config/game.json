@@ -4499,13 +4499,13 @@
       "linhardt": {
         "kind": "restHealPct",
         "values": [
+          3,
           5,
-          7,
-          9,
-          11,
-          13,
-          15,
-          25
+          6,
+          8,
+          10,
+          12,
+          15
         ]
       },
       "manuela": {
@@ -5047,7 +5047,10 @@
           3
         ]
       },
-      "closest": 4
+      "closest": 4,
+      "birthday": {
+        "points": 50
+      }
     },
     "battleWin": 20,
     "spareSupport": 15
@@ -9872,6 +9875,18 @@
         },
         {
           "title": {
+            "fr": "Anniversaires",
+            "en": "Birthdays"
+          },
+          "items": [
+            {
+              "fr": "Quand c'est l'anniversaire d'un joueur, une fenêtre te le rappelle à la connexion : souhaite-lui son anniversaire avec un cadeau, et vous gagnez 50 points de soutien. Une fois par jour et par personne.",
+              "en": "When it is a player's birthday, a window reminds you when you log in: wish them a happy birthday with a gift, and you both gain 50 support points. Once a day per person."
+            }
+          ]
+        },
+        {
+          "title": {
             "fr": "Équilibrage",
             "en": "Balance"
           },
@@ -9885,8 +9900,8 @@
               "en": "Exhausted, new version: you can attack and strike again, but your total power (after every bonus and malus) and your Strike down! lose 90%. Each rest removes one hour of exhaustion."
             },
             {
-              "fr": "Soutien de Linhardt, nouveau : Sieste. Quand tu te reposes, tu récupères en plus 5 à 25 % de tes PV max (selon le niveau de soutien). Il ne réduit plus les actions à gains réduits après une blessure.",
-              "en": "Linhardt's support, new: Catnap. When you rest, you also recover 5 to 25% of your max HP (depending on support level). It no longer reduces the reduced-gain actions after a wound."
+              "fr": "Soutien de Linhardt, nouveau : Sieste. Quand tu te reposes, tu récupères en plus 3 à 15 % de tes PV max (selon le niveau de soutien). Il ne réduit plus les actions à gains réduits après une blessure.",
+              "en": "Linhardt's support, new: Catnap. When you rest, you also recover 3 to 15% of your max HP (depending on support level). It no longer reduces the reduced-gain actions after a wound."
             }
           ]
         },

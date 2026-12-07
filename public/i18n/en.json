@@ -1076,5 +1076,15 @@
   "weapSrc.generalMythic": "Loot chest of {names}, if killed (temporary).",
   "weapSrc.nodrop": "Never drops.",
   "weapSrc.none": "Not obtainable for now.",
-  "weapSrc.temporary": "Mythic loot: taken back at the end of the campaign, cannot be sold."
+  "weapSrc.temporary": "Mythic loot: taken back at the end of the campaign, cannot be sold.",
+  "bday.title": "Today's birthdays",
+  "bday.hint": "Wish them a happy birthday with a gift: +{n} support points between you.",
+  "bday.wish": "Wish",
+  "bday.wished": "Wished",
+  "bday.sent": "Happy birthday sent to {pseudo}! +{n} support points.",
+  "bday.mine": "Happy birthday!",
+  "bday.mineHint": "All of Fódlan wishes you a wonderful day. Other players can send you a gift today.",
+  "prel.kind.birthday": "a birthday gift",
+  "error.not_birthday": "It is not their birthday today.",
+  "error.already_wished": "You already wished them a happy birthday today."
 }

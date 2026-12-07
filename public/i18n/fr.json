@@ -1081,5 +1081,15 @@
   "weapSrc.generalMythic": "Coffre de butin de {names}, s'il est tué (temporaire).",
   "weapSrc.nodrop": "Ne tombe jamais.",
   "weapSrc.none": "Introuvable pour l'instant.",
-  "weapSrc.temporary": "Butin mythique : repris à la fin de la campagne, ne se revend pas."
+  "weapSrc.temporary": "Butin mythique : repris à la fin de la campagne, ne se revend pas.",
+  "bday.title": "Anniversaires du jour",
+  "bday.hint": "Souhaite-leur un joyeux anniversaire avec un cadeau : +{n} points de soutien entre vous.",
+  "bday.wish": "Souhaiter",
+  "bday.wished": "Souhaité",
+  "bday.sent": "Joyeux anniversaire envoyé à {pseudo} ! +{n} points de soutien.",
+  "bday.mine": "Joyeux anniversaire !",
+  "bday.mineHint": "Toute la Fódlan te souhaite une belle journée. Les autres joueurs peuvent t'envoyer un cadeau aujourd'hui.",
+  "prel.kind.birthday": "un cadeau d'anniversaire",
+  "error.not_birthday": "Ce n'est pas son anniversaire aujourd'hui.",
+  "error.already_wished": "Tu lui as déjà souhaité son anniversaire aujourd'hui."
 }

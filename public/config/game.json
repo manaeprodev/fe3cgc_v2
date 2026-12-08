@@ -9777,6 +9777,44 @@
   ],
   "patches": [
     {
+      "id": "4.1",
+      "date": "2026-12-08",
+      "title": {
+        "fr": "Patch 4.1 : la messagerie",
+        "en": "Patch 4.1: chat"
+      },
+      "intro": {
+        "fr": "Parle avec les autres joueurs : ta faction, tout le monde, ou une autre faction pour sceller une alliance.",
+        "en": "Talk with other players: your faction, everyone, or another faction to seal an alliance."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Nouveautés",
+            "en": "New"
+          },
+          "items": [
+            {
+              "fr": "Nouvel onglet « Chat » dans la barre du bas, avec une pastille rouge quand des messages t'attendent.",
+              "en": "New \"Chat\" tab in the bottom bar, with a red dot when messages are waiting."
+            },
+            {
+              "fr": "Salons : Global, ta faction seule, et un salon avec chacune des autres factions (Aigles + Lions, Aigles + Cerfs…).",
+              "en": "Rooms: Global, your faction only, and one room with each other faction (Eagles + Lions, Eagles + Deer…)."
+            },
+            {
+              "fr": "Touche un message pour y réagir avec un émoji (ou supprimer le tien). Touche un avatar ou un pseudo pour voir le profil.",
+              "en": "Tap a message to react with an emoji (or delete yours). Tap an avatar or name to see the profile."
+            },
+            {
+              "fr": "Seuls les derniers messages sont chargés ; « Messages précédents » remonte le fil. Tout est effacé à la fin de la campagne.",
+              "en": "Only the latest messages load; \"Earlier messages\" goes further back. Everything is wiped at the end of the campaign."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "4.0",
       "date": "2026-12-07",
       "major": true,

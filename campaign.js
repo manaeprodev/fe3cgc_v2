@@ -3471,6 +3471,7 @@ module.exports = function createCampaign(ctx) {
     q.clearContributions.run();
     q.clearStates.run();
     db.exec('DELETE FROM territory_builds; DELETE FROM pings');
+    db.exec('DELETE FROM chat_reactions; DELETE FROM chat_reads; DELETE FROM chat_messages'); // la messagerie repart de zéro à chaque campagne
     q.clearFactionMeta.run();
     // Armes et objets mythiques lâchés par les généraux : temporaires, repris à la fin de la campagne (les autres restent).
     const returned = new Map();
@@ -3551,7 +3552,7 @@ module.exports = function createCampaign(ctx) {
     return {
       now: t, // heure du serveur, pour que l'app affiche des comptes à rebours justes
       territory: ps.territory || null, status: ps.status, retreatUntil: ps.retreat_until,
-      actions: s.actions, maxActions: s.max, nextActionAt: s.next, inCombat: inCombat(userId, t),
+      actions: s.actions, maxActions: s.max, nextActionAt: s.next, inCombat: inCombat(userId, t), chatUnread: chatUnreadTotal(userId),
       regenGold, // or gagné à l'instant grâce à Hilda (actions rendues par le compteur)
       hp: hpPayload(userId, ps, ch, t), // points de vie (null tant qu'ils ne sont pas activés)
       rewardDebuff: ps.reward_debuff || 0, // actions restantes pendant lesquelles les récompenses sont réduites (téléportation)
@@ -4318,7 +4319,133 @@ module.exports = function createCampaign(ctx) {
   }
   const closestOfGeneral = (gid) => q.genFans.all(gid, RP.closest).map((r) => ({ type: 'player', id: r.pseudo, name: r.pseudo, avatar: r.avatar, points: r.points, level: relLevel(r.points) }));
 
+  // ------------------------------------------------------------ Messagerie
+  // Salons écrits : global, ma faction seule, et un salon par paire de factions (pour s'allier si on veut). On parle pour le camp
+  // où l'on combat (exil compris). Tout est effacé à la fin de la campagne. Le téléphone ne charge que les derniers messages.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL, channel TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS chat_messages_channel ON chat_messages (channel, id);
+    CREATE TABLE IF NOT EXISTS chat_reactions (
+      message_id INTEGER NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      emoji TEXT NOT NULL, PRIMARY KEY (message_id, user_id, emoji));
+    CREATE TABLE IF NOT EXISTS chat_reads (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, channel TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, channel));
+  `);
+  const CHAT = { page: 30, maxLength: 400, cooldownMs: 1500, emojis: ['\u{1F44D}', '\u{1F602}', '\u{2764}\u{FE0F}', '\u{1F62E}', '\u{1F622}', '\u{1F525}', '\u{2694}\u{FE0F}', '\u{1F91D}'], ...(config.chat || {}) };
+  const cq = {
+    page: db.prepare(`SELECT m.id, m.user_id, m.body, m.created_at, c.pseudo, c.avatar, c.faction FROM chat_messages m JOIN characters c ON c.user_id = m.user_id
+      WHERE m.channel = ? AND m.id < ? ORDER BY m.id DESC LIMIT ?`),
+    after: db.prepare(`SELECT m.id, m.user_id, m.body, m.created_at, c.pseudo, c.avatar, c.faction FROM chat_messages m JOIN characters c ON c.user_id = m.user_id
+      WHERE m.channel = ? AND m.id > ? ORDER BY m.id LIMIT 200`),
+    reactions: db.prepare('SELECT message_id, user_id, emoji FROM chat_reactions WHERE message_id IN (SELECT value FROM json_each(?))'),
+    add: db.prepare('INSERT INTO chat_messages (campaign_id, channel, user_id, body, created_at) VALUES (?, ?, ?, ?, ?)'),
+    last: db.prepare('SELECT created_at FROM chat_messages WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
+    msg: db.prepare('SELECT * FROM chat_messages WHERE id = ?'),
+    del: db.prepare('DELETE FROM chat_messages WHERE id = ?'),
+    hasReact: db.prepare('SELECT 1 FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?'),
+    react: db.prepare('INSERT OR IGNORE INTO chat_reactions (message_id, user_id, emoji) VALUES (?, ?, ?)'),
+    unreact: db.prepare('DELETE FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?'),
+    readOf: db.prepare('SELECT last_id FROM chat_reads WHERE user_id = ? AND channel = ?'),
+    markRead: db.prepare('INSERT INTO chat_reads (user_id, channel, last_id) VALUES (?, ?, ?) ON CONFLICT(user_id, channel) DO UPDATE SET last_id = MAX(last_id, excluded.last_id)'),
+    unread: db.prepare('SELECT COUNT(*) AS n FROM chat_messages WHERE channel = ? AND id > ? AND user_id != ?'),
+    latest: db.prepare(`SELECT m.id, m.body, m.created_at, c.pseudo FROM chat_messages m JOIN characters c ON c.user_id = m.user_id WHERE m.channel = ? ORDER BY m.id DESC LIMIT 1`),
+  };
+  const CHAT_FACTIONS = [...PLAYABLE];
+  const pairId = (a, b) => [a, b].sort().join('+');
+  // Salons ouverts à un joueur : global, sa faction, puis sa faction avec chacune des autres.
+  function chatChannels(userId) {
+    const f = effFaction(userId);
+    if (!f) return [];
+    return ['global', f, ...CHAT_FACTIONS.filter((x) => x !== f).map((x) => pairId(f, x))];
+  }
+  function chatChannelOf(userId, channel) {
+    if (!chatChannels(userId).includes(String(channel || ''))) throw new HttpError(403, 'chat_channel');
+    return String(channel);
+  }
+  const chatUnreadOf = (userId, channel) => cq.unread.get(channel, cq.readOf.get(userId, channel)?.last_id || 0, userId).n;
+  const chatUnreadTotal = (userId) => chatChannels(userId).reduce((n, c) => n + chatUnreadOf(userId, c), 0);
+  function chatShape(rows, userId) {
+    const reacts = rows.length ? cq.reactions.all(JSON.stringify(rows.map((r) => r.id))) : [];
+    return rows.map((r) => {
+      const mine = reacts.filter((x) => x.message_id === r.id);
+      const reactions = CHAT.emojis.map((e) => ({ e, n: mine.filter((x) => x.emoji === e).length, mine: mine.some((x) => x.emoji === e && x.user_id === userId) })).filter((x) => x.n);
+      return { id: r.id, pseudo: r.pseudo, avatar: r.avatar, faction: r.faction, body: r.body, at: r.created_at, mine: r.user_id === userId, reactions };
+    });
+  }
+  function chatUser(req) {
+    const user = currentUser(req);
+    if (!user) throw new HttpError(401, 'unauthorized');
+    if (!q.char.get(user.id)) throw new HttpError(409, 'no_character');
+    return user;
+  }
+
   const routes = {
+    // Messagerie : salons, messages (les derniers, ou plus anciens avec before, ou nouveaux avec after), envoi, réactions, suppression.
+    'GET /api/chat': async (req, res) => {
+      const user = chatUser(req);
+      const channels = chatChannels(user.id).map((id) => {
+        const l = cq.latest.get(id);
+        return { id, unread: chatUnreadOf(user.id, id), last: l ? { pseudo: l.pseudo, body: l.body.slice(0, 80), at: l.created_at } : null };
+      });
+      send(res, 200, { channels, emojis: CHAT.emojis, maxLength: CHAT.maxLength });
+    },
+    'GET /api/chat/messages': async (req, res) => {
+      const user = chatUser(req);
+      const u = new URL(req.url, 'http://x');
+      const channel = chatChannelOf(user.id, u.searchParams.get('channel'));
+      const before = Number(u.searchParams.get('before')) || 0;
+      const after = Number(u.searchParams.get('after')) || 0;
+      let rows;
+      let more = false;
+      if (after) rows = cq.after.all(channel, after);
+      else {
+        rows = cq.page.all(channel, before || Number.MAX_SAFE_INTEGER, CHAT.page + 1);
+        more = rows.length > CHAT.page;
+        rows = rows.slice(0, CHAT.page).reverse();
+      }
+      // Lire la fin du salon le marque comme lu.
+      if (!before && rows.length) cq.markRead.run(user.id, channel, rows[rows.length - 1].id);
+      send(res, 200, { channel, messages: chatShape(rows, user.id), more, unread: chatUnreadTotal(user.id) });
+    },
+    'POST /api/chat/send': async (req, res) => {
+      const { channel: ch0, body } = await readJson(req);
+      const user = chatUser(req);
+      const channel = chatChannelOf(user.id, ch0);
+      const text = String(body || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!text) throw new HttpError(400, 'chat_empty');
+      if (text.length > CHAT.maxLength) throw new HttpError(400, 'chat_too_long');
+      const t = Date.now();
+      const last = cq.last.get(user.id);
+      if (last && t - last.created_at < CHAT.cooldownMs) throw new HttpError(429, 'chat_cooldown');
+      const id = Number(cq.add.run(currentCampaign().id, channel, user.id, text, t).lastInsertRowid);
+      cq.markRead.run(user.id, channel, id);
+      send(res, 200, { message: chatShape([{ ...cq.msg.get(id), ...q.char.get(user.id), id, created_at: t }], user.id)[0] });
+    },
+    'POST /api/chat/react': async (req, res) => {
+      const { id, emoji } = await readJson(req);
+      const user = chatUser(req);
+      const m = cq.msg.get(Number(id));
+      if (!m) throw new HttpError(404, 'chat_gone');
+      chatChannelOf(user.id, m.channel);
+      if (!CHAT.emojis.includes(emoji)) throw new HttpError(400, 'chat_emoji');
+      if (cq.hasReact.get(m.id, user.id, emoji)) cq.unreact.run(m.id, user.id, emoji); else cq.react.run(m.id, user.id, emoji);
+      const row = { ...m, ...q.char.get(m.user_id), id: m.id, user_id: m.user_id };
+      send(res, 200, { message: chatShape([row], user.id)[0] });
+    },
+    'POST /api/chat/delete': async (req, res) => {
+      const { id } = await readJson(req);
+      const user = chatUser(req);
+      const m = cq.msg.get(Number(id));
+      if (!m) throw new HttpError(404, 'chat_gone');
+      if (m.user_id !== user.id) throw new HttpError(403, 'chat_not_mine');
+      db.prepare('DELETE FROM chat_reactions WHERE message_id = ?').run(m.id);
+      cq.del.run(m.id);
+      send(res, 200, { ok: true });
+    },
+
     'GET /api/relations/player': async (req, res) => {
       const user = currentUser(req);
       if (!user) throw new HttpError(401, 'unauthorized');

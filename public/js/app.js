@@ -476,10 +476,10 @@ function renderFaction() {
 const patchUnread = () => { const p = state.me?.patch; return !!(p && p.latest && p.latest !== p.seen); };
 
 // Onglets principaux : map, menu. Écrans secondaires : notifs, missions, rules.
-const VIEWS = { map: renderMap, menu: renderMenu, notifs: renderNotifs, missions: renderMissions, rules: renderRules, classes: renderClasses, avatars: renderAvatars, journal: renderJournal, patches: renderPatches, inventory: renderInventory, install: renderInstall, impact: renderImpact, pantheon: renderPantheon, pushsettings: renderPush, bug: renderBug, exile: renderExile };
+const VIEWS = { map: renderMap, menu: renderMenu, notifs: renderNotifs, missions: renderMissions, rules: renderRules, classes: renderClasses, avatars: renderAvatars, journal: renderJournal, chat: renderChat, patches: renderPatches, inventory: renderInventory, install: renderInstall, impact: renderImpact, pantheon: renderPantheon, pushsettings: renderPush, bug: renderBug, exile: renderExile };
 
 function go(tab) {
-  if (['map', 'menu', 'journal'].includes(state.tab)) state.back = state.tab;
+  if (['map', 'menu', 'journal', 'chat'].includes(state.tab)) state.back = state.tab;
   state.tab = tab;
   renderGame();
 }
@@ -492,6 +492,7 @@ function renderGame() {
     <nav class="tabbar">
       <button type="button" data-tab="map" class="${state.tab === 'map' ? 'active' : ''}">${esc(t('tab.map'))}</button>
       <button type="button" data-tab="journal" class="${state.tab === 'journal' ? 'active' : ''}">${esc(t('tab.journal'))}${journalUnread() ? '<span class="new-dot journal-dot"></span>' : ''}</button>
+      <button type="button" data-tab="chat" class="${state.tab === 'chat' ? 'active' : ''}">${esc(t('tab.chat'))}${chatUnread() ? '<span class="new-dot chat-dot"></span>' : ''}</button>
       <button type="button" data-tab="menu" class="${menuSide ? 'active' : ''}">${esc(t('tab.menu'))}${patchUnread() ? '<span class="new-dot"></span>' : ''}</button>
     </nav>`;
   app.querySelectorAll('.tabbar [data-tab]').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
@@ -569,6 +570,7 @@ function setMap(map) {
   if (map.player?.regenGold) flash(t('relfx.regenGold', { gold: map.player.regenGold })); // Hilda
   maybeGameOver();
   updateJournalDot();
+  updateChatDot();
 }
 // Pastille du Journal : un événement plus récent que le dernier lu sur cet appareil.
 const journalKey = () => `journalSeen:${state.me?.user?.id}`;
@@ -670,6 +672,7 @@ function setMe(me) {
   showMajorPatch();
   showTeaser();
   showBirthdays();
+  updateChatDot();
   // On ne redessine pas le bandeau pendant que le joueur manipule le sélecteur de langue.
   if (!document.activeElement || !document.activeElement.matches('#topbar [data-lang]')) drawTopbar();
 }
@@ -1703,6 +1706,195 @@ const BUILD_FX = ['defensePct', 'goldPct', 'xpPct', 'hpRegen'];
 const buildBonus = (sp, level) => BUILD_FX.filter((k) => sp?.[k]).map((k) => t(`build.fx.${k}`, { n: fmtNum(sp[k] * level) })).join(' · ');
 const PING_ICON = { attack: '\u2694\uFE0F', defend: '\u{1F6E1}\uFE0F', danger: '\u26A0\uFE0F', onmyway: '\u{1F6B6}', regroup: '\u{1F6A9}' };
 const REACT_ICON = { cheer: '\u{1F44F}', support: '\u{1F4AA}', help: '\u{1F91D}' }; // applaudir, soutenir, serrer la main
+// Salons : global, ma faction, et ma faction avec chacune des autres. Seuls les derniers messages sont chargés ; « messages
+// précédents » remonte le fil. Pendant que l'écran est ouvert, le salon est relu toutes les quelques secondes.
+const chatUnread = () => state.tab !== 'chat' && (state.me?.player?.chatUnread || 0) > 0;
+function updateChatDot() {
+  const btn = document.querySelector('.tabbar [data-tab="chat"]');
+  if (!btn) return;
+  const dot = btn.querySelector('.chat-dot');
+  if (chatUnread() && !dot) btn.insertAdjacentHTML('beforeend', '<span class="new-dot chat-dot"></span>');
+  if (!chatUnread() && dot) dot.remove();
+}
+const chatFactionName = (id) => loc(faction(id)?.name) || id;
+function chatChanLabel(id) {
+  if (id === 'global') return `<span class="chan-ico">\u{1F30D}</span><span>${esc(t('chat.global'))}</span>`;
+  if (id.includes('+')) { const [a, b] = id.split('+'); return `${flag(a)}<span class="chan-plus">+</span>${flag(b)}`; }
+  return `${flag(id)}<span>${esc(t('chat.faction'))}</span>`;
+}
+function chatChanSub(id) {
+  if (id === 'global') return t('chat.sub.global');
+  if (id.includes('+')) { const [a, b] = id.split('+'); return t('chat.sub.pair', { a: chatFactionName(a), b: chatFactionName(b) }); }
+  return t('chat.sub.faction', { name: chatFactionName(id) });
+}
+let chatTimer = null;
+async function renderChat() {
+  const view = document.getElementById('view');
+  view.className = 'view chat-view';
+  const C = (state.chat ||= { channel: 'global', msgs: {}, more: {}, channels: [], emojis: [], pick: null });
+  clearInterval(chatTimer);
+  view.innerHTML = `<div class="chat-chans" role="tablist"></div><p class="chat-sub small muted"></p>
+    <div class="chat-list" id="chat-list"></div>
+    <form class="chat-compose" autocomplete="off"><textarea rows="1" maxlength="400" placeholder="${esc(t('chat.placeholder'))}" aria-label="${esc(t('chat.placeholder'))}"></textarea>
+      <button type="submit" class="btn chat-send" aria-label="${esc(t('chat.send'))}">\u27A4</button></form>`;
+  const chans = view.querySelector('.chat-chans');
+  const list = view.querySelector('#chat-list');
+  const form = view.querySelector('.chat-compose');
+  const input = form.querySelector('textarea');
+  const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  const toBottom = () => { list.scrollTop = list.scrollHeight; };
+  const fmtAt = (at) => {
+    const d = new Date(at);
+    const hm = d.toLocaleTimeString(state.lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return new Date().toDateString() === d.toDateString() ? hm : `${d.toLocaleDateString(state.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' })} ${hm}`;
+  };
+  const drawChans = () => {
+    chans.innerHTML = C.channels.map((c) => `<button type="button" role="tab" class="chat-chan ${c.id === C.channel ? 'active' : ''}" data-chan="${esc(c.id)}" aria-selected="${c.id === C.channel}" title="${esc(chatChanSub(c.id))}">
+      ${chatChanLabel(c.id)}${c.unread && c.id !== C.channel ? `<b class="chan-badge">${c.unread > 99 ? '99+' : c.unread}</b>` : ''}</button>`).join('');
+    view.querySelector('.chat-sub').textContent = `${chatChanSub(C.channel)} · ${t('chat.wiped')}`;
+  };
+  const msgHtml = (m, prev) => {
+    const grouped = prev && prev.pseudo === m.pseudo && m.at - prev.at < 5 * 60000;
+    const color = faction(m.faction)?.color || 'inherit';
+    const reacts = m.reactions.map((r) => `<button type="button" class="creact ${r.mine ? 'mine' : ''}" data-react="${esc(r.e)}">${r.e}<small>${r.n}</small></button>`).join('');
+    const pick = C.pick === m.id ? `<div class="cpick">${C.emojis.map((e) => `<button type="button" data-react="${esc(e)}">${e}</button>`).join('')}${m.mine ? `<button type="button" class="cdel" data-cdel aria-label="${esc(t('chat.delete'))}">\u{1F5D1}\uFE0F</button>` : ''}</div>` : '';
+    return `<div class="cmsg ${m.mine ? 'mine' : ''} ${grouped ? 'grouped' : ''}" data-id="${m.id}" style="--fc:${esc(color)}">
+      ${grouped ? '<span class="cmsg-av"></span>' : `<button type="button" class="cmsg-av" data-profile="${esc(m.pseudo)}" aria-label="${esc(m.pseudo)}"><img src="${avatarUrl(m.avatar)}" alt=""></button>`}
+      <div class="cmsg-main">
+        ${grouped ? '' : `<div class="cmsg-head">${flag(m.faction)}<button type="button" class="cmsg-name linkish" data-profile="${esc(m.pseudo)}">${esc(m.pseudo)}</button><time>${esc(fmtAt(m.at))}</time></div>`}
+        <div class="cmsg-bubble" data-pick>${esc(m.body).replace(/\n/g, '<br>')}</div>
+        ${reacts ? `<div class="cmsg-reacts">${reacts}</div>` : ''}${pick}
+      </div></div>`;
+  };
+  const drawList = (keep) => {
+    const msgs = C.msgs[C.channel] || [];
+    const stick = keep === 'bottom' || nearBottom();
+    const h0 = list.scrollHeight;
+    const top0 = list.scrollTop;
+    list.innerHTML = (C.more[C.channel] ? `<button type="button" class="btn ghost compact chat-older" data-older>${esc(t('chat.older'))}</button>` : '')
+      + (msgs.length ? msgs.map((m, i) => msgHtml(m, msgs[i - 1])).join('') : `<p class="chat-empty muted">${esc(t('chat.empty'))}</p>`);
+    if (keep === 'top') list.scrollTop = top0 + (list.scrollHeight - h0); // garder sa place après avoir chargé plus haut
+    else if (stick) toBottom();
+    else list.scrollTop = top0;
+  };
+  const merge = (fresh) => {
+    const cur = C.msgs[C.channel] || [];
+    const byId = new Map(cur.map((m) => [m.id, m]));
+    for (const m of fresh) byId.set(m.id, m);
+    // Messages supprimés : ceux de la dernière page qui n'y sont plus.
+    const minFresh = fresh.length ? fresh[0].id : Infinity;
+    const freshIds = new Set(fresh.map((m) => m.id));
+    C.msgs[C.channel] = [...byId.values()].filter((m) => m.id < minFresh || freshIds.has(m.id)).sort((a, b) => a.id - b.id);
+  };
+  const loadChannels = async () => {
+    const r = await api('/chat');
+    C.channels = r.channels;
+    C.emojis = r.emojis;
+    if (!C.channels.some((c) => c.id === C.channel)) C.channel = C.channels[0]?.id || 'global';
+  };
+  const loadLatest = async (first) => {
+    const ch = C.channel;
+    const r = await api(`/chat/messages?channel=${encodeURIComponent(ch)}`);
+    if (ch !== C.channel || !view.isConnected) return;
+    if (first || !C.msgs[ch]) { C.msgs[ch] = r.messages; C.more[ch] = r.more; } else merge(r.messages);
+    const c = C.channels.find((x) => x.id === ch);
+    if (c) c.unread = 0;
+    if (state.me?.player) state.me.player.chatUnread = r.unread;
+  };
+  const poll = async () => {
+    if (state.tab !== 'chat' || !view.isConnected) return clearInterval(chatTimer);
+    if (document.hidden || C.pick) return;
+    try {
+      await loadChannels();
+      await loadLatest(false);
+      drawChans();
+      drawList();
+    } catch (err) { if (err.status === 401) sessionLost(); }
+  };
+  try {
+    await loadChannels();
+    await loadLatest(true);
+  } catch (err) {
+    if (err.status === 401) return sessionLost();
+    list.innerHTML = `<p class="chat-empty muted">${esc(err.message)}</p>`;
+    return;
+  }
+  drawChans();
+  drawList('bottom');
+  chatTimer = setInterval(poll, 4000);
+
+  chans.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-chan]');
+    if (!b || b.dataset.chan === C.channel) return;
+    C.channel = b.dataset.chan;
+    C.pick = null;
+    drawChans();
+    list.innerHTML = '<p class="chat-empty muted">\u2026</p>';
+    try { await loadLatest(true); } catch (err) { flash(err.message, 'error'); }
+    drawChans();
+    drawList('bottom');
+  });
+  list.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-profile]')) return; // fiche du joueur (gérée partout)
+    if (e.target.closest('[data-older]')) {
+      const msgs = C.msgs[C.channel] || [];
+      try {
+        const r = await api(`/chat/messages?channel=${encodeURIComponent(C.channel)}&before=${msgs[0]?.id || 0}`);
+        C.msgs[C.channel] = [...r.messages, ...msgs];
+        C.more[C.channel] = r.more;
+        drawList('top');
+      } catch (err) { flash(err.message, 'error'); }
+      return;
+    }
+    const row = e.target.closest('.cmsg');
+    if (!row) return;
+    const id = Number(row.dataset.id);
+    const react = e.target.closest('[data-react]');
+    if (react) {
+      try {
+        const r = await api('/chat/react', { id, emoji: react.dataset.react });
+        const list0 = C.msgs[C.channel];
+        const i = list0.findIndex((m) => m.id === id);
+        if (i >= 0) list0[i] = r.message;
+        C.pick = null;
+        drawList();
+      } catch (err) { flash(err.message, 'error'); }
+      return;
+    }
+    if (e.target.closest('[data-cdel]')) {
+      try {
+        await api('/chat/delete', { id });
+        C.msgs[C.channel] = C.msgs[C.channel].filter((m) => m.id !== id);
+        C.pick = null;
+        drawList();
+      } catch (err) { flash(err.message, 'error'); }
+      return;
+    }
+    if (e.target.closest('[data-pick]')) { C.pick = C.pick === id ? null : id; drawList(); }
+  });
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; };
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = input.value.trim();
+    if (!body) return;
+    const btn = form.querySelector('.chat-send');
+    btn.disabled = true;
+    try {
+      const r = await api('/chat/send', { channel: C.channel, body });
+      (C.msgs[C.channel] ||= []).push(r.message);
+      input.value = '';
+      grow();
+      drawList('bottom');
+    } catch (err) {
+      if (err.status === 401) return sessionLost();
+      flash(err.message, 'error');
+    } finally { btn.disabled = false; input.focus(); }
+  });
+}
+
+
 async function renderJournal() {
   const view = document.getElementById('view');
   view.className = 'view scroll';

@@ -1151,3 +1151,16 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .pf-weapon.linkish:hover .pf-i, .pf-weapon.linkish:focus-visible .pf-i { color: var(--accent, #c9a25a); }
 .pf-sub { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; font-weight: 500; font-size: .72rem; color: var(--muted); }
 .pf-sub:empty { display: none; }
+
+/* Bandeau du haut : niveau de renommée sur l'avatar, barre de renommée sous le nom (même hauteur de bandeau). */
+.top-av { position: relative; flex: none; display: block; }
+.top-av .avatar { display: block; }
+.lvl-badge { position: absolute; right: -6px; bottom: -5px; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ffd95e; color: #2a1d00; font-size: .72rem; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--panel); font-variant-numeric: tabular-nums; }
+.topbar { gap: 4px; }
+.topbar .who strong { line-height: 1.08; }
+.topbar .who > span.muted { line-height: 1.15; }
+.topbar .who .class-icon, .topbar .top-flag { width: auto; height: 16px; vertical-align: -3px; }
+.topbar .who > .top-xp { display: block; position: relative; height: 11px; margin-top: 2px; border-radius: 6px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 217, 94, .3); overflow: hidden; }
+.topbar .top-xp i { border-radius: 6px; background: linear-gradient(90deg, #e9b93a, #ffd95e); }
+.topbar .top-xp .xp-label { font-size: .6rem; }
+.resources { justify-content: space-between; gap: 10px; }

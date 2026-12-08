@@ -273,7 +273,7 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     console.log('# Yuri dans une autre faction');
     await mk('Violet1', 'violette');
     const yt = MAP.territories.find((t) => t.faction === 'rouge' && !ANNEX.has(t.id) && t.id !== t3 && !GAME.generals.roster.some((g) => g.home === t.id)).id;
-    const yuriIn = (spared) => run("UPDATE generals SET territory = ?, faction = 'rouge', status = 'alive', spared = ?, hp_pts = NULL, move_turn = 999999999 WHERE gid = 'yuri'", yt, spared);
+    const yuriIn = (spared) => run("UPDATE generals SET territory = ?, faction = 'rouge', status = 'alive', spared = ?, hp_pts = 1, retreat_until = 9999999999999, move_turn = 999999999 WHERE gid = 'yuri'", yt, spared); // déjà en repli : rattrapé, il est vaincu (sinon il se replierait)
     run("UPDATE territories SET faction = 'rouge' WHERE id = ?", yt);
     yuriIn(1);
     place('Bleu1', yt);

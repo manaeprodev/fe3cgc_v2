@@ -178,7 +178,7 @@ function insertBattle(territory, attacker, defender, endsIn, boss = 0, general =
       };
       await restart({ TEST_ROLL: '0.999' });
       await crusadeLost([['seteth', 3], ['shamir', 1], ['cyril', 2]]);
-      check("croisade repoussée : un seul chevalier vaincu, l'épargnable (Shamir) attend le verdict", gen('shamir').status === 'captive' && !!row('SELECT 1 FROM general_verdicts WHERE gid = ?', 'shamir'), who(['seteth', 'shamir', 'cyril']));
+      check("croisade repoussée : un seul chevalier tombe (Shamir) ; repousser une croisade ne permet plus de l'épargner", gen('shamir').status === 'dead' && !row('SELECT 1 FROM general_verdicts WHERE gid = ?', 'shamir'), who(['seteth', 'shamir', 'cyril']));
       check('les autres battent en retraite à Garreg-Mach, vivants', ['seteth', 'cyril'].every((k) => gen(k).status === 'alive' && gen(k).territory === 'garreg-mach'), who(['seteth', 'cyril']));
       check('journal de la retraite', (await journalTypes()).includes('knight_retreated'));
       await crusadeLost([['seteth', 1], ['catherine', 3]]);

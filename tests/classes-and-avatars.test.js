@@ -130,18 +130,18 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     await powerCase('Moine : rien s\'il est trop loin', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(['monk'], { at: 'hresvelg' }) }, rouge, [['Rouge1', 'attack', 1]], 1.0, 2);
     await powerCase('Mage : +5 % aux Épéistes sur place (plus Moine et bonus propre)', { Rouge1: P(['myrmidon'], { at: 'rowe' }), Rouge2: P(['monk', 'mage'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.16, 2);
     await powerCase('Mage : son aura ne passe pas la frontière du territoire (le Moine si)', { Rouge1: P(['myrmidon'], { at: 'rowe' }), Rouge2: P(['monk', 'mage'], { at: 'duval' }) }, rouge, [['Rouge1', 'attack', 1]], 1.11, 2);
-    await powerCase('Bretteur : +3 % aux Épéistes sur place, lui compris', { Rouge1: P(['myrmidon'], { at: 'rowe' }), Rouge2: P(['myrmidon', 'mercenary', 'swordsmaster'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.1, 2);
+    await powerCase('Bretteur : +5 % aux Épéistes sur place, lui compris', { Rouge1: P(['myrmidon'], { at: 'rowe' }), Rouge2: P(['myrmidon', 'mercenary', 'swordsmaster'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.12, 2);
     await powerCase('Paladin : +3 % aux Soldats en défense', { Bleu1: P(['soldier'], { at: 'rowe' }), Bleu2: P(['soldier', 'cavalier', 'paladin'], { at: 'rowe' }) }, rouge, [['Bleu1', 'defense', 1]], 0, 3.1);
-    await powerCase('Danseur : +5 % aux alliés, sauf aux Danseurs', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(['myrmidon', 'mercenary', 'swordsmaster', 'dancer'], { at: 'rowe' }) }, rouge,
-      [['Rouge1', 'attack', 1], ['Rouge2', 'attack', 1]], 2.15, 2);
+    await powerCase('Danseur : +10 % aux alliés, sauf aux Danseurs', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(['myrmidon', 'mercenary', 'swordsmaster', 'dancer'], { at: 'rowe' }) }, rouge,
+      [['Rouge1', 'attack', 1], ['Rouge2', 'attack', 1]], 2.4, 2);
     await powerCase('Auras plafonnées à +25 %', Object.fromEntries([['Rouge1', P(['soldier'], { at: 'rowe' })], ...['Rouge2', 'Rouge3', 'Rouge4', 'Rouge5', 'Rouge6', 'Rouge7'].map((n) => [n, P(['myrmidon', 'mercenary', 'swordsmaster', 'dancer'], { at: 'rowe' })])]), rouge,
       [['Rouge1', 'attack', 1]], 1.25, 2);
     await powerCase('Assassin : +3 % puis +5 % d\'attaque (cumul)', { Rouge1: P(['myrmidon', 'thief', 'assassin'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.19, 2);
     await powerCase('Grand chevalier : 3 + 10 + 15 + 20 = +38 % de défense', { Bleu1: P(['soldier', 'armored-knight', 'fortress-knight', 'great-knight'], { at: 'rowe' }) }, rouge, [['Bleu1', 'defense', 1]], 0, 3.52);
     await powerCase('Érudit mortel : +2 % par allié présent sur place et autour (sans lui)',
-      { Rouge1: P(['myrmidon', 'mercenary', 'swordsmaster', 'mortal-savant'], { at: 'rowe' }), Rouge2: P(['soldier'], { at: 'duval' }), Rouge3: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.14, 2);
+      { Rouge1: P(['myrmidon', 'mercenary', 'swordsmaster', 'mortal-savant'], { at: 'rowe' }), Rouge2: P(['soldier'], { at: 'duval' }), Rouge3: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.24, 2);
     const filou = ['myrmidon', 'thief', 'assassin', 'trickster'];
-    await powerCase('Filou en infériorité numérique : +10 %', { Rouge1: P(filou, { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe' }), Bleu2: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.29, 2);
+    await powerCase('Filou en infériorité numérique : +16 %', { Rouge1: P(filou, { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe' }), Bleu2: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.35, 2);
     await powerCase('Filou à égalité : pas de bonus', { Rouge1: P(filou, { at: 'rowe' }), Rouge2: P(['soldier'], { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe' }), Bleu2: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.19, 2);
     const darkMage = ['monk', 'mage', 'dark-mage'];
     await powerCase('Mage noir : ×1,6 sans Moine chez les alliés ni chez les ennemis', { Rouge1: P(darkMage, { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.82, 2);
@@ -167,8 +167,8 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
       { Rouge1: P(warMaster, { at: 'rowe', level: 10 }), Bleu1: P(['soldier'], { at: 'rowe', level: 12 }) }, rouge, [['Rouge1', 'attack', 1]], 1.0, 2);
     await powerCase('Maître de guerre : rien sans ennemi', { Rouge1: P(warMaster, { at: 'rowe', level: 10 }) }, rouge, [['Rouge1', 'attack', 1]], 1.0, 2);
     const holy = ['monk', 'priest', 'bishop', 'holy-knight'];
-    await powerCase('Chevalier sacré : +1 % par attaque des Serpents repoussée (10 → +10 %, plus Moine)', { Rouge1: P(holy, { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.14, 2, ['Rouge1', 10]);
-    await powerCase('Chevalier sacré : ×4 sur un territoire conquis par les Serpents', { Rouge1: P(holy, { at: 'rowe' }) }, { attacker: 'rouge', defender: 'serpents' }, [['Rouge1', 'attack', 1]], 4.16, 4, ['Rouge1', 10]);
+    await powerCase('Chevalier sacré : +1 % par attaque des Serpents repoussée (10 → +10 %, plus Moine)', { Rouge1: P(holy, { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.24, 2, ['Rouge1', 10]);
+    await powerCase('Chevalier sacré : ×4 sur un territoire conquis par les Serpents', { Rouge1: P(holy, { at: 'rowe' }) }, { attacker: 'rouge', defender: 'serpents' }, [['Rouge1', 'attack', 1]], 4.56, 4, ['Rouge1', 10]);
     await powerCase('Chevalier sacré : divise par 4 l\'attaque des Serpents', { Bleu1: P(holy, { at: 'rowe' }) }, { attacker: 'serpents', defender: 'bleue', boss: 3 }, [], 0.75, 2);
 
     // ---------- 2. Gains de bataille (conquête réussie : 150 or et 60 xp pour le territoire d'importance 1)
@@ -180,8 +180,8 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const g = async (n) => { const c = (await me(n)).character; return `${c.gold} or, ${c.xp} xp`; };
     check('Mercenaire : +10 % d\'or (165)', (await g('Rouge1')) === '165 or, 60 xp', await g('Rouge1'));
     check('Cavalier : +10 % de renommée (66)', (await g('Rouge2')) === '150 or, 66 xp', await g('Rouge2'));
-    check('Brigand : +15 % d\'or sur une attaque réussie (173)', (await g('Rouge3')) === '173 or, 60 xp', await g('Rouge3'));
-    check('Guerrier : cumule le Brigand et gagne +15 de renommée (75)', (await g('Rouge4')) === '173 or, 75 xp', await g('Rouge4'));
+    check('Brigand : +8 % d\'or sur une attaque réussie (162)', (await g('Rouge3')) === '162 or, 60 xp', await g('Rouge3'));
+    check('Guerrier : cumule le Brigand et gagne +8 de renommée (68)', (await g('Rouge4')) === '162 or, 68 xp', await g('Rouge4'));
 
     await resolveCase({ Rouge1: P(['myrmidon', 'thief'], { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe', gold: 100 }), Bleu2: P(['soldier'], { at: 'rowe', gold: 20 }) },
       rouge, [['Rouge1', 'attack', 1], ['Bleu1', 'defense', 1]]);
@@ -206,7 +206,7 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const gremory = ['monk', 'mage', 'warlock', 'gremory'];
     const dancer = ['myrmidon', 'mercenary', 'swordsmaster', 'dancer'];
     await powerCase('Gremory sur place : ses auras (3 + 2) + 50 % de la sienne (2,5)', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.14, 2);
-    await powerCase('Gremory : aura du plus fort allié le plus fort compte (Danseur 8 : +4)', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: 'rowe' }), Rouge3: P(dancer, { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.19, 2);
+    await powerCase('Gremory : aura du plus fort allié le plus fort compte (Danseur 8 : +4)', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: 'rowe' }), Rouge3: P(dancer, { at: 'rowe' }) }, rouge, [['Rouge1', 'attack', 1]], 1.25, 2);
     await powerCase('Gremory voisine : portée de deux cases, pas de renfort', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: r1 }) }, rouge, [['Rouge1', 'attack', 1]], 1.09, 2);
     await powerCase('Gremory à deux territoires : ses auras portent encore', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: r2 }) }, rouge, [['Rouge1', 'attack', 1]], 1.09, 2);
     await powerCase('Gremory à trois territoires : trop loin', { Rouge1: P(['soldier'], { at: 'rowe' }), Rouge2: P(gremory, { at: ring3 }) }, rouge, [['Rouge1', 'attack', 1]], 1.0, 2);
@@ -225,13 +225,13 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     wins(3);
     insertBattle(rouge, [['Rouge1', 'attack', 1]]);
     let pb = (await clients.Rouge1('/map')).d.territories.find((t) => t.id === 'rowe').battle.power;
-    check('Paladin noir : +1 % par territoire pris ou défense réussie (3 + 2 = +5 %, plus 3 % de l aura du Paladin)', near(pb.attack, 1.08), String(pb.attack));
+    check('Paladin noir : +1,5 % par territoire pris ou défense réussie (3 + 2 = +7,5 %), +6 %, plus 3 % de l aura du Paladin', near(pb.attack, 1.165), String(pb.attack));
     resetAll();
     applyPlayers({ Rouge1: P(dk, { at: 'rowe' }) });
     wins(300);
     insertBattle(rouge, [['Rouge1', 'attack', 1]]);
     pb = (await clients.Rouge1('/map')).d.territories.find((t) => t.id === 'rowe').battle.power;
-    check('Paladin noir : plafonné à +30 % (302 victoires)', near(pb.attack, 1 + 0.3 + 0.03), String(pb.attack));
+    check('Paladin noir : plafonné à +40 % (plus 6 %) (302 victoires)', near(pb.attack, 1 + 0.4 + 0.06 + 0.03), String(pb.attack));
     resetAll();
     withDb((d) => d.exec("UPDATE territories SET faction = 'bleue' WHERE id = 'rowe'"));
     applyPlayers({ Rouge1: P(dk, { at: 'arundel' }), Rouge2: P(['soldier'], { at: 'arundel' }) });
@@ -298,11 +298,11 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     for (const n of ['Rouge2', 'Rouge3', 'Rouge4', 'Rouge5']) lim[n] = (await me(n)).player;
     check('réserve : 8 (Soldat), 9 (Chevalier wyverne), 10 (Lord wyverne par lui), 9 (Lord wyverne par le Guerrier)',
       lim.Rouge4.maxActions === 8 && lim.Rouge2.maxActions === 9 && lim.Rouge3.maxActions === 10 && lim.Rouge5.maxActions === 9, JSON.stringify(Object.values(lim).map((p) => p.maxActions)));
-    check('recharge à 1,7 s : 8 min (1,6 s) oui, 9 min (1,8 s) et 10 min (2 s) pas encore', lim.Rouge3.actions === 1 && lim.Rouge5.actions === 1 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
+    check('recharge à 1,7 s : personne (9 min = 1,8 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
       JSON.stringify(Object.values(lim).map((p) => p.actions)));
     await sleep(150);
-    const lim2 = { Rouge2: (await me('Rouge2')).player, Rouge4: (await me('Rouge4')).player };
-    check('recharge à 1,85 s : 9 min (1,8 s) oui, 10 min (2 s) pas encore', lim2.Rouge2.actions === 1 && lim2.Rouge4.actions === 0, JSON.stringify([lim2.Rouge2.actions, lim2.Rouge4.actions]));
+    const lim2 = { Rouge2: (await me('Rouge2')).player, Rouge3: (await me('Rouge3')).player, Rouge4: (await me('Rouge4')).player };
+    check('recharge à 1,85 s : Lord wyverne (9 min) oui, Chevalier wyverne et Soldat (10 min) pas encore', lim2.Rouge3.actions === 1 && lim2.Rouge2.actions === 0 && lim2.Rouge4.actions === 0, JSON.stringify([lim2.Rouge3.actions, lim2.Rouge2.actions, lim2.Rouge4.actions]));
 
     // ---------- 6. Téléportation (Évêque noir)
     console.log('# Téléportation');
@@ -360,7 +360,7 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const hk = (await me('Bleu1')).character;
     const wr = (await me('Bleu2')).character;
     check('Chevalier sacré : 60 + 200 or et 25 + 80 de renommée en repoussant les Serpents', hk.gold === 260 && hk.xp === 105, `${hk.gold} or, ${hk.xp} xp`);
-    check('Guerrier : +15 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 40, `${wr.gold} or, ${wr.xp} xp`);
+    check('Guerrier : +8 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 33, `${wr.gold} or, ${wr.xp} xp`);
     check('les attaques des Serpents repoussées sont comptées', (await me('Bleu1')).stats.serpents_repelled === 1 && (await me('Bleu2')).stats.serpents_repelled === 1);
 
     // ---------- 8b. Contre-attaque : insaisissable et bonus d'attaque (les attaques échouent toujours ici)
@@ -631,11 +631,11 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
       for (const n of ['Rouge1', 'Rouge2', 'Rouge3', 'Rouge4']) { const x = await clients[n]('/move', { to: 'varley' }); out[n] = x.d.free ? 'gratuit' : 'payant'; }
       return out;
     };
-    let mv = await moves({ TEST_MOVE_ROLL: '0.29' });
-    check('tirage à 29 % : Chevalier pégase (30 %) et Chevalier faucon (35 %) se déplacent gratuitement, pas le Soldat',
+    let mv = await moves({ TEST_MOVE_ROLL: '0.19' });
+    check('tirage à 19 % : Chevalier pégase (20 %) et Chevalier faucon (35 %) se déplacent gratuitement, pas le Soldat',
       mv.Rouge1 === 'payant' && mv.Rouge2 === 'gratuit' && mv.Rouge4 === 'gratuit', JSON.stringify(mv));
-    mv = await moves({ TEST_MOVE_ROLL: '0.69' });
-    check('tirage à 69 % : seul le Chevalier faucon qui a le Chevalier pégase (30 + 35 + 5 = 70 %) est gratuit',
+    mv = await moves({ TEST_MOVE_ROLL: '0.59' });
+    check('tirage à 59 % : seul le Chevalier faucon qui a le Chevalier pégase (20 + 35 + 5 = 60 %) est gratuit',
       mv.Rouge2 === 'payant' && mv.Rouge3 === 'gratuit' && mv.Rouge4 === 'payant', JSON.stringify(mv));
   } catch (e) {
     failures += 1;

@@ -221,10 +221,10 @@ const SD = GAME.campaign.hp.strikeDown;
     check('… pas de coffre', !row("SELECT id FROM treasures WHERE weapon = 'areadbhar'"));
     const ed = (await C.Rouge2('/profile?general=edelgard')).d;
     check('on peut commander son seigneur (soutien insuffisant ici)', ed.command?.reason === 'level', JSON.stringify(ed.command));
-    // Général tué (pas épargnable) : son arme tombe dans un coffre, mythique pour une arme mythique.
+    // Général tué (pas épargnable, rattrapé en plein repli) : son arme tombe dans un coffre, mythique pour une arme mythique.
     run('DELETE FROM battles; DELETE FROM contributions; DELETE FROM general_contribs');
-    run("UPDATE generals SET territory = ?, status = 'alive', spared = 5, move_turn = 999999999 WHERE gid = 'felix'", B[7]);
-    run("UPDATE generals SET territory = ?, status = 'alive', spared = 5, move_turn = 999999999 WHERE gid = 'dedue'", B[7]);
+    run("UPDATE generals SET territory = ?, status = 'alive', spared = 5, retreat_until = 9999999999999, move_turn = 999999999 WHERE gid = 'felix'", B[7]);
+    run("UPDATE generals SET territory = ?, status = 'alive', spared = 5, retreat_until = 9999999999999, move_turn = 999999999 WHERE gid = 'dedue'", B[7]);
     place('Rouge1', B[7]); place('Rouge3', B[7]);
     battle(B[7], 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge', 50], ['Rouge3', 'attack', 'rouge', 5]], 1200);
     await sleep(1700);

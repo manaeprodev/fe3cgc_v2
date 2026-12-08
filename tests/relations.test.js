@@ -111,14 +111,10 @@ const setPoints = (gid, n) => withDb((d) => d.prepare('INSERT INTO relations (us
     // Caspar : bataillons moins chers.
     setPoints('caspar', 250);
     check('Caspar (C) : bataillon à 270 or au lieu de 300', (await a('/map')).d.costs.hire === 270, String((await a('/map')).d.costs.hire));
-    // Bernadetta et Monica : défendre deux fois de suite à Hresvelg.
-    setPoints('bernadetta', 250); setPoints('monica', 250);
+    // Bernadetta : son soutien porte désormais sur la riposte au Strike down! (testé dans p22).
     at('hresvelg');
     r = await a('/act', { action: 'defend' });
-    check('première défense : renommée de Monica (+2), pas encore d\'or de Bernadetta', r.s === 200 && r.d.relFx.some((x) => x.kind === 'homeXp' && x.xp === 2) && !r.d.relFx.some((x) => x.kind === 'streakGold'), JSON.stringify(r.d.relFx || r.d));
-    const g0 = r.d.character.gold;
-    r = await a('/act', { action: 'defend' });
-    check('action enchaînée : +3 or (Bernadetta, C)', r.d.relFx.some((x) => x.kind === 'streakGold' && x.gold === 3) && r.d.character.gold === g0 + 3, JSON.stringify([r.d.relFx, g0, r.d.character.gold]));
+    check('défendre à Hresvelg', r.s === 200, JSON.stringify(r.d.error));
     // Dorothea : avec au moins un allié sur place, l'action peut ne pas être consommée (tirage forcé à 0).
     setPoints('dorothea', 250); setActions(8);
     r = await a('/act', { action: 'defend' });
@@ -135,6 +131,17 @@ const setPoints = (gid, n) => withDb((d) => d.prepare('INSERT INTO relations (us
     setPoints('edelgard', 600);
     b = await powerAt('garreg-mach');
     check('Edelgard (B, +15 %) : puissance contre l\'Église', Math.abs(b.power.attack / base - 1.15) < 0.02, `${base} → ${b.power.attack}`);
+    // Lysithea (Prodige) : moitié pour un soldat ; Monica (Attaque surprise) : sur la première action de la bataille.
+    const pE = b.power.attack;
+    withDb((d) => d.exec("UPDATE generals SET faction = 'rouge', status = 'alive' WHERE gid IN ('lysithea', 'monica')"));
+    setPoints('lysithea', 1400);
+    b = await powerAt('garreg-mach');
+    check('Lysithea (A+, 13 %) : moitié pour un soldat, la puissance monte', b.power.attack > pE, `${pE} → ${b.power.attack}`);
+    const pL = b.power.attack;
+    setPoints('monica', 250);
+    b = await powerAt('garreg-mach');
+    check('Monica (C, +8 %) : première action de la bataille, la puissance monte', b.power.attack > pL, `${pL} → ${b.power.attack}`);
+    withDb((d) => d.exec("UPDATE generals SET faction = 'jaune' WHERE gid = 'lysithea'; DELETE FROM relations WHERE gid IN ('lysithea', 'monica')"));
     // Hubert : chances brutes en attaque.
     battleAt('rowe', 'rouge', 'bleue', 'attack');
     at('rowe');
@@ -165,7 +172,7 @@ const setPoints = (gid, n) => withDb((d) => d.prepare('INSERT INTO relations (us
     at('hresvelg');
     withDb((d) => d.exec("DELETE FROM territory_builds"));
     r = await a('/act', { action: 'build', spec: 'fortress' });
-    check('Lorenz (C) : construction à 760 or au lieu de 800', r.s === 200 && r.d.character.gold === 5000 - 760, JSON.stringify([r.d.error, r.d.character && r.d.character.gold]));
+    check('Lorenz (C) : plus de remise sur les constructions (800 or), mais la rente du jour (+50 or)', r.s === 200 && r.d.character.gold === 5000 - 800 + 50, JSON.stringify([r.d.error, r.d.character && r.d.character.gold]));
     withDb((d) => d.exec("UPDATE generals SET faction = 'jaune' WHERE gid IN ('marianne', 'ignatz', 'lorenz')"));
     withDb((d) => d.exec("UPDATE generals SET faction = 'bleue' WHERE gid = 'manuela'"));
     check('un bonus est inactif quand le général n\'est plus allié', (await a('/me')).d.player.maxActions === 8);
@@ -205,10 +212,10 @@ const setPoints = (gid, n) => withDb((d) => d.prepare('INSERT INTO relations (us
     const pa0 = await pwr();
     setPoints('annette', 250);
     const pa1 = await pwr();
-    check('Annette (C) sans lien C+ avec Mercedes : +1 %', Math.abs(pa1 / pa0 - 1.01) < 0.002, `${pa0} → ${pa1}`);
+    check('Annette (C) sans lien C+ avec Mercedes : +2 %', Math.abs(pa1 / pa0 - 1.02) < 0.002, `${pa0} → ${pa1}`);
     setPoints('mercedes', 400);
     const pa2 = await pwr();
-    check('avec Mercedes en C+ : +1 +2 = 3 % (Annette)', Math.abs(pa2 / pa0 - 1.03) < 0.002, `${pa0} → ${pa2}`);
+    check('avec Mercedes en C+ : +2 +3 = 5 % (Annette)', Math.abs(pa2 / pa0 - 1.05) < 0.002, `${pa0} → ${pa2}`);
     check('le soutien acquis est gardé', withDb((d) => d.prepare("SELECT points FROM relations WHERE user_id = ? AND gid = 'edelgard'").get(uid()).points) === 2000);
   } catch (e) {
     failures += 1;

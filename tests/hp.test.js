@@ -247,10 +247,10 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     resetMap();
     support('mercedes', 250);
     m = (await C.Rouge1('/map')).d;
-    check('Mercedes (C) : +1 PV max', m.player.hp.max === 31, JSON.stringify(m.player.hp));
+    check('Mercedes (C) : +3 PV max', m.player.hp.max === 33, JSON.stringify(m.player.hp));
     support('annette', 400);
     m = (await C.Rouge1('/map')).d;
-    check('Mercedes + Annette en C+ : +1 +1 PV max', m.player.hp.max === 32, JSON.stringify(m.player.hp));
+    check('Mercedes + Annette en C+ : +3 +2 PV max', m.player.hp.max === 35, JSON.stringify(m.player.hp));
     run("DELETE FROM relations WHERE gid IN ('mercedes', 'annette')");
     support('flayn', 250);
     set('Rouge1', "UPDATE player_state SET territory = 'hresvelg', status = 'alive' WHERE user_id = ?"); setHp('Rouge1', 0.5);
@@ -358,18 +358,18 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     await fight(['Rouge1', 'Rouge2'], []);
     check('Paladin : il perd 5 - 2 = 3 PV', near(hpOf('Rouge1'), 0.5 - 3 / maxOf('paladin')), String(hpOf('Rouge1') * maxOf('paladin')));
     check('Paladin : son allié aussi (3 PV)', near(hpOf('Rouge2'), 0.5 - 3 / maxOf('monk')), String(hpOf('Rouge2') * maxOf('monk')));
-    // Guerrier : +3 PV après une victoire (5 perdus, 3 regagnés).
+    // Guerrier : +2 PV après une victoire (5 perdus, 2 regagnés).
     setClass('Rouge1', ['fighter', 'warrior']);
     await fight(['Rouge1'], []);
-    check('Guerrier : regagne 3 PV après la victoire', near(hpOf('Rouge1'), 0.5 - 2 / maxOf('warrior')), String(hpOf('Rouge1') * maxOf('warrior')));
+    check('Guerrier : regagne 2 PV après la victoire', near(hpOf('Rouge1'), 0.5 - 3 / maxOf('warrior')), String(hpOf('Rouge1') * maxOf('warrior')));
     // Archer d'élite : les ennemis vaincus perdent 3 PV de plus.
     setClass('Rouge1', ['soldier', 'archer', 'sniper']);
     await fight(['Rouge1'], ['Bleu1'], 1);
     check('Archer d\'élite : le défenseur vaincu perd 16 + 3 PV', near(hpOf('Bleu1'), 1 - 19 / 30), String(hpOf('Bleu1') * 30));
-    // Baladin : vol de vie, 3 PV par ennemi (un défenseur ici).
+    // Baladin : vol de vie, 4 PV par ennemi (un défenseur ici).
     setClass('Rouge1', ['myrmidon', 'thief', 'assassin', 'trickster']);
     await fight(['Rouge1'], ['Bleu1']);
-    check('Baladin : perd 5, regagne 3', near(hpOf('Rouge1'), 0.5 - 2 / maxOf('trickster')), String(hpOf('Rouge1') * maxOf('trickster')));
+    check('Baladin : perd 5, regagne 4', near(hpOf('Rouge1'), 0.5 - 1 / maxOf('trickster')), String(hpOf('Rouge1') * maxOf('trickster')));
     // Bretteur : sans esquive (tirage défavorable), la perte normale.
     setClass('Rouge1', ['myrmidon', 'mercenary', 'swordsmaster']);
     await fight(['Rouge1'], []);

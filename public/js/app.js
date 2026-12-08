@@ -71,7 +71,7 @@ function bindLang(root) {
 
 // ------------------------------------------------------------ Utilitaires
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const avatarUrl = (file) => 'assets/avatars/' + encodeURIComponent(file);
+const avatarUrl = (file) => (String(file || '').startsWith('assets/') ? file : 'assets/avatars/' + encodeURIComponent(file)); // portrait de joueur, ou chemin complet (général)
 const faction = (id) => state.config.factions.find((f) => f.id === id);
 // Camp pour lequel le joueur combat : la faction rejointe en exil, sinon la sienne.
 const effFaction = () => state.me?.player?.faction || state.me?.character?.faction;
@@ -568,6 +568,7 @@ function setMap(map) {
   syncClock(map);
   if (state.me && map.player) state.me.player = map.player;
   if (map.player?.regenGold) flash(t('relfx.regenGold', { gold: map.player.regenGold })); // Hilda
+  if (map.player?.stipend) flash(t('relfx.stipend', { gold: map.player.stipend })); // Lorenz
   maybeGameOver();
   updateJournalDot();
   updateChatDot();
@@ -623,9 +624,10 @@ function drawTopbar() {
   bar.innerHTML = `
     ${f.nation ? `<img class="top-nation" src="${esc(f.nation)}" alt="">` : ''}
     <div class="topbar-row">
-      <img class="avatar" src="${avatarUrl(ch.avatar)}" alt="" data-profile="${esc(ch.pseudo)}" role="button" tabindex="0" aria-label="${esc(t('top.profile'))}">
+      <span class="top-av"><img class="avatar" src="${avatarUrl(ch.avatar)}" alt="" data-profile="${esc(ch.pseudo)}" role="button" tabindex="0" aria-label="${esc(t('top.profile'))}"><span class="lvl-badge" title="${esc(t('res.renown'))}">${r.level}</span></span>
       <div class="who" data-profile="${esc(ch.pseudo)}" role="button" tabindex="0"><strong>${esc(ch.pseudo)}${pl?.exile ? ` <span class="tag">${esc(t('exile.tag'))}</span>` : ''}</strong>
-        <span class="muted small">${classIcon(klass(ch.class))}${esc(className(ch.class))} · <img class="top-flag" src="${esc(f.logo)}" alt="${esc(loc(f.name))}" title="${esc(loc(f.name))}"></span></div>
+        <span class="muted small">${classIcon(klass(ch.class))}${esc(className(ch.class))} · <img class="top-flag" src="${esc(f.logo)}" alt="${esc(loc(f.name))}" title="${esc(loc(f.name))}"></span>
+        <span class="xpbar top-xp" role="progressbar" aria-valuemin="0" aria-valuemax="${r.needed}" aria-valuenow="${r.xp}" aria-label="${esc(t('res.xpProgress'))}" title="${esc(t('res.renown'))} ${r.level}"><i style="width:${Math.min(100, (r.xp / r.needed) * 100)}%"></i><em class="xp-label">${fmtNum(r.xp)} / ${fmtNum(r.needed)}</em></span></div>
       <button type="button" class="icon-btn ${state.tab === 'inventory' ? 'active' : ''}" data-go="inventory" aria-label="${esc(t('inv.menu'))}" title="${esc(t('inv.menu'))}">
         <img src="assets/ui/bag.svg" alt=""></button>
       <button type="button" class="icon-btn ${state.tab === 'notifs' ? 'active' : ''}" data-go="notifs"
@@ -643,9 +645,6 @@ function drawTopbar() {
       ${pl?.hp && pl.status !== 'dead' ? `<span class="res hp ${pl.hp.pct < 25 ? 'crit' : pl.hp.pct < 50 ? 'low' : ''} ${pl.hp.poisoned ? 'poisoned' : ''}" title="${esc(t('hp.title', { hp: pl.hp.hp, max: pl.hp.max }) + (pl.hp.poisoned ? ' · ' + t('hp.poisonedHint') : ''))}">
         ${heartImg(pl.hp.poisoned)}<strong>${pl.hp.hp}</strong><small class="muted">/ ${pl.hp.max}</small></span>` : ''}
       ${fatigueChip(pl)}
-      <span class="res grow" title="${esc(t('res.renown'))}"><img src="assets/ui/renown.svg" alt="${esc(t('res.renown'))}"><strong>${r.level}</strong>
-        <span class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.needed}" aria-valuenow="${r.xp}"
-          aria-label="${esc(t('res.xpProgress'))}"><i style="width:${(r.xp / r.needed) * 100}%"></i><em class="xp-label">${fmtNum(r.xp)} / ${fmtNum(r.needed)}</em></span></span>
     </div>`;
   bar.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(state.tab === b.dataset.go ? state.back || 'map' : b.dataset.go)));
   bar.querySelector('[data-fatigue]')?.addEventListener('click', (e) => flash(e.currentTarget.title));
@@ -1147,7 +1146,7 @@ async function renderMap() {
         <img src="${avatarUrl(sd.avatar)}" alt="">
         <div><strong>${esc(sd.pseudo)}</strong> <small>${flag(sd.faction)}${esc(className(sd.class))} · ${esc(t('menu.playerRenown', { level: sd.level }))}</small>
           <p class="small">${withTimer('camp.strikeHint', { hp: sd.hp }, sd.until)}</p>
-          <div class="row"><button type="button" class="btn compact danger" data-strike="${esc(sd.pseudo)}">${esc(t('camp.strike', { n: sd.damage }))}</button></div></div></div>`).join('');
+          <div class="row"><button type="button" class="btn compact danger" data-strike="${esc(sd.target || sd.pseudo)}">${esc(t('camp.strike', { n: sd.damage }))}</button></div></div></div>`).join('');
     box.innerHTML = `${banner}${phaseHtml}<div class="strips">${odHtml}${churchHtml}${lordHtml}${objHtml}</div>${pingHtml}${strikes ? `<section class="verdicts strikes"><h3>${esc(t('camp.strikeTitle'))}</h3>${strikes}</section>` : ''}${verdicts ? `<section class="verdicts"><h3>${esc(t('camp.verdictTitle'))}</h3>${verdicts}</section>` : ''}
       <div class="terr-head"><h3>${esc(loc(tr.name))}</h3>${here ? `<span class="pill">${esc(t('camp.you'))}</span>` : ''}</div>
       <p class="muted small">${owner
@@ -1205,7 +1204,7 @@ async function renderMap() {
         setMe(res);
         setMap(res.map);
         if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
-        flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : ''].filter(Boolean).join(' '));
+        flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : '', res.strike.riposte ? t('flash.strikeRiposte', { name: res.strike.target, hp: res.strike.riposte }) : '', res.strike.stolen ? t('flash.strikeStolen', { gold: res.strike.stolen }) : '', res.strike.reaped ? t('flash.strikeReaped', res.strike.reaped) : ''].filter(Boolean).join(' '));
       } catch (err) {
         if (err.status === 401) return sessionLost();
         flash(err.message, 'error');
@@ -1282,6 +1281,7 @@ async function renderMap() {
       if (res.bonus) flash(t('camp.bonus', { gold: res.bonus }));
       if ((res.relFx || []).length) flash(res.relFx.map((x) => t(`relfx.${x.kind}`, x)).join(' · ')); // bonus de soutien déclenchés
       if (res.free) flash(t('camp.freeMove')); // déplacement gratuit (Chevalier pégase, Chevalier faucon)
+      if ((res.helpers || []).length) flash(t('rally.helpers', { names: res.helpers.join(', ') })); // généraux accourus
       if (act.startsWith('ping:')) { flash(t('ping.sent')); fxQueue.push({ kind: 'ping', territory: state.selected }); }
       // De retour en jeu : la carte se place sur le territoire où l'on réapparaît.
       if (act.startsWith('revive-') && res.player.status === 'alive') state.selected = res.player.territory;
@@ -1914,6 +1914,7 @@ async function renderJournal() {
     // Les noms de faction sont repérés (\u0001 id \u0002 nom \u0003) pour être colorés une fois la phrase composée.
     for (const k of ['faction', 'attacker', 'defender', 'from']) if (p[k]) p[k] = `\u0001${p[k]}\u0002${loc(faction(p[k])?.name) || p[k]}\u0003`;
     if (p.territory) p.territory = terrName(p.territory);
+    if (p.to) p.to = terrName(p.to);
     if (p.general) p.general = generalName(p.general);
     if (p.weapon) p.weapon = loc(weaponDef(p.weapon)?.name) || p.weapon;
     let key = 'journal.' + e.type;
@@ -2217,7 +2218,7 @@ function relBonusHtml(g, idx) {
   const lv = state.relations.levels;
   const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
   const i = Math.max(0, idx);
-  const text = t(`relb.${bd.kind}`, { v: fmtNum(bd.values[i]), w: fmtNum(bd.partnerValues?.[i] ?? 0), hp: fmtNum(bd.hp?.[i] ?? 0), p: fmtNum(bd.power?.[i] ?? 0), g: fmtNum(bd.gold?.[i] ?? 0), name: g.name, partner: bd.partner ? generalName(bd.partner) : '', level: bd.partnerLevel || '', territory: bd.territory ? terrName(bd.territory) : '' });
+  const text = t(`relb.${bd.kind}`, { v: fmtNum(bd.values[i]), w: fmtNum(bd.partnerValues?.[i] ?? 0), hp: fmtNum(bd.hp?.[i] ?? 0), p: fmtNum(bd.power?.[i] ?? 0), g: fmtNum(bd.gold?.[i] ?? 0), x: fmtNum(bd.xp?.[i] ?? 0), d: fmtNum(bd.guard?.[i] ?? 0), name: g.name, partner: bd.partner ? generalName(bd.partner) : '', level: bd.partnerLevel || '', territory: bd.territory ? terrName(bd.territory) : '' });
   const status = g.state !== 'allied' ? t('rel.bonusInactive') : idx < 0 ? t('rel.bonusLocked') : t('rel.bonusActive');
   return `<div class="rel-bonus ${g.state === 'allied' && idx >= 0 ? 'on' : ''}"><strong>\u2728 ${esc(t('rel.bonus'))}</strong>
     <p class="small">${esc(text)}</p>
@@ -2323,7 +2324,7 @@ function modText(m) {
   const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
   switch (m.type) {
     case 'class': return `${className(m.class)} : ${effectText(klass(m.class))}`;
-    case 'support': return `${generalName(m.general)} (${m.level}) : ${t(`relb.${m.kind}`, { v: fmtNum(m.base ?? m.value), w: fmtNum(m.extra || 0), hp: fmtNum(m.hp || 0), p: fmtNum(m.power || 0), g: fmtNum(m.gold || 0), name: generalName(m.general), partner: m.partner ? generalName(m.partner) : '', level: m.partnerLevel || '', territory: m.territory ? terrName(m.territory) : '' })}`;
+    case 'support': return `${generalName(m.general)} (${m.level}) : ${t(`relb.${m.kind}`, { v: fmtNum(m.base ?? m.value), w: fmtNum(m.extra || 0), hp: fmtNum(m.hp || 0), p: fmtNum(m.power || 0), g: fmtNum(m.gold || 0), x: fmtNum(m.xp || 0), d: fmtNum(m.guard || 0), name: generalName(m.general), partner: m.partner ? generalName(m.partner) : '', level: m.partnerLevel || '', territory: m.territory ? terrName(m.territory) : '' })}`;
     case 'perk': return t(`perk.${m.perk}`, { n: m.n, max: m.max, hp: m.hp, faction: m.faction ? loc(faction(m.faction)?.name) : '', place: m.place ? terrName(m.place) : '' });
     case 'lord': { const ab = state.config.campaign?.lords?.[m.faction]?.ability; return t('mods.lordActive', { title: loc(ab?.title), effect: loc(ab?.description) }); }
     case 'overdrive': return t(m.level === 'plus' ? 'mods.overdrivePlus' : 'mods.overdrive', m);

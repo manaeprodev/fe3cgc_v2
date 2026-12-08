@@ -426,6 +426,8 @@ module.exports = function createCampaign(ctx) {
     if (!cols('player_state').includes('hp_regen_at')) db.exec('ALTER TABLE player_state ADD COLUMN hp_regen_at INTEGER');
     if (!cols('player_state').includes('heal_lock')) db.exec('ALTER TABLE player_state ADD COLUMN heal_lock INTEGER NOT NULL DEFAULT 0');
     if (!cols('generals').includes('hp_pts')) db.exec('ALTER TABLE generals ADD COLUMN hp_pts INTEGER');
+    if (!cols('generals').includes('retreat_until')) db.exec('ALTER TABLE generals ADD COLUMN retreat_until INTEGER');
+    if (!cols('generals').includes('retreat_battle')) db.exec('ALTER TABLE generals ADD COLUMN retreat_battle INTEGER');
     if (!cols('generals').includes('reinforcing')) db.exec('ALTER TABLE generals ADD COLUMN reinforcing INTEGER');
   }
   db.exec(`
@@ -499,6 +501,8 @@ module.exports = function createCampaign(ctx) {
     orderOf: db.prepare('SELECT * FROM general_orders WHERE gid = ?'),
     addOrder: db.prepare('INSERT INTO general_orders (gid, user_id, kind, target, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)'),
     dropOrder: db.prepare('DELETE FROM general_orders WHERE gid = ?'),
+    setGenRetreat: db.prepare('UPDATE generals SET retreat_until = ?, retreat_battle = ? WHERE gid = ?'),
+    genRetreatingFrom: db.prepare("SELECT * FROM generals WHERE retreat_battle = ? AND status = 'alive' AND retreat_until > ?"),
     pairGet: db.prepare('SELECT points FROM player_relations WHERE a = ? AND b = ?'),
     pairSet: db.prepare(`INSERT INTO player_relations (a, b, points, updated_at) VALUES (?, ?, ?, ?)
                          ON CONFLICT (a, b) DO UPDATE SET points = excluded.points, updated_at = excluded.updated_at`),
@@ -1269,6 +1273,55 @@ module.exports = function createCampaign(ctx) {
   // ------------------------------------------------------------ Strike down!
   // Après une bataille, un vainqueur (attaque ou défense, qui a agi) peut frapper un vaincu resté en repli sur le territoire :
   // -hp.strikeDown PV (plus l'effet strikeDown, Cavalier archer), une fois par cible. À 0 PV, la cible est mise hors de combat.
+  // Généraux en repli après une bataille gagnée par mon camp : cibles de Strike down! (dégâts x genFactor).
+  function strikeGenTargets(userId, b, t) {
+    const mine = effFaction(userId);
+    return q.genRetreatingFrom.all(b.id, t).filter((g) => g.faction !== mine && GEN.has(g.gid) && !q.struck.get(b.id, userId, `g:${g.gid}`));
+  }
+  const GSTRIKE = () => ({ vsGeneral: 1.5, byGeneral: 1, ...(HP.generals?.strike || {}) });
+  function strikeOnGeneral(userId, g, crit, gear) {
+    const cls = genClass(g.gid);
+    const bow = gear.eq?.weapon?.type === 'bow' && fx.isFlying(cls) ? HP.strikeBowFlying ?? 1.5 : 1;
+    let mult = gear.damageMult * productOf(gear.effects, 'strikeFactor', 'factor');
+    const base = (strikeDamage(userId) + fx.sumOf(gear.effects, 'strikePts', 'pts')) * bow * mult * (crit ? gear.critFactor || (HP.strikeCrit?.factor ?? 2) : 1) + (crit ? fx.sumOf(gear.effects, 'critPts', 'pts') : 0);
+    const hunt = relSum(relBonuses(userId), 'woundedStrike');
+    const h = genHpOf(g);
+    const huntM = hunt && h.cur < h.max ? 1 + hunt / 100 : 1;
+    return Math.max(1, Math.round((base * huntM - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0)) * GSTRIKE().vsGeneral));
+  }
+  // Après une bataille : chaque général vainqueur (encore debout) frappe le joueur ennemi en repli le plus blessé de cette bataille.
+  function generalStrikes(b, success, t) {
+    if (!hpOn()) return;
+    const won = success ? 'attack' : 'defense';
+    const lost = success ? 'defense' : 'attack';
+    const loser = success ? b.defender : b.attacker;
+    const hit = new Set();
+    for (const c of q.generalContribs.all(b.id)) {
+      if (c.side !== won) continue;
+      const g = q.general.get(c.gid);
+      if (!g || g.status !== 'alive' || g.retreat_until > t || !GEN.has(g.gid)) continue;
+      const preys = q.retreatingHere.all(b.territory, t).filter((r) => !hit.has(r.user_id) && effFaction(r.user_id) !== g.faction
+        && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser));
+      if (!preys.length) break;
+      preys.sort((x, y) => playerHp(x.user_id).frac - playerHp(y.user_id).frac);
+      const tg = preys[0];
+      hit.add(tg.user_id);
+      q.addStrike.run(b.id, `g:${g.gid}`, tg.user_id, t);
+      const tch = q.char.get(tg.user_id);
+      const dmg = lessDamage(tg.user_id, Math.max(1, Math.round(((HP.strikeDown || 6) - (isSturdy(tch.class) ? HP.sturdy?.strikeLess ?? 2 : 0)) * GSTRIKE().byGeneral)));
+      const h = playerHp(tg.user_id);
+      let ko = h.cur - dmg <= 0;
+      if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
+      else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
+      const name = GEN.get(g.gid).name;
+      notify(tg.user_id, 'struck_down', { pseudo: name, hp: Math.min(dmg, h.cur), territory: b.territory, ko, crit: false });
+      const ripG = relSum(relBonuses(tg.user_id), 'strikeRiposte'); // Bernadetta : riposte aussi contre un général (jamais mortelle)
+      if (ripG) { const gh = genHpOf(g); storeGenHp(g, Math.max(1, gh.cur - Math.max(1, hpUp((Math.min(dmg, h.cur) * ripG) / 100))), gh.max); }
+      if (ko) { storePlayerHp(tg.user_id, 0, h.max); woundPlayer(tg.user_id, tg.fall_mult || 1, tg.retreat_penalty || 0, t, true); journal('struck_down', { pseudo: name, target: tg.pseudo, territory: b.territory, faction: g.faction }, t); }
+      const anim = { attacker: { pseudo: name, avatar: GEN.get(g.gid).avatar, faction: g.faction, general: true }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit: false, ko, territory: b.territory, hits: 1, poisoned: false, weapon: genWeapon(g.gid)?.id || null };
+      q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t);
+    }
+  }
   function strikeTargets(userId, t) {
     if (!hpOn()) return { battle: null, list: [] };
     const ps = q.state.get(userId);
@@ -1282,7 +1335,7 @@ module.exports = function createCampaign(ctx) {
     const mine = effFaction(userId);
     const list = q.retreatingHere.all(ps.territory, t).filter((r) => r.user_id !== userId && effFaction(r.user_id) !== mine
       && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser) && !q.struck.get(b.id, userId, r.user_id));
-    return { battle: b, list };
+    return { battle: b, list, gens: strikeGenTargets(userId, b, t) };
   }
   const strikeDamage = (userId) => (Number(HP.strikeDown) || 0) + fx.sumOf(effectsOfUser(userId), 'strikeDown', 'hp');
   // Classes robustes (hp.sturdy.classes, classe actuelle) : pas de coup critique et hp.sturdy.strikeLess PV de moins par frappe.
@@ -1292,7 +1345,10 @@ module.exports = function createCampaign(ctx) {
     const eq = equippedWeapon(userId);
     const effects = [...(eq ? weaponEffects(eq.weapon, q.char.get(userId)?.class) : []), ...userGearEffects(userId)];
     const ty = (eq && EQ.strike?.[eq.weapon.type]) || {};
-    return { eq, effects, hits: effects.some((e) => e.kind === 'strikeTwice') ? 2 : 1, poison: effects.some((e) => e.kind === 'strikePoison'), critMult: ty.critMult ?? 1, damageMult: ty.damageMult ?? 1 };
+    // Felix (Lame de Fraldarius) : chances de critique en plus ; au soutien S, critique x`sFactor` au lieu de x2.
+    const felix = relBonuses(userId).find((b) => b.kind === 'critBoost');
+    const felixS = felix && felix.base === felix.values[felix.values.length - 1];
+    return { eq, effects, hits: effects.some((e) => e.kind === 'strikeTwice') ? 2 : 1, poison: effects.some((e) => e.kind === 'strikePoison'), critMult: ty.critMult ?? 1, damageMult: ty.damageMult ?? 1, critAdd: felix ? felix.value : 0, critFactor: felixS ? felix.sFactor || 2.5 : null };
   }
   const strikeOn = (userId, targetId, crit = false, gear = strikeGear(userId)) => {
     const tch = q.char.get(targetId);
@@ -1303,19 +1359,22 @@ module.exports = function createCampaign(ctx) {
     // Hache : plus de dégâts ; Dague empoisonnée : moins ; arme efficace : x1,5 contre sa cible.
     let mult = gear.damageMult * productOf(gear.effects, 'strikeFactor', 'factor');
     for (const e of gear.effects) if (e.kind === 'strikeVs' && target && matchesFilter(e.filter, target)) mult *= e.factor || 1;
-    const base = (strikeDamage(userId) + fx.sumOf(gear.effects, 'strikePts', 'pts')) * bow * mult * (crit ? HP.strikeCrit?.factor ?? 2 : 1) + (crit ? fx.sumOf(gear.effects, 'critPts', 'pts') : 0);
+    // Petra (Instinct de chasseuse) : plus de dégâts contre une cible qui n'est plus à pleine santé (il lui manque au moins 1 PV).
+    const hunt = relSum(relBonuses(userId), 'woundedStrike');
+    if (hunt && tch) { const th = playerHp(targetId); if (th && th.cur < th.max) mult *= 1 + hunt / 100; }
+    const base = (strikeDamage(userId) + fx.sumOf(gear.effects, 'strikePts', 'pts')) * bow * mult * (crit ? gear.critFactor || (HP.strikeCrit?.factor ?? 2) : 1) + (crit ? fx.sumOf(gear.effects, 'critPts', 'pts') : 0);
     const ach = q.char.get(userId);
     const me = ach ? { classId: ach.class, path: fx.pathOf(ach) } : null;
     const kit = tch ? userKitEffects(targetId, tch) : [];
     const taken = kit.filter((e) => e.kind === 'strikeTaken' && (!e.from || (me && matchesFilter(e.from, me)))).reduce((a, e) => a + (Number(e.pts) || 0), 0);
     const factor = Math.min(1, ...kit.filter((e) => e.kind === 'strikeTakenFactor').map((e) => Number(e.factor) || 1)); // dégâts subis divisés (le meilleur)
-    return Math.max(1, Math.round((base - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0) + taken) * factor));
+    return lessDamage(targetId, Math.max(1, Math.round((base - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0) + taken) * factor))); // Constance le jour
   };
   const critRoll = () => (process.env.TEST_CRIT_ROLL !== undefined ? Number(process.env.TEST_CRIT_ROLL) : Math.random());
   // Chances de critique : hp.strikeCrit.pct, + armes tueuses, x2 à la dague, /2 à la hache.
-  const critPct = (gear, targetId = null) => ((HP.strikeCrit?.pct ?? 10) + fx.sumOf(gear?.effects || [], 'strikeCrit')) * (gear?.critMult ?? 1)
+  const critPct = (gear, targetId = null) => ((HP.strikeCrit?.pct ?? 10) + fx.sumOf(gear?.effects || [], 'strikeCrit')) * (gear?.critMult ?? 1) + (gear?.critAdd || 0)
     - (typeof targetId === 'number' ? fx.sumOf(userKitEffects(targetId), 'critTaken') : 0); // anneau de chance de la cible
-  const strikeCrit = (gear = null, targetId = null) => critRoll() * 100 < critPct(gear, targetId);
+  const strikeCrit = (gear = null, targetId = null) => !dayGuardOf(targetId)?.top && critRoll() * 100 < critPct(gear, targetId); // Constance S, le jour
 
   // Distinction (titre et avatar exclusif), une par campagne et par type.
   function award(userId, id) {
@@ -1804,6 +1863,27 @@ module.exports = function createCampaign(ctx) {
     notify(uid, 'shield_saved', {});
     return true;
   }
+  // Rodrigue (Dévouement) : une fois toutes les `value` heures, un coup fatal laisse le joueur à 1 PV.
+  const lastStandReady = (uid, t = Date.now()) => { const d = typeof uid === 'number' ? relBonuses(uid).find((b) => b.kind === 'lastStand') : null; return d && ctx.statOf && t >= (ctx.statOf(uid, 'last_stand_at') || 0) + d.value * 3_600_000 ? d : null; };
+  function lastStand(uid, max, t = Date.now()) {
+    if (!ctx.setStat || !lastStandReady(uid, t)) return false;
+    ctx.setStat(uid, 'last_stand_at', t);
+    storePlayerHp(uid, 1, max);
+    notify(uid, 'last_stand', {});
+    return true;
+  }
+  const saveFromKo = (uid, max, t) => shieldSave(uid, max) || lastStand(uid, max, t);
+  const koSaved = (uid) => !!(ctx.statOf && ctx.statOf(uid, 'item_shield')) || !!lastStandReady(uid);
+  // Soutiens qui jouent sur l'usure : Holst (défenseurs alliés, PV perdus en moins), Catherine (ennemis vaincus, PV perdus en plus).
+  function relWearFx(uid, side) {
+    const rb = relBonuses(uid);
+    const out = [];
+    const guard = relSum(rb, 'allyGuard');
+    if (guard && side === 'defense') out.push({ kind: 'relGuard', pts: guard });
+    const tb = relSum(rb, 'thunderbrand');
+    if (tb) out.push({ kind: 'relWound', pts: tb });
+    return out;
+  }
   // Poison : PSN.perAction PV par action dépensée. Une mise hors de combat attend la fin de la requête (flushPoison, dans reply),
   // pour ne pas renvoyer le joueur à sa capitale au milieu de son action.
   const PSN = () => ({ perAction: 2, generalCurePct: 25, ...(HP.poison || {}) });
@@ -1814,7 +1894,7 @@ module.exports = function createCampaign(ctx) {
     if (!ps || !ps.poisoned || ps.status === 'dead') return;
     const h = playerHp(uid, ps);
     if (!h) return;
-    const dmg = PSN().perAction;
+    const dmg = lessDamage(uid, PSN().perAction);
     if (h.cur - dmg > 0) { storePlayerHp(uid, h.cur - dmg, h.max); return; }
     storePlayerHp(uid, 1, h.max);
     poisonPending.add(uid);
@@ -1847,7 +1927,7 @@ module.exports = function createCampaign(ctx) {
     if (!ps || !ch || ps.status === 'dead' || !(pts > 0)) return false;
     const h = playerHp(uid, ps, ch);
     if (h.cur - pts > 0) { storePlayerHp(uid, h.cur - pts, h.max); return false; }
-    if (shieldSave(uid, h.max)) return false;
+    if (saveFromKo(uid, h.max, t)) return false;
     storePlayerHp(uid, 0, h.max);
     woundPlayer(uid, 1, 0, t, true);
     return true;
@@ -1875,7 +1955,7 @@ module.exports = function createCampaign(ctx) {
   function wearParts(b) {
     const parts = [];
     const ws = warState();
-    for (const side of ['attack', 'defense']) for (const { user_id: uid } of q.sideActors.all(b.id, side)) parts.push({ id: uid, side, eff: effectsOfUser(uid), desp: isExile(uid) ? 0 : despPct(effFaction(uid), ws) });
+    for (const side of ['attack', 'defense']) for (const { user_id: uid } of q.sideActors.all(b.id, side)) parts.push({ id: uid, side, eff: [...effectsOfUser(uid), ...relWearFx(uid, side)], desp: isExile(uid) ? 0 : despPct(effFaction(uid), ws) });
     for (const c of q.generalContribs.all(b.id)) if (GEN.has(c.gid)) parts.push({ id: `g:${c.gid}`, side: c.side, eff: genEffects(c.gid), desp: despPct(q.general.get(c.gid)?.faction, ws) });
     return parts;
   }
@@ -1898,7 +1978,7 @@ module.exports = function createCampaign(ctx) {
     const foes = parts.filter((x) => x.side !== part.side);
     let base = hpLoss(part.side, success, decisive);
     if (won && chance != null && process.env.TEST_NO_ODDS !== '1') base = hpUp(base * oddsFactor(part.side === 'attack' ? chance : 1 - chance)); // chances du vainqueur
-    let loss = base - best(mates, 'hpGuard', 'pts') + (won ? 0 : best(foes, 'hpWound', 'pts'));
+    let loss = base - best(mates, 'hpGuard', 'pts') - best(mates, 'relGuard', 'pts') + (won ? 0 : best(foes, 'hpWound', 'pts') + best(foes, 'relWound', 'pts'));
     if (!won && part.desp) loss -= CBD.hpLessLoss; // Force du désespoir
     loss += best(foes, 'hpCut', 'pts'); // dague : les ennemis perdent des PV en plus, quelle que soit l'issue
     if (part.side === 'attack' && typeof part.id === 'number') loss += fatigueOf(part.id, Date.now(), 1); // fatigue (la bataille en cours compte)
@@ -1910,6 +1990,8 @@ module.exports = function createCampaign(ctx) {
       for (const e of part.eff.filter((x) => x.kind === 'hpDrain')) gain += Math.min(Number(e.max) || Infinity, (Number(e.perEnemy) || 0) * foes.length);
     }
     gain += fx.sumOf(part.eff, 'hpAfterBattle', 'pts') + best(mates, 'allyHealAfter', 'pts');
+    const dg = typeof part.id === 'number' ? dayGuard(part.id) : 0; // Constance le jour
+    if (dg && loss > 0) loss *= 1 - dg / 100;
     return { loss: Math.max(0, loss), gain };
   }
   // Usure de tous les combattants d'une bataille (joueurs et généraux), tirée une seule fois (l'esquive est aléatoire).
@@ -1934,7 +2016,7 @@ module.exports = function createCampaign(ctx) {
       const h = playerHp(id);
       if (!h) return false;
       if (h.cur - hpUp(w.loss) > 0) return false;
-      return !(ctx.statOf && ctx.statOf(id, 'item_shield'));
+      return !koSaved(id);
     }
     const g = q.general.get(String(id).slice(2));
     if (!g || g.status !== 'alive') return true;
@@ -1951,7 +2033,7 @@ module.exports = function createCampaign(ctx) {
       if (typeof id !== 'number') continue;
       if (success && w.side === 'attack') {
         const h = playerHp(id);
-        if (h && h.cur - hpUp(w.loss) <= 0 && !(ctx.statOf && ctx.statOf(id, 'item_shield'))) {
+        if (h && h.cur - hpUp(w.loss) <= 0 && !koSaved(id)) {
           storePlayerHp(id, 1, h.max);
           setHealLock(id);
           forceRetreat([id], b.attacker, C.revive.attackerMultiplier ?? 1, [], t);
@@ -1977,11 +2059,23 @@ module.exports = function createCampaign(ctx) {
       if (fellBack.has(row.gid)) continue; // replié et soigné après un renfort perdu
       const w = W.get(`g:${c.gid}`) || wearOf(parts.find((x) => x.id === `g:${c.gid}`) || { id: `g:${c.gid}`, side: c.side, eff: [] }, parts, success, decisive);
       const left = h.cur - hpUp(w.loss);
+      const pend = pendingRetreat.get(row.gid);
+      if (pend) {
+        pendingRetreat.delete(row.gid);
+        if (left > 0) { storeGenHp(row, left, h.max); retreatGeneral(row, b, pend.foes, pend.winner, t); }
+        else { storeGenHp(row, 1, h.max); defeatGeneral(row, pend.foes, pend.winner, b, t); }
+        continue;
+      }
       if (left > 0) { storeGenHp(row, Math.min(h.max, left + hpUp(w.gain)), h.max); continue; }
       if (isLord(row) || row.gid === CH.lord || row.gid === CH.immaculate) { storeGenHp(row, 1, h.max); continue; }
       storeGenHp(row, 0, h.max);
       killGeneral(row, c.side === 'attack' ? b.defender : b.attacker, row.territory, t, true);
     }
+    // Vaincus présents sans avoir combattu (territoire conquis) : repli sans usure.
+    for (const [gid, pend] of pendingRetreat) { const row = q.general.get(gid); if (row && row.status === 'alive') retreatGeneral(row, b, pend.foes, pend.winner, t); }
+    pendingRetreat.clear();
+    // Les généraux vainqueurs frappent un ennemi en repli (Strike down!).
+    generalStrikes(b, success, t);
   }
   // Régénération, à chaque heure pleine et en points entiers : plus rapide sur un territoire allié sans bataille, plus encore
   // avec une Infirmerie, le soin passif d'un Évêque ou le soutien de Flayn, doublée pendant l'Overdrive.
@@ -2066,7 +2160,28 @@ module.exports = function createCampaign(ctx) {
     return (C.tierPower[tier] ?? 1) * renownMult(renown(ch.xp).level) * (ch.home && ch.home !== ch.faction ? 1 : powerBonus(ch.faction));
   }
   // Force du petit nombre : une faction moins nombreuse que la moyenne des autres frappe plus fort, dans la même proportion (plafonnée).
+  // Résistance (toutes les factions jouables) : moins de joueurs actifs que la faction la plus peuplée = actions de combat plus fortes,
+  // pour compenser le nombre d'actions en moins : 1 + share × (le plus gros effectif ÷ le mien - 1), au plus max.
+  // Joueurs actifs : connectés depuis `activeDays` jours. Recalculé toutes les 10 s.
+  let udCache = null;
+  function underdogMult(faction) {
+    const U = { share: 0.75, max: 3, activeDays: 3, ...(C.underdog || {}) };
+    if (!U.share || !PLAYABLE.has(faction) || process.env.TEST_NO_UNDERDOG === '1') return 1; // TEST_NO_UNDERDOG : tests isolés
+    if (!udCache || Date.now() - udCache.at > 10_000) {
+      const since = Date.now() - U.activeDays * 86_400_000;
+      const n = new Map();
+      for (const r of q.charLevels.all()) if (Date.parse(r.last_login_at || 0) >= since) n.set(r.faction, (n.get(r.faction) || 0) + 1);
+      udCache = { at: Date.now(), n };
+    }
+    const mine = udCache.n.get(faction) || 0;
+    const top = Math.max(0, ...[...PLAYABLE].map((f) => udCache.n.get(f) || 0));
+    if (!mine || mine >= top) return 1;
+    return Math.min(U.max, 1 + U.share * (top / mine - 1));
+  }
   function powerBonus(faction) {
+    return Math.max(underdogMult(faction), outnumberedPerk(faction));
+  }
+  function outnumberedPerk(faction) {
     const max = perks(faction).outnumberedMax;
     if (!max) return 1;
     const counts = new Map(q.aliveByFaction.all().map((r) => [r.faction, r.n]));
@@ -2242,6 +2357,30 @@ module.exports = function createCampaign(ctx) {
     q.addGeneralContrib.run(battle.id, row.gid, side, genPower(row));
     return true;
   }
+  // Appel à l'aide d'un joueur : des généraux alliés proches (à `range` territoires au plus), libres, pas en repli et assez en forme,
+  // peuvent accourir (chance `chance` chacun, `max` au plus). Ils y combattent puis rentrent chez eux après la bataille.
+  const helpRoll = () => (process.env.TEST_HELP_ROLL !== undefined ? Number(process.env.TEST_HELP_ROLL) : Math.random());
+  function rallyGenerals(battle, faction, territory, t) {
+    const H = { chance: 0.3, max: 2, range: 2, minHpPct: 50, ...(G.rallyHelp || {}) };
+    if (!GENERALS_ON || !H.chance) return [];
+    const side = battle.attacker === faction ? 'attack' : 'defense';
+    const near = new Set([territory, ...neighbors(territory)]);
+    if (H.range >= 2) for (const n of [...near]) for (const m of neighbors(n)) near.add(m);
+    const came = [];
+    const cands = q.generals.all().filter((g) => g.status === 'alive' && g.faction === faction && GEN.has(g.gid) && !isLord(g) && g.territory && near.has(g.territory)
+      && !(g.retreat_until > t) && !q.generalContribed.get(battle.id, g.gid) && !q.orderOf.get(g.gid)
+      && !(q.openBattle.get(g.territory) && g.territory !== territory) && (!hpOn() || genHpOf(g).frac * 100 >= H.minHpPct));
+    for (const g of cands) {
+      if (came.length >= H.max) break;
+      if (helpRoll() >= H.chance) continue;
+      if (g.territory !== territory) moveGeneral(g, territory);
+      q.addGeneralContrib.run(battle.id, g.gid, side, genPower(g));
+      if (GEN.get(g.gid).home !== territory) q.setReinforcing.run(battle.id, g.gid);
+      journal('general_helps', { general: g.gid, faction, territory }, t);
+      came.push(g.gid);
+    }
+    return came;
+  }
   function genAttack(row, cur, territory, owners, t) {
     let b = q.openBattle.get(territory);
     if (b && b.attacker !== row.faction) return false;
@@ -2373,6 +2512,7 @@ module.exports = function createCampaign(ctx) {
       if (row.status !== 'alive' || row.faction === C.boss.faction || !row.territory || !GEN.has(row.gid)) continue;
       // La faction d'un général est tombée : il disparaît de la carte.
       if (row.faction && PLAYABLE.has(row.faction) && isOut(row.faction)) { q.setGeneralStatus.run('dead', row.gid); continue; }
+      if (row.retreat_until > t) continue; // en repli : il souffle
       const cfg = GEN.get(row.gid);
       const cur = genActions(row, t);
       const home = cfg.home;
@@ -2698,7 +2838,7 @@ module.exports = function createCampaign(ctx) {
     if (isLord(row) && alliesOf(row).length) return protectLord(row, t, b.territory);
     const cfg = GEN.get(row.gid);
     // Épargnable une fois par les factions de sa fiche ; une seconde fois seulement par sa faction d'origine (qui le récupère).
-    const spareable = winner && PLAYABLE.has(winner) && winner !== row.faction
+    const spareable = winner && PLAYABLE.has(winner) && winner !== row.faction && !(isKnight(row) && b.attacker === CH.faction) // repousser une croisade ne recrute pas ses chevaliers
       && ((!row.spared && (cfg.spare || []).includes(winner)) || (row.spared === 1 && winner === cfg.faction)
         || (cfg.alwaysSpare || []).includes(winner)); // Petra : toujours épargnable par les Aigles de jais
     const voters = spareable ? q.sideActors.all(b.id, winner === b.attacker ? 'attack' : 'defense').map((r) => r.user_id) : [];
@@ -2714,9 +2854,38 @@ module.exports = function createCampaign(ctx) {
   // les autres battent en retraite vers Garreg-Mach, vivants.
   const isKnight = (row) => row.faction === CH.faction && row.gid !== CH.lord && row.gid !== CH.immaculate;
   const fellBack = new Set(); // généraux repliés pendant la bataille en cours de règlement
+  // Repli des généraux vaincus (PV activés) : ils perdent leurs PV comme les joueurs puis se replient au lieu de mourir.
+  // Ils ne tombent (récompense, verdict) qu'à 0 PV, sans refuge, ou s'ils sont rattrapés en plein repli.
+  const pendingRetreat = new Map(); // gid → { foes, winner }
+  const canRetreat = (row, t) => hpOn() && row.faction && row.gid !== CH.immaculate && !isLord(row) && row.gid !== CH.lord && !(row.retreat_until > t);
+  // Refuge : un voisin allié sans bataille, sinon sa maison, sa capitale, ou n'importe quel territoire de sa faction.
+  function genRefuge(row, from, owners) {
+    if (row.faction === CH.faction) return owners.get(CH.seat) === CH.faction ? CH.seat : null;
+    const mine = (id) => id && id !== from && owners.get(id) === row.faction;
+    const calm = neighbors(from).filter((n) => mine(n) && !q.openBattle.get(n));
+    if (calm.length) return calm[0];
+    const home = GEN.get(row.gid)?.home;
+    if (mine(home)) return home;
+    if (mine(seatOf(row.faction))) return seatOf(row.faction);
+    const near = neighbors(from).find(mine);
+    if (near) return near;
+    const any = spawnTerritory(row.faction, owners);
+    return mine(any) ? any : null;
+  }
+  function retreatGeneral(row, b, foes, winner, t) {
+    const to = genRefuge(row, b.territory, ownersMap());
+    if (!to) return defeatGeneral(row, foes, winner, b, t); // pris au piège : il tombe
+    moveGeneral(row, to);
+    q.dropOrder.run(row.gid);
+    q.setGenRetreat.run(t + C.retreatTurns * TURN_MS, b.id, row.gid);
+    row.retreat_until = t + C.retreatTurns * TURN_MS;
+    journal('general_retreat', { general: row.gid, faction: row.faction, territory: b.territory, to }, t);
+    return null;
+  }
   function settleGenerals(b, success, defWinner, t) {
     const handled = new Set();
     fellBack.clear();
+    pendingRetreat.clear();
     const knightsBeaten = []; // { row, foes, winner, power }
     const power = new Map();
     for (const c of q.generalContribs.all(b.id)) power.set(c.gid, (power.get(c.gid) || 0) + (c.power || 0));
@@ -2731,6 +2900,7 @@ module.exports = function createCampaign(ctx) {
         journal('general_fallback', { general: row.gid, territory: b.territory, home }, t);
         return;
       }
+      if (canRetreat(row, t)) { pendingRetreat.set(row.gid, { foes, winner }); return; } // il se repliera après l'usure (generalsWear)
       if (isKnight(row) && b.territory !== CH.seat) knightsBeaten.push({ row, foes, winner, power: power.get(row.gid) || 0 });
       else defeatGeneral(row, foes, winner, b, t);
     };
@@ -3039,6 +3209,23 @@ module.exports = function createCampaign(ctx) {
       if (loot) { q.addGoldRaw.run(loot, th.uid); notify(th.uid, 'loot', { gold: loot }); }
     }
   }
+  // Ashe (Voleur repenti) : après une attaque réussie, `gold` or pris à chaque défenseur vaincu de la bataille.
+  function robDefenders(uid, b, gold) {
+    let loot = 0;
+    for (const { user_id: v } of q.sideUsers.all(b.id, 'defense')) {
+      const take = Math.min(gold, q.gold.get(v)?.gold || 0);
+      if (take <= 0) continue;
+      q.takeGold.run(take, v);
+      loot += take;
+      notify(v, 'robbed', { gold: take });
+    }
+    if (loot) { q.addGoldRaw.run(loot, uid); notify(uid, 'loot', { gold: loot }); }
+  }
+  // Alois (Blague de papa) : une défense réussie soigne tous les alliés présents sur le territoire (joueurs et généraux).
+  function healAlliesHere(territory, faction, pts) {
+    for (const p of q.factionPlayers.all(faction)) if (p.territory === territory && q.state.get(p.user_id)?.status === 'alive') healPlayer(p.user_id, pts);
+    for (const g of q.generals.all()) if (g.status === 'alive' && g.faction === faction && g.territory === territory && GEN.has(g.gid)) healGeneral(g, pts);
+  }
 
   function resolveBattle(b, t) {
     const { chance, decisive } = battleDetail(b);
@@ -3103,6 +3290,8 @@ module.exports = function createCampaign(ctx) {
         const rbw = relBonuses(uid);
         const paid = payout(uid, { gold: reward.gold * m * (1 + relSum(rbw, 'winGold') / 100), xp: reward.xp * m * (1 + relSum(rbw, 'attackXp') / 100) }, true);
         grant(uid, paid.gold, paid.xp, 'conquest');
+        const asheGold = relSum(rbw, 'stealGold'); // Ashe
+        if (asheGold) robDefenders(uid, b, asheGold);
         score(uid, C.ranking.victory);
         onEvent(uid, 'battle_won');
         notify(uid, 'territory_conquered', { territory: b.territory, ...shown(uid, paid) });
@@ -3160,7 +3349,7 @@ module.exports = function createCampaign(ctx) {
         if (b.territory === CH.seat) waveRepelled(b, guard || b.defender, t); // assaut de l'Immaculée repoussé
       } else if (b.general) {
         const gr = q.general.get(b.general);
-        if (gr && gr.status === 'alive') defeatGeneral(gr, q.sideActors.all(b.id, 'defense').map((r) => r.user_id), guard || b.defender, b, t);
+        if (gr && gr.status === 'alive' && !(gr.retreat_until > t)) defeatGeneral(gr, q.sideActors.all(b.id, 'defense').map((r) => r.user_id), guard || b.defender, b, t);
       }
       journal('attack_repelled', { territory: b.territory, attacker: b.attacker, faction: guard || b.defender, battle: b.id }, t);
       fp(guard || b.defender, 'defenses');
@@ -3173,17 +3362,20 @@ module.exports = function createCampaign(ctx) {
       battleFeats(b, false, guard || b.defender, chance, t);
       const reward = { gold: C.defenseRewards.gold * scale, xp: C.defenseRewards.xp * scale };
       const bountyDef = !!b.attacker && b.attacker === wsB.leader; // attaque de la faction en tête repoussée
+      let aloisHeal = 0;
       for (const { user_id: uid } of q.sideUsers.all(b.id, 'defense')) {
         const rbd = relBonuses(uid);
+        aloisHeal = Math.max(aloisHeal, relSum(rbd, 'defenseHeal'));
         const bm = bountyDef && !isExile(uid) ? bountyMult : 1;
         const paid = payout(uid, { gold: reward.gold * bm * (1 + relSum(rbd, 'winGold') / 100), xp: reward.xp * bm }, false); // Sylvain
-        grant(uid, paid.gold + relSum(rbd, 'defenseGold'), paid.xp, 'defense'); // Alois
+        grant(uid, paid.gold, paid.xp, 'defense');
         score(uid, C.ranking.victory);
         onEvent(uid, 'battle_won');
         notify(uid, 'territory_defended', { territory: b.territory, ...shown(uid, paid) });
         // Attaque d'une faction non jouable (Serpents des Ténèbres) repoussée : compté pour le joueur, sans limite de campagne.
         if (!PLAYABLE.has(b.attacker) && ctx.countStat) ctx.countStat(uid, `${b.attacker}_repelled`);
       }
+      if (aloisHeal && hpOn()) healAlliesHere(b.territory, guard || b.defender, aloisHeal); // Alois
     }
   }
 
@@ -3546,6 +3738,7 @@ module.exports = function createCampaign(ctx) {
     const ps = ensurePlayer(userId);
     if (!ps) return null;
     ensureWeapons(userId); // armes par défaut, arme équipée valide
+    const stipend = dailyStipend(userId, t); // Lorenz
     const s = settle(ps, t);
     const ch = q.char.get(userId);
     const side = ps.exile_faction || ch.faction; // camp pour lequel il combat
@@ -3553,7 +3746,7 @@ module.exports = function createCampaign(ctx) {
       now: t, // heure du serveur, pour que l'app affiche des comptes à rebours justes
       territory: ps.territory || null, status: ps.status, retreatUntil: ps.retreat_until,
       actions: s.actions, maxActions: s.max, nextActionAt: s.next, inCombat: inCombat(userId, t), chatUnread: chatUnreadTotal(userId),
-      regenGold, // or gagné à l'instant grâce à Hilda (actions rendues par le compteur)
+      regenGold, stipend, // or gagné à l'instant grâce à Hilda (actions rendues par le compteur)
       hp: hpPayload(userId, ps, ch, t), // points de vie (null tant qu'ils ne sont pas activés)
       rewardDebuff: ps.reward_debuff || 0, // actions restantes pendant lesquelles les récompenses sont réduites (téléportation)
       faction: side, exile: !!ps.exile_faction,
@@ -3642,8 +3835,10 @@ module.exports = function createCampaign(ctx) {
       fallen: side ? q.fallen.all(side, userId).map((r) => ({ id: r.user_id, pseudo: r.pseudo, cost: Math.round(reviveCost(side) * r.fall_mult) })) : [],
       // Vaincus en repli que je peux frapper (Strike down!).
       strikes: (() => {
-        const { list } = strikeTargets(userId, t);
-        return list.map((r) => ({ pseudo: r.pseudo, avatar: r.avatar, faction: effFaction(r.user_id), class: r.class, level: renown(r.xp).level, hp: hpPct(playerHp(r.user_id) || { frac: 1 }), until: r.retreat_until, damage: (() => { const g = strikeGear(userId); return strikeOn(userId, r.user_id, false, g) * g.hits; })(), sturdy: isSturdy(r.class) }));
+        const { list, gens } = strikeTargets(userId, t);
+        const gearS = strikeGear(userId);
+        const gl = (gens || []).map((g) => ({ target: `g:${g.gid}`, pseudo: GEN.get(g.gid).name, avatar: GEN.get(g.gid).avatar, general: true, faction: g.faction, class: genClass(g.gid), level: genLevel(g), hp: hpPct(genHpOf(g)), until: g.retreat_until, damage: strikeOnGeneral(userId, g, false, gearS) * gearS.hits, sturdy: isSturdy(genClass(g.gid)) }));
+        return [...list.map((r) => ({ pseudo: r.pseudo, avatar: r.avatar, faction: effFaction(r.user_id), class: r.class, level: renown(r.xp).level, hp: hpPct(playerHp(r.user_id) || { frac: 1 }), until: r.retreat_until, damage: strikeOn(userId, r.user_id, false, gearS) * gearS.hits, sturdy: isSturdy(r.class) })), ...gl];
       })(),
       // Strike down! subis et pas encore vus (animation).
       strikeAnims: q.strikeAnims.all(userId).map((a) => ({ id: a.id, at: a.created_at, ...JSON.parse(a.params) })),
@@ -3940,7 +4135,7 @@ module.exports = function createCampaign(ctx) {
       const partnerOk = !def.partner || levelIdx(pts.get(def.partner) || 0) >= R.levels.findIndex((l) => l.id === (def.partnerLevel || 'C'));
       if (!partnerOk && !def.partnerValues) continue;
       const extra = def.partnerValues && partnerOk ? def.partnerValues[i] || 0 : 0;
-      out.push({ ...def, gid: g.gid, value: def.values[i] + extra, base: def.values[i], extra, partnerOk, ...(def.hp ? { hpValue: def.hp[i] || 0 } : {}), ...(def.power ? { powerValue: def.power[i] || 0 } : {}), ...(def.gold ? { goldValue: def.gold[i] || 0 } : {}) });
+      out.push({ ...def, gid: g.gid, value: def.values[i] + extra, base: def.values[i], extra, partnerOk, ...(def.hp ? { hpValue: def.hp[i] || 0 } : {}), ...(def.power ? { powerValue: def.power[i] || 0 } : {}), ...(def.gold ? { goldValue: def.gold[i] || 0 } : {}), ...(def.xp ? { xpValue: def.xp[i] || 0 } : {}), ...(def.guard ? { guardValue: def.guard[i] || 0, top: i === def.values.length - 1 } : {}) });
     }
     return out;
   }
@@ -3969,6 +4164,34 @@ module.exports = function createCampaign(ctx) {
     if (hpOn() && def.hpValue) healPlayer(userId, def.hpValue); // et quelques PV rendus
     return true;
   }
+  // Classe de mage : son arme principale est un tome (blanc ou noir, quelle que soit la lignée).
+  const isMageClass = (cls) => { const p = config.classes.find((c) => c.id === cls)?.weapons?.primary; return typeof p === 'string' ? /Tome$/.test(p) : !!p && /Tome$/.test(p.then) && /Tome$/.test(p.else); };
+  // Heure de Paris ; la nuit va de 20 h à 8 h (Constance). TEST_HOUR force l'heure.
+  const parisHour = (t) => (process.env.TEST_HOUR !== undefined ? Number(process.env.TEST_HOUR) : new Date(t + zoneOffset(t, C.schedule?.timezone || 'Europe/Paris')).getUTCHours());
+  const isNight = (t) => { const h = parisHour(t); return h >= 20 || h < 8; };
+  // Constance (Double personnalité) le jour : -guardValue % de tous les dégâts subis ; au soutien S, aucun critique ne la touche.
+  const dayGuardOf = (uid, t = Date.now()) => (typeof uid === 'number' && !isNight(t) ? relBonuses(uid).find((b) => b.kind === 'nightPower' && b.guardValue) || null : null);
+  const dayGuard = (uid, t) => dayGuardOf(uid, t)?.guardValue || 0;
+  const lessDamage = (uid, dmg) => { const g = dayGuard(uid); return g ? Math.max(1, Math.round(dmg * (1 - g / 100))) : dmg; };
+  // Sylvain (Charmeur) : les offrandes rapportent plus de points de soutien.
+  const giftPts = (uid, p) => Math.round(p * (1 + relSum(relBonuses(uid), 'giftBoost') / 100));
+  // Lorenz (Noblesse oblige) : rente d'or à la première connexion du jour.
+  function dailyStipend(userId, t) {
+    const gold = relSum(relBonuses(userId), 'dailyGold');
+    if (!gold || !ctx.statOf || !ctx.setStat) return 0;
+    const day = Math.floor((t + zoneOffset(t, C.schedule?.timezone || 'Europe/Paris')) / 86_400_000);
+    if (ctx.statOf(userId, 'stipend_day') >= day) return 0;
+    ctx.setStat(userId, 'stipend_day', day);
+    grant(userId, gold, 0, 'relation');
+    return gold;
+  }
+  // Jeritza (Faucheur de la mort) : un Strike down! qui met hors de combat rapporte de l'or et de la renommée.
+  function reaperReward(userId) {
+    const d = relBonuses(userId).find((b) => b.kind === 'attackXp' && (b.goldValue || b.xpValue));
+    if (!d) return null;
+    grant(userId, d.goldValue || 0, d.xpValue || 0, 'relation');
+    return { gold: d.goldValue || 0, xp: d.xpValue || 0 };
+  }
   // Bonus de puissance d'une action de combat (en %), selon la bataille : x = { b, side, T, owners, rows, here, aura, row }.
   function relPower(rb, x) {
     if (!rb.length) return 0;
@@ -3981,6 +4204,12 @@ module.exports = function createCampaign(ctx) {
       const k = r.kind;
       // Claude : tant que l'aptitude du seigneur de ma faction est active, +powerValue % de puissance.
       if (k === 'gaugeBoost') { if (r.powerValue && activeBuff(mine)) add += r.powerValue; continue; }
+      // Lysithea (Prodige) : tout le bonus pour un mage, la moitié pour les autres classes.
+      // Constance (Double personnalité) : la nuit, +value % de puissance.
+      if (k === 'nightPower') { if (isNight(row.created_at)) add += r.value; continue; }
+      // Dimitri (Fureur du roi) : dès qu'il manque 1 PV, +value % ; doublé sous la moitié des PV.
+      if (k === 'kingFury') { const h = hpOn() && typeof row.user_id === 'number' ? playerHp(row.user_id) : null; if (h && h.cur < h.max) add += h.cur < h.max / 2 ? r.value * 2 : r.value; continue; }
+      if (k === 'magePower') { add += isMageClass(q.char.get(row.user_id)?.class) ? r.value : r.value / 2; continue; }
       // Edelgard : contre les factions de sa fiche (factions ; par défaut l'Église), que l'on attaque ou défende.
       const vsList = config.relations?.bonuses?.[r.gid]?.factions || [CH.faction];
       const ok = (k === 'vsChurch' && vsList.includes(atk ? b.defender : b.attacker))
@@ -3990,13 +4219,17 @@ module.exports = function createCampaign(ctx) {
         || (k === 'partnerAttack' && atk)
         || (k === 'partnerDefense' && !atk)
         || k === 'allPower'
-        || ((k === 'territoryBoost' || k === 'territoryPower') && r.territory === T)
+        || ((k === 'territoryBoost' || k === 'territoryPower' || k === 'abyssLord') && r.territory === T)
+        // Hapi (Soupir) : un général ennemi combat dans cette bataille.
+        || (k === 'vsGeneral' && (rows.some((w) => w.side === other && String(w.user_id).startsWith('g:')) || here[other].some((p) => String(p.id).startsWith('g:'))))
         || (k === 'zoneDefense' && !atk && (T === r.territory || neighbors(r.territory).includes(T)))
         || (k === 'homeDefense' && !atk && startFaction(terr(T)) === mine)
         || (k === 'outnumbered' && here[side].length < here[other].length)
         || (k === 'auraBoost' && aura > 0)
         || (k === 'crowdPower' && new Set(rows.filter((w) => w.side === side && typeof w.user_id === 'number' && w.user_id !== row.user_id).map((w) => w.user_id)).size >= 3)
         || (k === 'lateStrike' && row.created_at >= b.ends_at - 2 * TURN_MS)
+        // Monica (Attaque surprise) : ma toute première action de combat dans cette bataille.
+        || (k === 'firstStrike' && !rows.some((w) => w !== row && w.user_id === row.user_id && (w.kind || 'action') === 'action' && (w.created_at < row.created_at || (w.created_at === row.created_at && (w.id || 0) < (row.id || 0)))))
         || (k === 'capitalAttack' && atk && CAPITALS.has(T))
         || (k === 'flankAttack' && atk && neighbors(T).filter((n) => owners.get(n) === mine).length >= 2)
         || (k === 'crusadeAttack' && atk && b.defender && crusadeOf() === b.defender)
@@ -4016,7 +4249,7 @@ module.exports = function createCampaign(ctx) {
     const exiled = !!ps?.exile_faction;
     for (const id of fx.pathOf(ch)) if (config.classes.find((c) => c.id === id)?.effectText) out.push({ type: 'class', class: id, tone: 'buff' });
     const pts = relPoints(userId);
-    for (const b of relBonuses(userId)) out.push({ type: 'support', general: b.gid, kind: b.kind, value: b.value, base: b.base, extra: b.extra || 0, hp: b.hpValue || 0, power: b.powerValue || 0, gold: b.goldValue || 0, territory: b.territory || null, partner: b.partner || null, partnerLevel: b.partnerLevel || null, level: relLevel(pts.get(b.gid) || 0), tone: 'buff' });
+    for (const b of relBonuses(userId)) out.push({ type: 'support', general: b.gid, kind: b.kind, value: b.value, base: b.base, extra: b.extra || 0, hp: b.hpValue || 0, power: b.powerValue || 0, gold: b.goldValue || 0, xp: b.xpValue || 0, guard: b.guardValue || 0, territory: b.territory || null, partner: b.partner || null, partnerLevel: b.partnerLevel || null, level: relLevel(pts.get(b.gid) || 0), tone: 'buff' });
     const links = side ? playerRelList(userId).filter((x) => x.level && x.faction === side) : [];
     if (links.length) out.push({ type: 'playerSupport', n: links.length, names: links.slice(0, 3).map((x) => x.pseudo).join(', '), cap: RP.bonus.capPct, tone: 'buff' });
     const od = overdriveOf(userId);
@@ -4024,6 +4257,7 @@ module.exports = function createCampaign(ctx) {
     if (side && !exiled) {
       const pk = perks(side);
       if (pk.outnumberedMax) out.push({ type: 'perk', perk: 'outnumbered', n: Math.round(powerBonus(side) * 10) / 10, max: pk.outnumberedMax, tone: 'buff' });
+      else if (underdogMult(side) > 1) out.push({ type: 'perk', perk: 'underdog', n: Math.round(underdogMult(side) * 100) / 100, tone: 'buff' });
       for (const k of ['neverOut', 'autoRetreat', 'freeRevive', 'efficiency']) if (pk[k]) out.push({ type: 'perk', perk: k, tone: 'buff' });
       if (pk.rewardMultiplier > 1) out.push({ type: 'perk', perk: 'rewards', n: pk.rewardMultiplier, tone: 'buff' });
       if (pk.pointsMultiplier > 1) out.push({ type: 'perk', perk: 'points', n: pk.pointsMultiplier, tone: 'buff' });
@@ -4179,7 +4413,7 @@ module.exports = function createCampaign(ctx) {
     if (settle(ps, t).actions < (gift.actions || 0)) throw new HttpError(409, 'no_actions');
     if (!pay(userId, gift.gold || 0, 'gift')) throw new HttpError(409, 'not_enough_gold');
     for (let i = 0; i < (gift.actions || 0); i += 1) spend(q.state.get(userId), t);
-    const next = Math.min(cap, cur + gift.points);
+    const next = Math.min(cap, cur + giftPts(userId, gift.points)); // Sylvain
     db.prepare(`INSERT INTO relations (user_id, gid, points, updated_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT (user_id, gid) DO UPDATE SET points = excluded.points, updated_at = excluded.updated_at`).run(userId, gid, next, t);
     if (gift.cooldownMinutes) q.setGiftCooldown.run(userId, kind, t);
@@ -4241,7 +4475,7 @@ module.exports = function createCampaign(ctx) {
     if ((gift.actions || 0) > 0 && (!ps || settle(ps, t).actions < gift.actions)) throw new HttpError(409, 'no_actions');
     if (!pay(userId, gift.gold || 0, 'gift')) throw new HttpError(409, 'not_enough_gold');
     for (let i = 0; i < (gift.actions || 0); i += 1) spend(q.state.get(userId), t);
-    const r = addPairPoints(userId, other.user_id, gift.points, t);
+    const r = addPairPoints(userId, other.user_id, giftPts(userId, gift.points), t); // Sylvain
     const id = Number(q.addPlayerGift.run(userId, other.user_id, kind, r.gained, t).lastInsertRowid);
     const me = q.char.get(userId);
     notify(other.user_id, 'player_gift', { pseudo: me.pseudo, kind, points: r.gained, gift: id, level: relLevel(r.after) });
@@ -4380,6 +4614,41 @@ module.exports = function createCampaign(ctx) {
     if (!user) throw new HttpError(401, 'unauthorized');
     if (!q.char.get(user.id)) throw new HttpError(409, 'no_character');
     return user;
+  }
+
+  // Strike down! sur un général en repli : dégâts x1,5 ; à 0 PV il est vaincu (récompense, verdict des vainqueurs).
+  function strikeGeneral(res, { user, ps, ch, t, battle, gens, gid, exMult }) {
+    const g = gens.find((x) => x.gid === gid);
+    if (!battle || !g) throw new HttpError(409, 'strike_target');
+    if (q.addStrike.run(battle.id, user.id, `g:${gid}`, t).changes !== 1) throw new HttpError(409, 'strike_target');
+    const gear = strikeGear(user.id);
+    let dmg = 0;
+    let crit = false;
+    for (let i = 0; i < gear.hits; i += 1) {
+      const c = !isSturdy(genClass(gid)) && strikeCrit(gear, `g:${gid}`);
+      crit = crit || c;
+      dmg += strikeOnGeneral(user.id, g, c, gear);
+    }
+    if (exMult < 1) dmg = Math.max(1, hpUp(dmg * exMult));
+    const h = genHpOf(g);
+    const ko = h.cur - dmg <= 0;
+    const name = GEN.get(gid).name;
+    const steal = fx.sumOf(gear.effects, 'lifesteal');
+    if (steal && hpOn()) healPlayer(user.id, hpUp(Math.min(dmg, h.cur) * steal / 100));
+    wearWeapon(user.id);
+    let reaped = null;
+    if (ko) {
+      reaped = reaperReward(user.id); // Jeritza
+      storeGenHp(g, 1, h.max);
+      q.setGenRetreat.run(null, null, gid);
+      journal('general_struck_down', { pseudo: ch.pseudo, general: gid, faction: effFaction(user.id), territory: ps.territory }, t);
+      const won = battle.success ? 'attack' : 'defense';
+      defeatGeneral(q.general.get(gid), q.sideActors.all(battle.id, won).map((r) => r.user_id), effFaction(user.id), battle, t);
+    } else storeGenHp(g, h.cur - dmg, h.max);
+    metric('strikes', 1);
+    st(user.id, 'strikes');
+    const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: name, avatar: GEN.get(gid).avatar, faction: g.faction, general: true }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned: false, weapon: gear.eq?.weapon.id || null };
+    reply(res, user, { strike: { target: name, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned: false, anim, general: true, reaped } });
   }
 
   const routes = {
@@ -4530,7 +4799,10 @@ module.exports = function createCampaign(ctx) {
       if (!raid && settle(ps, t).actions < 1) throw new HttpError(409, 'no_actions');
       const cancelled = leaveEngagements(user.id, ps.territory, leave === true, t);
       if (raid) q.addFreeMove.run(dest.id, user.id);
-      const free = raid || moveRoll() * 100 < freeMoveChance(user.id) + relSum(relBonuses(user.id), 'freeMove'); // Judith
+      // Ingrid (Chevalière loyale) : chance de déplacement gratuit vers un territoire où sa faction se bat.
+      const mySide = effFaction(user.id);
+      const loyal = dest && (dest.attacker === mySide || dest.defender === mySide || defenseCamps(dest.defender, dest.attacker).includes(mySide)) ? relSum(relBonuses(user.id), 'rallyMove') : 0;
+      const free = raid || moveRoll() * 100 < freeMoveChance(user.id) + relSum(relBonuses(user.id), 'freeMove') + loyal; // Judith, Ingrid
       const bonus = free ? 0 : spend(ps, t);
       q.setTerritory.run(to, user.id);
       q.tickDebuff.run(user.id);
@@ -4574,7 +4846,7 @@ module.exports = function createCampaign(ctx) {
         bonus = spend(ps, t, true);
         const b = battle || startBattle(here, ch.faction, owner, t, 0, null, user.id);
         joinAlly(battle, 'attack');
-        if (streak >= 1) relGold('streakGold', relSum(rb, 'streakGold')); // Bernadetta
+        relGold('actionGold', relSum(rb, 'actionGold')); // Shamir
         q.setStreak.run(here, streak + 1, user.id);
         onEvent(user.id, 'attack_action');
         wearWeapon(user.id);
@@ -4590,7 +4862,7 @@ module.exports = function createCampaign(ctx) {
         if (owner !== ch.faction && !guarding(ch.faction, owner, battle)) throw new HttpError(409, 'invalid_action');
         bonus = spend(ps, t, true);
         joinAlly(battle, 'defense');
-        if (streak >= 1) relGold('streakGold', relSum(rb, 'streakGold')); // Bernadetta
+        relGold('actionGold', relSum(rb, 'actionGold')); // Shamir
         homeXp(); // Monica
         // Pendant une bataille, l'action renforce la défense ; sinon elle pose une garnison qui tient le temps d'une bataille.
         q.setStreak.run(here, streak + 1, user.id);
@@ -4765,7 +5037,8 @@ module.exports = function createCampaign(ctx) {
         if (p.user_id !== user.id) notify(p.user_id, 'rally', { pseudo: ch.pseudo, territory: ps.territory });
       }
       journal('rally', { pseudo: ch.pseudo, faction: ch.faction, territory: ps.territory, battle: battle.id, actor: user.id }, t);
-      reply(res, user);
+      const helpers = rallyGenerals(battle, ch.faction, ps.territory, t); // des généraux peuvent accourir
+      reply(res, user, { helpers: helpers.map((gid) => GEN.get(gid).name) });
     },
 
     // Après la chute de son territoire : se replier sur un territoire allié (gratuit).
@@ -5012,7 +5285,7 @@ module.exports = function createCampaign(ctx) {
         const h = playerHp(user.id, ps, ch);
         if (h.cur >= h.max) throw new HttpError(409, 'hp_full');
         q.invTake.run(user.id, item);
-        effect = { hp: healPlayer(user.id, it.hp === 'full' ? h.max : it.hp) };
+        effect = { hp: healPlayer(user.id, it.hp === 'full' ? h.max : Math.round(it.hp * (1 + relSum(relBonuses(user.id), 'healBoost') / 100))) }; // Raphael
       } else if (it.cureFatigue) {
         if (!fatigueTimes(user.id, t - FAT().windowHours * HOUR).length) throw new HttpError(409, 'no_fatigue');
         q.invTake.run(user.id, item);
@@ -5196,6 +5469,7 @@ module.exports = function createCampaign(ctx) {
       mustBeAlive(ps);
       const exMult = exhaustedMult(user.id, t);
       const { battle, list } = strikeTargets(user.id, t);
+      if (typeof target === 'string' && target.startsWith('g:')) return strikeGeneral(res, { user, ps, ch, t, battle, gens: strikeTargets(user.id, t).gens || [], gid: target.slice(2), exMult });
       const tg = list.find((r) => r.pseudo === target);
       if (!battle || !tg) throw new HttpError(409, 'strike_target');
       if (q.addStrike.run(battle.id, user.id, tg.user_id, t).changes !== 1) throw new HttpError(409, 'strike_target');
@@ -5212,26 +5486,36 @@ module.exports = function createCampaign(ctx) {
       if (crit) st(user.id, 'strike_crits');
       const h = playerHp(tg.user_id);
       let ko = h.cur - dmg <= 0;
-      if (ko && shieldSave(tg.user_id, h.max)) ko = false;
+      if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
       else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
       notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko, crit });
+      // Bernadetta (Ne m'approchez pas !) : la cible riposte, une part des dégâts reçus revient au frappeur.
+      const ripPct = relSum(relBonuses(tg.user_id), 'strikeRiposte');
+      const riposte = ripPct && hpOn() ? Math.max(1, hpUp((Math.min(dmg, h.cur) * ripPct) / 100)) : 0;
+      if (riposte) hurtPlayer(user.id, riposte, t);
       // Dague empoisonnée : la cible encore debout est empoisonnée.
       const poisoned = gear.poison && !ko && !q.state.get(tg.user_id)?.poisoned;
       if (poisoned) { q.setPoison.run(effFaction(user.id), tg.user_id); notify(tg.user_id, 'poisoned', { pseudo: ch.pseudo, territory: ps.territory }); st(user.id, 'poisoned'); }
       const steal = fx.sumOf(gear.effects, 'lifesteal');
       if (steal && hpOn()) healPlayer(user.id, hpUp(Math.min(dmg, h.cur) * steal / 100));
       wearWeapon(user.id);
+      // Yuri (Main leste) : chaque Strike down! vole de l'or à la cible.
+      const yuri = relBonuses(user.id).find((x) => x.kind === 'abyssLord');
+      const stolen = yuri?.goldValue ? Math.min(yuri.goldValue, q.gold.get(tg.user_id)?.gold || 0) : 0;
+      if (stolen > 0) { q.takeGold.run(stolen, tg.user_id); q.addGoldRaw.run(stolen, user.id); notify(tg.user_id, 'robbed', { gold: stolen }); }
+      let reaped = null;
       if (ko) {
         storePlayerHp(tg.user_id, 0, h.max);
         // Mis hors de combat comme un repli manqué : retour payant (x2 après une attaque ratée), actions vidées, gains réduits.
         woundPlayer(tg.user_id, tg.fall_mult || 1, tg.retreat_penalty || 0, t, true);
         journal('struck_down', { pseudo: ch.pseudo, target: tg.pseudo, territory: ps.territory, faction: effFaction(user.id) }, t);
+        reaped = reaperReward(user.id); // Jeritza
       }
       metric('strikes', 1);
       st(user.id, 'strikes'); // distinction Coupe-gorge
       const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned, weapon: gear.eq?.weapon.id || null };
       q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t); // la victime la verra en direct ou à sa prochaine connexion
-      reply(res, user, { strike: { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim } });
+      reply(res, user, { strike: { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim, riposte, stolen, reaped } });
     },
 
     // La victime a vu ses animations de Strike down! (jusqu'à l'id donné).

@@ -125,6 +125,26 @@ const occ = async (n, T, who) => (await C[n]('/map')).d.territories.find((t) => 
     check('vue : elle ne revient plus', (await C.Bleu3('/map')).d.strikeAnims.length === 0);
     run('DELETE FROM battles; DELETE FROM contributions');
 
+    console.log('# Petra : Instinct de chasseuse');
+    run('INSERT INTO relations (user_id, gid, points) VALUES (?, ?, ?) ON CONFLICT (user_id, gid) DO UPDATE SET points = excluded.points', uid('Rouge1'), 'petra', 1400); // A+ : +35 %
+    const petra0 = row("SELECT faction, status FROM generals WHERE gid = 'petra'");
+    run("UPDATE generals SET faction = 'rouge', status = 'alive' WHERE gid = 'petra'"); // un soutien ne joue que si le général est vivant et de mon camp
+    place('Rouge1', B[1]); place('Bleu3', B[1]);
+    battle(B[1], 'rouge', 'bleue', [['Rouge1', 'attack', 'rouge', 40], ['Bleu3', 'defense', 'bleue', 1]], 1500);
+    await sleep(1900);
+    await C.Rouge1('/map'); // la bataille se résout (le perdant perd des PV)
+    run('UPDATE player_state SET hp_pts = NULL WHERE user_id = ?', uid('Bleu3')); // pleine santé
+    let pt = ((await C.Rouge1('/map')).d.strikes || []).find((x) => x.pseudo === 'Bleu3');
+    check('cible à pleine santé : pas de bonus', pt && pt.damage === GAME.campaign.hp.strikeDown - 2, JSON.stringify(pt));
+    run('UPDATE player_state SET hp_pts = 20 WHERE user_id = ?', uid('Bleu3'));
+    pt = ((await C.Rouge1('/map')).d.strikes || []).find((x) => x.pseudo === 'Bleu3');
+    check('cible blessée : +35 % de dégâts', pt && pt.damage === Math.round(GAME.campaign.hp.strikeDown * 1.35 - 2), JSON.stringify([pt?.damage, Math.round(GAME.campaign.hp.strikeDown * 1.35 - 2)]));
+    r = await C.Rouge1('/strike', { target: 'Bleu3' });
+    check('… et la frappe inflige bien ce bonus', r.s === 200 && r.d.strike.hp === Math.round(GAME.campaign.hp.strikeDown * 1.35 - 2), JSON.stringify([r.s, r.d.error, r.d.strike?.hp]));
+    run("DELETE FROM relations WHERE gid = 'petra'");
+    run('UPDATE generals SET faction = ?, status = ? WHERE gid = ?', petra0.faction, petra0.status, 'petra');
+    run('DELETE FROM battles; DELETE FROM contributions');
+
     console.log('# Classes robustes : Fortifier');
     place('Bleu3', B[2]);
     run('UPDATE characters SET gold = 100000 WHERE user_id = ?', uid('Bleu3'));
@@ -170,7 +190,7 @@ const occ = async (n, T, who) => (await C[n]('/map')).d.territories.find((t) => 
 
     console.log('# Gremory');
     const gre = GAME.classes.find((c) => c.id === 'gremory');
-    check('Gremory : +8 % d\'attaque et de défense', gre.effects.some((e) => e.kind === 'power' && e.side === 'both' && e.pct === 8));
+    check('Gremory : +13 % d\'attaque et de défense', gre.effects.some((e) => e.kind === 'power' && e.side === 'both' && e.pct === 13));
   } catch (e) {
     failures += 1;
     console.error('ERREUR', e);

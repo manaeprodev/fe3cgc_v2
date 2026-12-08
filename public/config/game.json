@@ -466,12 +466,12 @@
       "effects": [
         {
           "kind": "freeMove",
-          "pct": 30
+          "pct": 20
         }
       ],
       "effectText": {
-        "fr": "30 % de chances de ne pas consommer d'action lors d'un déplacement.",
-        "en": "30% chance of not spending an action when moving."
+        "fr": "20 % de chances de ne pas consommer d'action lors d'un déplacement.",
+        "en": "20% chance not to spend an action when moving."
       },
       "weapons": {
         "primary": "lance",
@@ -564,12 +564,12 @@
       "effects": [
         {
           "kind": "conquestGold",
-          "pct": 15
+          "pct": 8
         }
       ],
       "effectText": {
-        "fr": "Gagne +15 % d'or quand une attaque réussit.",
-        "en": "Earns +15% gold when an attack succeeds."
+        "fr": "Gagne +8 % d'or quand une attaque réussit.",
+        "en": "Earns +8% gold when an attack succeeds."
       },
       "weapons": {
         "primary": "axe",
@@ -670,11 +670,16 @@
         {
           "kind": "buildCost",
           "factor": 0.5
+        },
+        {
+          "kind": "healAura",
+          "range": "territory",
+          "pts": 3
         }
       ],
       "effectText": {
-        "fr": "Toutes les constructions coûtent moitié prix : Fortifier et les bâtiments (Forteresse, Marché, Académie, Infirmerie).",
-        "en": "All constructions cost half price: Fortify and buildings (Fortress, Market, Academy, Infirmary)."
+        "fr": "Toutes les constructions coûtent moitié prix : Fortifier et les bâtiments (Forteresse, Marché, Académie, Infirmerie). Soin passif : rend 3 PV par heure aux alliés présents sur son territoire (lui compris ; plusieurs soins passifs ne se cumulent pas).",
+        "en": "All constructions cost half: Fortify and buildings (Fortress, Market, Academy, Infirmary). Passive heal: restores 3 HP per hour to allies on its territory (itself included; passive heals do not stack)."
       },
       "weapons": {
         "primary": "whiteTome",
@@ -782,19 +787,24 @@
         {
           "kind": "aura",
           "range": "territory",
-          "pct": 3,
+          "pct": 5,
           "targets": [
             "myrmidon"
           ]
         },
         {
           "kind": "hpDodge",
-          "pct": 35
+          "pct": 40
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 8
         }
       ],
       "effectText": {
-        "fr": "Donne +3 % de pouvoir d'attaque ou de défense aux alliés qui ont ou ont eu {c:myrmidon} dans leur arbre de classes, lors d'une attaque ou d'une défense sur son territoire. Esquive : 35 % de chances de ne perdre aucun PV à la fin d'une bataille.",
-        "en": "Gives +3% attack or defence power to allies who have or had {c:myrmidon} in their class tree, in an attack or defence on its territory. Dodge: 35% chance to lose no HP at the end of a battle."
+        "fr": "Donne +5 % de pouvoir d'attaque ou de défense aux alliés qui ont ou ont eu {c:myrmidon} dans leur arbre de classes, lors d'une attaque ou d'une défense sur son territoire. +8 % de pouvoir d'attaque. Esquive : 40 % de chances de ne perdre aucun PV à la fin d'une bataille.",
+        "en": "Gives +5% attack or defence power to allies who have or had {c:myrmidon} in their class tree, in an attack or defence on its territory. +8% attack power. Dodge: 40% chance to lose no HP at the end of a battle."
       },
       "weapons": {
         "primary": "sword",
@@ -864,13 +874,12 @@
       "effects": [
         {
           "kind": "actionStock",
-          "plus": 1,
-          "regenMinutes": 9
+          "plus": 1
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 minutes au lieu de 10.",
-        "en": "Gains an extra action slot, and actions recharge in 9 minutes instead of 10."
+        "fr": "Gagne un stock d'action supplémentaire.",
+        "en": "Gains one extra action slot."
       },
       "weapons": {
         "primary": "axe",
@@ -931,16 +940,16 @@
       "effects": [
         {
           "kind": "renownPerWin",
-          "xp": 15
+          "xp": 8
         },
         {
           "kind": "hpOnWin",
-          "pts": 3
+          "pts": 2
         }
       ],
       "effectText": {
-        "fr": "Gagne +15 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 3 PV après chaque victoire.",
-        "en": "Earns +15 extra renown for each battle won. Second wind: regains 3 HP after each victory."
+        "fr": "Gagne +8 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 2 PV après chaque victoire.",
+        "en": "Earns +8 extra renown for each battle won. Second wind: recovers 2 HP after each victory."
       },
       "weapons": {
         "primary": "axe",
@@ -1155,17 +1164,21 @@
       "effects": [
         {
           "kind": "outnumbered",
-          "pct": 10
+          "pct": 16
         },
         {
           "kind": "hpDrain",
-          "perEnemy": 3,
-          "max": 9
+          "perEnemy": 4,
+          "max": 12
+        },
+        {
+          "kind": "hpDodge",
+          "pct": 20
         }
       ],
       "effectText": {
-        "fr": "En infériorité numérique lors d'une attaque ou d'une défense : +10 % de pouvoir d'attaque ou de défense. Vol de vie : après une victoire, regagne 3 PV par combattant ennemi (9 au plus).",
-        "en": "When outnumbered in an attack or defence: +10% attack or defence power. Life steal: after a victory, regains 3 HP per enemy fighter (9 at most)."
+        "fr": "En infériorité numérique lors d'une attaque ou d'une défense : +16 % de pouvoir d'attaque ou de défense. Vol de vie : après une victoire, regagne 4 PV par combattant ennemi (12 au plus). Tour de passe-passe : 20 % de chances de ne perdre aucun PV à la fin d'une bataille.",
+        "en": "When outnumbered in an attack or defence: +16% attack or defence power. Life steal: after a victory, recovers 4 HP per enemy fighter (12 max). Sleight of hand: 20% chance to lose no HP at the end of a battle."
       },
       "weapons": {
         "primary": "sword",
@@ -1194,13 +1207,22 @@
         {
           "kind": "aura",
           "range": "territory",
-          "pct": 5,
+          "pct": 10,
           "except": "dancer"
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "hpDodge",
+          "pct": 30
         }
       ],
       "effectText": {
-        "fr": "Donne +5 % de pouvoir d'attaque ou de défense à tous les alliés présents sur le territoire en bataille, sauf les autres {c:dancer}.",
-        "en": "Gives +5% attack or defence power to all allies on the battle territory, except other {c:dancer}."
+        "fr": "Donne +10 % de pouvoir d'attaque ou de défense à tous les alliés présents sur le territoire en bataille, sauf les autres {c:dancer}. +10 % de pouvoir d'attaque et de défense. Pas de danse : 30 % de chances de ne perdre aucun PV à la fin d'une bataille.",
+        "en": "Gives +10% attack or defence power to all allies on the battle territory, except other {c:dancer}. +10% attack and defence power. Dance step: 30% chance to lose no HP at the end of a battle."
       },
       "weapons": {
         "primary": "sword",
@@ -1305,12 +1327,12 @@
         {
           "kind": "actionStock",
           "plus": 1,
-          "regenMinutes": 8
+          "regenMinutes": 9
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 8 minutes au lieu de 9 ou 10.",
-        "en": "Gains an extra action slot, and actions recharge in 8 minutes instead of 9 or 10."
+        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 minutes au lieu de 10.",
+        "en": "Gains one extra action slot and actions recharge in 9 minutes instead of 10."
       },
       "weapons": {
         "primary": "axe",
@@ -1468,11 +1490,20 @@
           "xp": 80,
           "repelledPct": 1,
           "repelledMax": 25
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 10
+        },
+        {
+          "kind": "hpGuard",
+          "pts": 2
         }
       ],
       "effectText": {
-        "fr": "Divise par 4 la puissance d'attaque des Serpents des Ténèbres. Multiplie par 4 sa propre puissance sur un territoire conquis par les Serpents des Ténèbres. Gagne 200 or et 80 points de renommée quand il gagne une bataille contre eux. Sur les autres territoires, gagne +1 % de pouvoir d'attaque ou de défense pour chaque attaque des Serpents des Ténèbres qu'il a participé à repousser (maximum +25 %).",
-        "en": "Divides the attack power of Those Who Slither in the Dark by 4. Multiplies its own power by 4 on a territory conquered by them. Earns 200 gold and 80 renown points when it wins a battle against them. On other territories, gains +1% attack or defence power for each of their attacks it helped repel (maximum +25%)."
+        "fr": "Divise par 4 la puissance d'attaque des Serpents des Ténèbres. Multiplie par 4 sa propre puissance sur un territoire conquis par les Serpents des Ténèbres. Gagne 200 or et 80 points de renommée quand il gagne une bataille contre eux. Sur les autres territoires, gagne +1 % de pouvoir d'attaque ou de défense pour chaque attaque des Serpents des Ténèbres qu'il a participé à repousser (maximum +25 %). +10 % de pouvoir d'attaque et de défense. Rempart sacré : ses alliés du même côté de la bataille (lui compris) perdent 2 PV de moins.",
+        "en": "Divides the Shadow Serpents' attack power by 4. Multiplies its own power by 4 on a territory conquered by the Shadow Serpents. Earns 200 gold and 80 renown when it wins a battle against them. Elsewhere, gains +1% attack or defence power for each Shadow Serpents attack it helped repel (max +25%). +10% attack and defence power. Holy rampart: allies on the same side of the battle (itself included) lose 2 fewer HP."
       },
       "weapons": {
         "primary": "whiteTome",
@@ -1511,12 +1542,12 @@
         {
           "kind": "power",
           "side": "both",
-          "pct": 8
+          "pct": 13
         }
       ],
       "effectText": {
-        "fr": "Ses auras de classe, et le soin passif de l'{c:bishop} si elle l'a été, portent jusqu'à deux territoires de distance. Sur son territoire, elles sont renforcées de 50 % de l'aura de l'allié le plus fort présent (elle comprise). +8 % de pouvoir d'attaque et de défense.",
-        "en": "Its class auras, and the {c:bishop} passive heal if it was one, reach up to two territories away. On its own territory they are boosted by 50% of the strongest aura among the allies present (itself included). +8% attack and defence power."
+        "fr": "Ses auras de classe, et le soin passif de l'{c:bishop} si elle l'a été, portent jusqu'à deux territoires de distance. Sur son territoire, elles sont renforcées de 50 % de l'aura de l'allié le plus fort présent (elle comprise). +13 % de pouvoir d'attaque et de défense.",
+        "en": "Her class auras, and the {c:bishop}'s passive heal if she was one, reach up to two territories away. On her territory, they are boosted by 50% of the strongest ally aura present (hers included). +13% attack and defence power."
       },
       "weapons": {
         "primary": "whiteTome",
@@ -1583,16 +1614,21 @@
       "effects": [
         {
           "kind": "conquests",
-          "pct": 1,
-          "max": 30
+          "pct": 1.5,
+          "max": 40
         },
         {
           "kind": "enemyMove"
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 6
         }
       ],
       "effectText": {
-        "fr": "+1 % de pouvoir d'attaque ou de défense par territoire pris ou défense réussie de sa faction dans la campagne en cours (maximum +30 %). Une fois par bataille, rejoint sans dépenser d'action le territoire ennemi voisin où sa faction attaque.",
-        "en": "+1% attack or defence power for each territory taken or successful defence by its faction in the current campaign (maximum +30%). Once per battle, joins without spending an action the neighbouring enemy territory where its faction is attacking."
+        "fr": "+1,5 % de pouvoir d'attaque ou de défense par territoire pris ou défense réussie de sa faction dans la campagne en cours (maximum +40 %), et +6 % de pouvoir d'attaque et de défense. Une fois par bataille, rejoint sans dépenser d'action le territoire ennemi voisin où sa faction attaque.",
+        "en": "+1.5% attack or defence power per territory taken or defence won by its faction in the current campaign (max +40%), plus +6% attack and defence power. Once per battle, joins the neighbouring enemy territory where its faction attacks without spending an action."
       },
       "weapons": {
         "primary": {
@@ -2983,7 +3019,11 @@
       "healXp": 10,
       "generals": {
         "sortieMinPct": 50,
-        "healBelowPct": 70
+        "healBelowPct": 70,
+        "strike": {
+          "vsGeneral": 1.5,
+          "byGeneral": 1
+        }
       },
       "strikeDown": 6,
       "strikeCrit": {
@@ -3060,7 +3100,12 @@
       }
     },
     "renownSoftCap": 10,
-    "renownPowerAfter": 0.02
+    "renownPowerAfter": 0.02,
+    "underdog": {
+      "share": 0.75,
+      "max": 3,
+      "activeDays": 3
+    }
   },
   "daily": {
     "streakBonus": 0.1,
@@ -3412,7 +3457,9 @@
         "home": "varley",
         "path": [
           "fighter",
-          "archer"
+          "archer",
+          "sniper",
+          "bow-knight"
         ],
         "coef": 1,
         "spare": [
@@ -4237,6 +4284,12 @@
     "orders": {
       "minLevel": "C",
       "maxHours": 6
+    },
+    "rallyHelp": {
+      "chance": 0.3,
+      "max": 2,
+      "range": 2,
+      "minHpPct": 50
     }
   },
   "tutorial": {
@@ -4403,15 +4456,15 @@
     ],
     "bonuses": {
       "bernadetta": {
-        "kind": "streakGold",
+        "kind": "strikeRiposte",
         "values": [
-          3,
-          5,
-          7,
-          9,
-          12,
-          15,
-          30
+          20,
+          25,
+          30,
+          35,
+          40,
+          50,
+          75
         ]
       },
       "caspar": {
@@ -4498,6 +4551,24 @@
           13,
           15,
           30
+        ],
+        "gold": [
+          50,
+          70,
+          90,
+          110,
+          140,
+          200,
+          400
+        ],
+        "xp": [
+          20,
+          30,
+          40,
+          50,
+          60,
+          80,
+          150
         ]
       },
       "linhardt": {
@@ -4525,64 +4596,62 @@
         ]
       },
       "monica": {
-        "kind": "homeXp",
-        "territory": "hresvelg",
+        "kind": "firstStrike",
         "values": [
-          2,
-          3,
-          4,
-          5,
-          6,
           8,
-          15
+          12,
+          16,
+          20,
+          24,
+          28,
+          50
         ]
       },
       "petra": {
-        "kind": "territoryBoost",
-        "territory": "brigid",
+        "kind": "woundedStrike",
         "values": [
           10,
-          12,
-          14,
-          16,
-          18,
+          15,
           20,
-          50
+          25,
+          30,
+          35,
+          60
         ]
       },
       "annette": {
         "kind": "allPower",
         "values": [
-          1,
           2,
           3,
           4,
           5,
           6,
-          10
+          9,
+          14
         ],
         "partner": "mercedes",
         "partnerLevel": "C+",
         "partnerValues": [
-          2,
           3,
           4,
           5,
           6,
           7,
-          12
+          9,
+          15
         ]
       },
       "ashe": {
-        "kind": "spareXp",
+        "kind": "stealGold",
         "values": [
+          20,
           25,
-          35,
-          45,
-          55,
-          65,
-          80,
-          150
+          30,
+          40,
+          50,
+          60,
+          100
         ]
       },
       "dedue": {
@@ -4598,62 +4667,63 @@
         ]
       },
       "dimitri": {
-        "kind": "nearChurch",
+        "kind": "kingFury",
         "values": [
+          3,
+          4,
           6,
-          10,
-          14,
-          18,
-          22,
-          26,
-          45
+          7,
+          9,
+          12,
+          22
         ]
       },
       "felix": {
-        "kind": "annexAttack",
+        "kind": "critBoost",
         "values": [
-          15,
+          5,
+          8,
+          11,
+          14,
           17,
-          19,
-          21,
-          23,
-          25,
-          45
-        ]
+          20,
+          35
+        ],
+        "sFactor": 2.5
       },
       "ingrid": {
-        "kind": "joinGold",
+        "kind": "rallyMove",
         "values": [
-          15,
           20,
           25,
           30,
           35,
           40,
-          90
+          60,
+          100
         ]
       },
       "mercedes": {
         "kind": "hpMax",
         "values": [
-          1,
-          2,
           3,
           4,
-          5,
           6,
-          10
+          8,
+          10,
+          12,
+          18
         ],
         "partner": "annette",
         "partnerLevel": "C+",
         "partnerValues": [
-          1,
-          1,
-          2,
           2,
           3,
           3,
-          5
+          4,
+          5,
+          6,
+          9
         ]
       },
       "hilda": {
@@ -4669,40 +4739,58 @@
         ]
       },
       "yuri": {
-        "kind": "territoryPower",
+        "kind": "abyssLord",
         "territory": "garreg-mach",
         "values": [
-          5,
           8,
-          11,
-          14,
-          17,
+          10,
+          13,
+          16,
+          19,
+          25,
+          45
+        ],
+        "gold": [
           20,
-          40
+          30,
+          40,
+          50,
+          60,
+          80,
+          150
         ]
       },
       "constance": {
-        "kind": "auraBoost",
+        "kind": "nightPower",
         "values": [
-          1,
-          2,
-          3,
-          4,
-          5,
           6,
-          12
+          9,
+          12,
+          15,
+          18,
+          22,
+          40
+        ],
+        "guard": [
+          10,
+          13,
+          16,
+          19,
+          22,
+          30,
+          50
         ]
       },
       "hapi": {
-        "kind": "bossShield",
+        "kind": "vsGeneral",
         "values": [
           5,
+          8,
           10,
+          12,
           15,
           20,
-          25,
-          30,
-          50
+          40
         ]
       },
       "balthus": {
@@ -4718,27 +4806,27 @@
         ]
       },
       "rodrigue": {
-        "kind": "homeDefense",
+        "kind": "lastStand",
         "values": [
-          4,
-          6,
-          8,
-          11,
-          14,
-          18,
-          35
+          48,
+          40,
+          32,
+          28,
+          24,
+          16,
+          8
         ]
       },
       "sylvain": {
-        "kind": "winGold",
+        "kind": "giftBoost",
         "values": [
-          5,
-          8,
-          11,
-          14,
-          17,
+          10,
+          15,
           20,
-          40
+          25,
+          30,
+          40,
+          75
         ]
       },
       "claude": {
@@ -4772,16 +4860,15 @@
         ]
       },
       "holst": {
-        "kind": "zoneDefense",
-        "territory": "goneril",
+        "kind": "allyGuard",
         "values": [
-          5,
-          8,
-          11,
-          14,
-          17,
-          20,
-          40
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          6
         ]
       },
       "judith": {
@@ -4821,15 +4908,15 @@
         ]
       },
       "lorenz": {
-        "kind": "buildDiscount",
+        "kind": "dailyGold",
         "values": [
-          5,
-          8,
-          11,
-          14,
-          17,
-          20,
-          40
+          50,
+          80,
+          110,
+          140,
+          170,
+          250,
+          500
         ]
       },
       "marianne": {
@@ -4845,27 +4932,27 @@
         ]
       },
       "lysithea": {
-        "kind": "lateStrike",
+        "kind": "magePower",
         "values": [
+          3,
           5,
-          8,
+          7,
+          9,
           11,
-          14,
-          17,
-          20,
-          40
+          13,
+          25
         ]
       },
       "raphael": {
-        "kind": "crowdPower",
+        "kind": "healBoost",
         "values": [
-          4,
-          6,
-          8,
-          11,
-          14,
-          18,
-          35
+          30,
+          40,
+          50,
+          60,
+          70,
+          100,
+          150
         ]
       },
       "nader": {
@@ -4917,27 +5004,27 @@
         ]
       },
       "catherine": {
-        "kind": "crusadeAttack",
+        "kind": "thunderbrand",
         "values": [
+          1,
+          2,
+          3,
+          3,
+          4,
           5,
-          9,
-          13,
-          17,
-          21,
-          25,
-          50
+          8
         ]
       },
       "shamir": {
-        "kind": "emptyAttack",
+        "kind": "actionGold",
         "values": [
-          4,
-          6,
+          5,
           8,
           10,
           12,
           15,
-          30
+          20,
+          40
         ]
       },
       "gilbert": {
@@ -4953,15 +5040,15 @@
         ]
       },
       "alois": {
-        "kind": "defenseGold",
+        "kind": "defenseHeal",
         "values": [
-          10,
-          15,
-          20,
-          25,
-          30,
-          40,
-          80
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          6
         ]
       },
       "hanneman": {
@@ -9790,6 +9877,18 @@
       "sections": [
         {
           "title": {
+            "fr": "Résistance des factions en sous-nombre",
+            "en": "Outnumbered factions fight back"
+          },
+          "items": [
+            {
+              "fr": "Toutes les factions : moins tu as de joueurs actifs (connectés ces 3 derniers jours) que la faction la plus nombreuse, plus tes actions de combat comptent. Multiplicateur : 1 + 0,75 × (son effectif ÷ le tien − 1), ×3 au plus. Exemple : 4 Lions, 2 Cerfs, 1 Aigle → Cerfs ×1,75, Aigle ×3.",
+              "en": "All factions: the fewer active players you have (logged in within 3 days) than the largest faction, the more your combat actions count. Multiplier: 1 + 0.75 × (their headcount ÷ yours − 1), ×3 max. Example: 4 Lions, 2 Deer, 1 Eagle → Deer ×1.75, Eagle ×3."
+            }
+          ]
+        },
+        {
+          "title": {
             "fr": "Nouveautés",
             "en": "New"
           },
@@ -9809,6 +9908,154 @@
             {
               "fr": "Seuls les derniers messages sont chargés ; « Messages précédents » remonte le fil. Tout est effacé à la fin de la campagne.",
               "en": "Only the latest messages load; \"Earlier messages\" goes further back. Everything is wiped at the end of the campaign."
+            },
+            {
+              "fr": "Bandeau du haut réorganisé : ton niveau de renommée s'affiche sur ton avatar et la barre de renommée, bien plus large, passe sous ton nom. Or, actions, PV et fatigue ont plus de place.",
+              "en": "Top bar reorganised: your renown level shows on your avatar and the much wider renown bar sits under your name. Gold, actions, HP and fatigue get more room."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Soutiens",
+            "en": "Supports"
+          },
+          "items": [
+            {
+              "fr": "Petra, nouveau : Instinct de chasseuse. Strike down! inflige +10 à +35 % de dégâts (+60 % au rang maximal) à un ennemi qui n'est plus à pleine santé (il lui manque au moins 1 PV). Remplace le bonus sur Brigid.",
+              "en": "Petra, new: Hunter's instinct. Strike down! deals +10 to +35% damage (+60% at max rank) to an enemy who is no longer at full health (missing at least 1 HP). Replaces the Brigid bonus."
+            },
+            {
+              "fr": "Monica, nouveau : Attaque surprise. Ta première action de combat dans chaque bataille gagne +8 à +28 % de puissance (+50 % au rang maximal). Remplace la renommée à Hresvelg.",
+              "en": "Monica, new: Surprise attack. Your first combat action in each battle gains +8 to +28% power (+50% at max rank). Replaces the renown at Hresvelg."
+            },
+            {
+              "fr": "Lysithea, nouveau : Prodige. +3 à +13 % de puissance (+25 % au rang maximal) pour un mage ; la moitié pour les autres classes. Remplace le bonus des 2 derniers tours.",
+              "en": "Lysithea, new: Prodigy. +3 to +13% power (+25% at max rank) for a mage; half for other classes. Replaces the last-2-turns bonus."
+            },
+            {
+              "fr": "Bernadetta, nouveau : Ne m'approchez pas ! Quand un ennemi te frappe avec Strike down!, tu ripostes : il perd 20 à 50 % des dégâts qu'il t'a infligés (75 % au rang maximal). Remplace l'or des actions enchaînées.",
+              "en": "Bernadetta, new: Stay away from me! When an enemy hits you with Strike down!, you strike back: they lose 20 to 50% of the damage dealt to you (75% at max rank). Replaces the gold for chained actions."
+            },
+            {
+              "fr": "Annette : +2 → 9 % de puissance (S : 14 %) ; avec Mercedes, +3 → 9 % de plus (S : 15 %).",
+              "en": "Annette: +2 → 9% power (S: 14%); with Mercedes, +3 → 9% more (S: 15%)."
+            },
+            {
+              "fr": "Mercedes : +3 → 12 PV max (S : 18) ; avec Annette, +2 → 6 de plus (S : 9).",
+              "en": "Mercedes: +3 → 12 max HP (S: 18); with Annette, +2 → 6 more (S: 9)."
+            },
+            {
+              "fr": "Ashe (Voleur repenti) : après une attaque réussie, 20 → 60 or (S : 100) pris à chaque défenseur vaincu.",
+              "en": "Ashe (Reformed thief): after a successful attack, 20 → 60 gold (S: 100) taken from each defeated defender."
+            },
+            {
+              "fr": "Felix (Lame de Fraldarius) : +5 → 20 % de chances de critique au Strike down! (S : 35 %) ; au soutien S, le critique fait ×2,5 au lieu de ×2.",
+              "en": "Felix (Blade of Fraldarius): +5 → 20% Strike down! crit chance (S: 35%); at S support, crits deal ×2.5 instead of ×2."
+            },
+            {
+              "fr": "Rodrigue (Dévouement) : un coup fatal te laisse à 1 PV, une fois toutes les 48 h (C) → 16 h (A+), 8 h au soutien S.",
+              "en": "Rodrigue (Devotion): a fatal blow leaves you at 1 HP, once every 48 h (C) → 16 h (A+), 8 h at S support."
+            },
+            {
+              "fr": "Sylvain (Charmeur) : tes offrandes rapportent +10 → 40 % de points de soutien (S : 75 %), aux généraux comme aux joueurs.",
+              "en": "Sylvain (Charmer): your gifts give +10 → 40% support points (S: 75%), to generals and players alike."
+            },
+            {
+              "fr": "Holst (Protecteur de Goneril) : en défense, les défenseurs alliés de la bataille perdent 1 → 4 PV de moins (S : 6).",
+              "en": "Holst (Protector of Goneril): when defending, allied defenders in the battle lose 1 → 4 fewer HP (S: 6)."
+            },
+            {
+              "fr": "Lorenz (Noblesse oblige) : rente de 50 → 250 or (S : 500) à ta première connexion du jour.",
+              "en": "Lorenz (Noblesse oblige): a stipend of 50 → 250 gold (S: 500) on your first login of the day."
+            },
+            {
+              "fr": "Raphael (Gros appétit) : les objets de soin rendent +30 → 100 % de PV (S : 150 %).",
+              "en": "Raphael (Big appetite): healing items heal +30 → 100% more HP (S: 150%)."
+            },
+            {
+              "fr": "Yuri (Main leste) : chaque Strike down! vole 20 → 80 or à la cible (S : 150) ; à Garreg Mach, +8 → 25 % de puissance (S : 45 %).",
+              "en": "Yuri (Light fingers): each Strike down! steals 20 → 80 gold from the target (S: 150); at Garreg Mach, +8 → 25% power (S: 45%)."
+            },
+            {
+              "fr": "Catherine (Thunderbrand) : les ennemis vaincus d'une bataille que tu gagnes perdent 1 → 5 PV de plus (S : 8).",
+              "en": "Catherine (Thunderbrand): defeated enemies of a battle you win lose 1 → 5 more HP (S: 8)."
+            },
+            {
+              "fr": "Shamir (Contrat) : 5 → 20 or (S : 40) à chaque action de combat.",
+              "en": "Shamir (Contract): 5 → 20 gold (S: 40) per combat action."
+            },
+            {
+              "fr": "Alois (Blague de papa) : chaque défense réussie rend 1 → 4 PV (S : 6) à tous les alliés présents sur le territoire.",
+              "en": "Alois (Dad joke): each successful defence heals 1 → 4 HP (S: 6) to every ally on the territory."
+            },
+            {
+              "fr": "Jeritza (Faucheur de la mort) : garde son bonus de renommée, et un Strike down! qui met hors de combat rapporte 50 → 200 or et 20 → 80 renommée (S : 400 / 150).",
+              "en": "Jeritza (Death Knight's reaper): keeps the renown bonus, and a Strike down! that knocks out gives 50 → 200 gold and 20 → 80 renown (S: 400 / 150)."
+            },
+            {
+              "fr": "Hapi (Soupir) : +5 → 20 % de puissance (S : 40 %) dans une bataille où combat un général ennemi.",
+              "en": "Hapi (Sigh): +5 → 20% power (S: 40%) in any battle where an enemy general fights."
+            },
+            {
+              "fr": "Constance (Double personnalité) : la nuit (20 h – 8 h), +6 → 22 % de puissance (S : 40 %). Le jour (8 h – 20 h), -10 → 30 % de tous les dégâts subis (S : -50 %, et aucun coup critique ne te touche).",
+              "en": "Constance (Split personality): at night (8 pm – 8 am), +6 → 22% power (S: 40%). By day (8 am – 8 pm), -10 → 30% damage taken from every source (S: -50%, and no critical hit can touch you)."
+            },
+            {
+              "fr": "Dimitri (Fureur du roi) : dès qu'il te manque 1 PV, +3 → 12 % de puissance (S : 22 %), doublé sous la moitié de tes PV.",
+              "en": "Dimitri (King's fury): as soon as you miss 1 HP, +3 → 12% power (S: 22%), doubled below half your HP."
+            },
+            {
+              "fr": "Ingrid (Chevalière loyale) : 20 → 60 % de chances (S : 100 %) qu'un déplacement vers un territoire où ta faction se bat ne coûte aucune action.",
+              "en": "Ingrid (Loyal knight): 20 → 60% chance (S: 100%) that moving to a territory where your faction is fighting costs no action."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Généraux",
+            "en": "Generals"
+          },
+          "items": [
+            {
+              "fr": "Les généraux ne meurent plus à la première défaite : ils perdent leurs PV comme les joueurs puis se replient sur un territoire allié. Ils ne tombent (récompense, verdict pour les épargner) qu'à 0 PV, sans refuge, ou s'ils sont rattrapés en plein repli.",
+              "en": "Generals no longer die at their first defeat: they lose HP like players, then fall back to an allied territory. They only fall (reward, verdict to spare them) at 0 HP, with no refuge, or if caught again while retreating."
+            },
+            {
+              "fr": "Strike down! sur les généraux : un général en repli peut être frappé par les vainqueurs, avec 50 % de dégâts en plus. Des cibles stratégiques à faire tomber… ou à retourner contre leur camp.",
+              "en": "Strike down! on generals: a retreating general can be hit by the winners, with 50% extra damage. Strategic targets to bring down… or turn against their own side."
+            },
+            {
+              "fr": "Les généraux vainqueurs frappent aussi : chacun porte un Strike down! au joueur ennemi en repli le plus blessé.",
+              "en": "Winning generals strike back too: each one lands a Strike down! on the most wounded retreating enemy player."
+            },
+            {
+              "fr": "Appel à l'aide : chaque général allié à 2 territoires au plus, libre et à 50 % de PV ou plus, a 30 % de chances d'accourir (2 au plus). Il combat puis rentre chez lui.",
+              "en": "Call for help: each allied general within 2 territories, free and at 50% HP or more, has a 30% chance to rush in (2 max). It fights, then goes home."
+            },
+            {
+              "fr": "Église de Seiros : repousser une croisade ne permet plus d'épargner (et donc de recruter) ses chevaliers.",
+              "en": "Church of Seiros: repelling a crusade no longer lets you spare (and so recruit) its knights."
+            },
+            {
+              "fr": "Bernadetta devient Cavalier archer (Combattant → Archer → Archer d'élite → Cavalier archer) : elle était bien trop faible.",
+              "en": "Bernadetta becomes a Bow Knight (Fighter → Archer → Sniper → Bow Knight): she was far too weak."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Classes",
+            "en": "Classes"
+          },
+          "items": [
+            {
+              "fr": "Nerfs — Chevalier pégase : 20 % de déplacements gratuits (au lieu de 30 %). Chevalier wyverne : +1 action en stock, sans recharge accélérée. Lord wyverne : +1 action en stock, recharge en 9 min (au lieu de 8). Brigand : +8 % d'or en conquête (au lieu de 15 %). Guerrier : +8 de renommée par victoire (au lieu de 15) et 2 PV regagnés (au lieu de 3).",
+              "en": "Nerfs — Pegasus Knight: 20% free moves (instead of 30%). Wyvern Rider: +1 action slot, no faster recharge. Wyvern Knight: +1 action slot, 9 min recharge (instead of 8). Brigand: +8% conquest gold (instead of 15%). Warrior: +8 renown per win (instead of 15) and 2 HP recovered (instead of 3)."
+            },
+            {
+              "fr": "Buffs — Danseur : aura +10 % (au lieu de 5 %), +10 % de puissance et 30 % d'esquive des PV perdus. Prêtre : soin passif de 3 PV/h sur son territoire. Gremory : +13 % de puissance (au lieu de 8 %). Chevalier sacré : +10 % de puissance et Rempart sacré (-2 PV perdus pour son camp). Baladin : +16 % en infériorité (au lieu de 10 %), vol de vie 4 PV par ennemi (12 max) et 20 % d'esquive. Bretteur : aura +5 %, +8 % d'attaque, 40 % d'esquive. Paladin noir : +1,5 % par conquête (40 % max) et +6 % de puissance.",
+              "en": "Buffs — Dancer: +10% aura (instead of 5%), +10% power and 30% HP dodge. Priest: 3 HP/h passive heal on its territory. Gremory: +13% power (instead of 8%). Holy Knight: +10% power and Holy rampart (-2 HP lost for its side). Trickster: +16% when outnumbered (instead of 10%), life steal 4 HP per enemy (12 max) and 20% dodge. Swordmaster: +5% aura, +8% attack, 40% dodge. Dark Knight: +1.5% per conquest (40% max) and +6% power."
             }
           ]
         }

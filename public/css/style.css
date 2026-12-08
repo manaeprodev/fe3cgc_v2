@@ -1164,3 +1164,6 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .topbar .top-xp i { border-radius: 6px; background: linear-gradient(90deg, #e9b93a, #ffd95e); }
 .topbar .top-xp .xp-label { font-size: .6rem; }
 .resources { justify-content: space-between; gap: 10px; }
+
+/* Message « aucun objet » sur toute la largeur de la grille d inventaire. */
+.inv-grid > p { grid-column: 1 / -1; }

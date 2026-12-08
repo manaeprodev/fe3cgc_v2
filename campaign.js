@@ -535,6 +535,8 @@ module.exports = function createCampaign(ctx) {
     lastResolvedAt: db.prepare('SELECT * FROM battles WHERE territory = ? AND resolved_at IS NOT NULL ORDER BY resolved_at DESC, id DESC LIMIT 1'),
     retreatingHere: db.prepare(`SELECT p.user_id, p.retreat_until, p.retreat_penalty, p.fall_mult, c.pseudo, c.avatar, c.class, c.xp, c.faction FROM player_state p
                                  JOIN characters c ON c.user_id = p.user_id WHERE p.territory = ? AND p.status = 'retreating' AND p.retreat_until > ?`),
+    playersHereAny: db.prepare(`SELECT p.user_id, p.retreat_until, p.retreat_penalty, p.fall_mult, c.pseudo, c.avatar, c.class, c.xp, c.faction FROM player_state p
+                                 JOIN characters c ON c.user_id = p.user_id WHERE p.territory = ? AND p.status IN ('alive', 'retreating')`),
     struck: db.prepare('SELECT 1 FROM battle_strikes WHERE battle_id = ? AND striker = ? AND target = ?'),
     addStrike: db.prepare('INSERT OR IGNORE INTO battle_strikes (battle_id, striker, target, at) VALUES (?, ?, ?, ?)'),
     onSide: db.prepare('SELECT 1 FROM contributions WHERE battle_id = ? AND user_id = ? AND side = ? LIMIT 1'),
@@ -815,7 +817,7 @@ module.exports = function createCampaign(ctx) {
         const from = q.state.get(uid)?.territory;
         q.setTerritory.run(refuge, uid);
         notify(uid, 'auto_retreat', { territory: from, home: refuge });
-      } else {
+      } else if (!ejectNow(uid, t)) {
         const own = fx.sumOf(effectsOfUser(uid), 'retreat', 'own');
         const turns = Math.max(1, C.retreatTurns + own + enemyAdj + relSum(relBonuses(uid), 'retreatDelay')); // Flayn
         q.setRetreating.run(t + turns * TURN_MS, penalty, mult, uid);
@@ -1136,7 +1138,15 @@ module.exports = function createCampaign(ctx) {
     if (!ps || !side) return out;
     out.letter = q.deadAllies.all(side, userId).map((r) => r.pseudo);
     out.torch = ps.territory ? [ps.territory, ...neighbors(ps.territory)].filter((T) => { const f = fogAt(T, t); return f && f.faction !== side; }) : [];
+    out.lowblow = lowBlowTargets(userId, ps, side);
     return out;
+  }
+  // Coup bas : joueurs et généraux ennemis présents sur mon territoire, frappables tout de suite.
+  function lowBlowTargets(userId, ps, side) {
+    if (!hpOn() || !ps || ps.status !== 'alive' || !ps.territory) return [];
+    const players = q.playersHereAny.all(ps.territory).filter((r) => r.user_id !== userId && effFaction(r.user_id) && effFaction(r.user_id) !== side).map((r) => ({ value: r.pseudo, label: r.pseudo }));
+    const gens = q.generals.all().filter((g) => g.status === 'alive' && g.territory === ps.territory && GEN.has(g.gid) && g.faction && g.faction !== side).map((g) => ({ value: `g:${g.gid}`, label: GEN.get(g.gid).name, general: true }));
+    return [...players, ...gens];
   }
   const giveItem = (userId, item, n = 1) => { if (ITEM.has(item) && n > 0) q.invAdd.run(userId, item, n); };
   // Prix en boutique : moitié prix pendant l'Overdrive pour les factions en Overdrive+ (minoritaires, coalition).
@@ -4617,10 +4627,85 @@ module.exports = function createCampaign(ctx) {
   }
 
   // Strike down! sur un général en repli : dégâts x1,5 ; à 0 PV il est vaincu (récompense, verdict des vainqueurs).
-  function strikeGeneral(res, { user, ps, ch, t, battle, gens, gid, exMult }) {
-    const g = gens.find((x) => x.gid === gid);
-    if (!battle || !g) throw new HttpError(409, 'strike_target');
-    if (q.addStrike.run(battle.id, user.id, `g:${gid}`, t).changes !== 1) throw new HttpError(409, 'strike_target');
+  // Strike down! sur un joueur (après une bataille, ou tout de suite avec un Coup bas) : tous les bonus et malus comptent.
+  function strikePlayerNow({ user, ps, ch, t, tg, exMult }) {
+    // Coup critique : dégâts doublés (jamais contre une classe robuste). Arme brave : deux coups, chacun son critique.
+    const gear = strikeGear(user.id);
+    let dmg = 0;
+    let crit = false;
+    for (let i = 0; i < gear.hits; i += 1) {
+      const c = !isSturdy(tg.class) && strikeCrit(gear, tg.user_id);
+      crit = crit || c;
+      dmg += strikeOn(user.id, tg.user_id, c, gear);
+    }
+    if (exMult < 1) dmg = Math.max(1, hpUp(dmg * exMult)); // exténué : frappe affaiblie
+    const boosted = strengthDrop(user.id); // Goutte de force : dégâts doublés
+    if (boosted) dmg *= 2;
+    if (crit) st(user.id, 'strike_crits');
+    const h = playerHp(tg.user_id);
+    let ko = h.cur - dmg <= 0;
+    if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
+    else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
+    notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko, crit });
+    // Bernadetta (Ne m'approchez pas !) : la cible riposte, une part des dégâts reçus revient au frappeur.
+    const ripPct = relSum(relBonuses(tg.user_id), 'strikeRiposte');
+    const riposte = ripPct && hpOn() ? Math.max(1, hpUp((Math.min(dmg, h.cur) * ripPct) / 100)) : 0;
+    if (riposte) hurtPlayer(user.id, riposte, t);
+    // Dague empoisonnée : la cible encore debout est empoisonnée.
+    const poisoned = gear.poison && !ko && !q.state.get(tg.user_id)?.poisoned;
+    if (poisoned) { q.setPoison.run(effFaction(user.id), tg.user_id); notify(tg.user_id, 'poisoned', { pseudo: ch.pseudo, territory: ps.territory }); st(user.id, 'poisoned'); }
+    const steal = fx.sumOf(gear.effects, 'lifesteal');
+    if (steal && hpOn()) healPlayer(user.id, hpUp(Math.min(dmg, h.cur) * steal / 100));
+    wearWeapon(user.id);
+    // Yuri (Main leste) : chaque Strike down! vole de l'or à la cible.
+    const yuri = relBonuses(user.id).find((x) => x.kind === 'abyssLord');
+    const stolen = yuri?.goldValue ? Math.min(yuri.goldValue, q.gold.get(tg.user_id)?.gold || 0) : 0;
+    if (stolen > 0) { q.takeGold.run(stolen, tg.user_id); q.addGoldRaw.run(stolen, user.id); notify(tg.user_id, 'robbed', { gold: stolen }); }
+    let reaped = null;
+    if (ko) {
+      storePlayerHp(tg.user_id, 0, h.max);
+      // Mis hors de combat comme un repli manqué : retour payant (x2 après une attaque ratée), actions vidées, gains réduits.
+      woundPlayer(tg.user_id, tg.fall_mult || 1, tg.retreat_penalty || 0, t, true);
+      journal('struck_down', { pseudo: ch.pseudo, target: tg.pseudo, territory: ps.territory, faction: effFaction(user.id) }, t);
+      reaped = reaperReward(user.id); // Jeritza
+    }
+    metric('strikes', 1);
+    st(user.id, 'strikes'); // distinction Coupe-gorge
+    const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned, weapon: gear.eq?.weapon.id || null };
+    q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t); // la victime la verra en direct ou à sa prochaine connexion
+    return { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim, riposte, stolen, reaped, boosted };
+  }
+  // Goutte de force : consommée au prochain Strike down!, qui fait double dégâts.
+  function strengthDrop(uid) {
+    if (!ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_strength')) return false;
+    ctx.setStat(uid, 'item_strength', 0);
+    return true;
+  }
+  // Coup bas sur un général mis à 0 PV : il se replie (ou tombe s'il est pris au piège) ; un seigneur reste à 1 PV.
+  function lowBlowGeneralKo(row, uid, t) {
+    if (!row || !canRetreat(row, t)) return;
+    const side = effFaction(uid);
+    retreatGeneral(row, { id: null, territory: row.territory, attacker: side, defender: row.faction }, [uid], side, t);
+  }
+  // Sortie de secours : à la prochaine défaite, repli immédiat vers un territoire allié voisin (sinon la capitale), sans Strike down! possible.
+  function ejectNow(uid, t) {
+    if (!ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_eject')) return false;
+    const side = effFaction(uid);
+    const owners = ownersMap();
+    const from = q.state.get(uid)?.territory;
+    const to = (from && neighbors(from).find((n) => isHome(side, n, owners) && !q.openBattle.get(n))) || spawnTerritory(side, owners);
+    if (!to || to === from) return false;
+    ctx.setStat(uid, 'item_eject', 0);
+    q.setTerritory.run(to, uid);
+    notify(uid, 'ejected', { territory: from, to });
+    return true;
+  }
+  function strikeGeneral(res, { user, ps, ch, t, battle, gens, gid, exMult, direct = null }) {
+    const g = direct || gens.find((x) => x.gid === gid);
+    if (!direct) {
+      if (!battle || !g) throw new HttpError(409, 'strike_target');
+      if (q.addStrike.run(battle.id, user.id, `g:${gid}`, t).changes !== 1) throw new HttpError(409, 'strike_target');
+    }
     const gear = strikeGear(user.id);
     let dmg = 0;
     let crit = false;
@@ -4630,6 +4715,8 @@ module.exports = function createCampaign(ctx) {
       dmg += strikeOnGeneral(user.id, g, c, gear);
     }
     if (exMult < 1) dmg = Math.max(1, hpUp(dmg * exMult));
+    const boosted = strengthDrop(user.id); // Goutte de force
+    if (boosted) dmg *= 2;
     const h = genHpOf(g);
     const ko = h.cur - dmg <= 0;
     const name = GEN.get(gid).name;
@@ -4642,13 +4729,16 @@ module.exports = function createCampaign(ctx) {
       storeGenHp(g, 1, h.max);
       q.setGenRetreat.run(null, null, gid);
       journal('general_struck_down', { pseudo: ch.pseudo, general: gid, faction: effFaction(user.id), territory: ps.territory }, t);
-      const won = battle.success ? 'attack' : 'defense';
-      defeatGeneral(q.general.get(gid), q.sideActors.all(battle.id, won).map((r) => r.user_id), effFaction(user.id), battle, t);
+      if (direct) lowBlowGeneralKo(q.general.get(gid), user.id, t);
+      else defeatGeneral(q.general.get(gid), q.sideActors.all(battle.id, battle.success ? 'attack' : 'defense').map((r) => r.user_id), effFaction(user.id), battle, t);
     } else storeGenHp(g, h.cur - dmg, h.max);
     metric('strikes', 1);
     st(user.id, 'strikes');
     const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: name, avatar: GEN.get(gid).avatar, faction: g.faction, general: true }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned: false, weapon: gear.eq?.weapon.id || null };
-    reply(res, user, { strike: { target: name, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned: false, anim, general: true, reaped } });
+    const strike = { target: name, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned: false, anim, general: true, reaped, boosted };
+    if (direct) return strike;
+    reply(res, user, { strike });
+    return strike;
   }
 
   const routes = {
@@ -5346,6 +5436,30 @@ module.exports = function createCampaign(ctx) {
         st(user.id, 'poisoned', foes.length + gens.length);
         journal('poison', { pseudo: ch.pseudo, territory: here, faction: side, n: foes.length + gens.length }, t);
         effect = { poisoned: foes.length + gens.length };
+      } else if (it.lowBlow) {
+        // Coup bas : Strike down! immédiat sur un joueur ou un général ennemi présent ici, avec tous les bonus et malus.
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        const choice = lowBlowTargets(user.id, ps, side).find((x) => x.value === target);
+        if (!choice) throw new HttpError(409, 'lowblow_target');
+        const exMult = exhaustedMult(user.id, t);
+        q.invTake.run(user.id, item);
+        const strike = choice.general
+          ? strikeGeneral(res, { user, ps, ch, t, gid: target.slice(2), exMult, direct: q.general.get(target.slice(2)) })
+          : strikePlayerNow({ user, ps, ch, t, tg: q.playersHereAny.all(here).find((r) => r.pseudo === target), exMult });
+        journal('low_blow', { pseudo: ch.pseudo, target: strike.target, territory: here, faction: side }, t);
+        effect = { strike };
+      } else if (it.strengthDrop) {
+        // Goutte de force : le prochain Strike down! fait double dégâts.
+        if (ctx.statOf && ctx.statOf(user.id, 'item_strength')) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_strength', 1);
+        effect = { strength: true };
+      } else if (it.eject) {
+        // Sortie de secours : à la prochaine défaite, repli immédiat.
+        if (ctx.statOf && ctx.statOf(user.id, 'item_eject')) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_eject', 1);
+        effect = { eject: true };
       } else if (it.antidote) {
         // Antidote : le poison s'arrête.
         if (!ps.poisoned) throw new HttpError(409, 'not_poisoned');
@@ -5473,49 +5587,7 @@ module.exports = function createCampaign(ctx) {
       const tg = list.find((r) => r.pseudo === target);
       if (!battle || !tg) throw new HttpError(409, 'strike_target');
       if (q.addStrike.run(battle.id, user.id, tg.user_id, t).changes !== 1) throw new HttpError(409, 'strike_target');
-      // Coup critique : dégâts doublés (jamais contre une classe robuste). Arme brave : deux coups, chacun son critique.
-      const gear = strikeGear(user.id);
-      let dmg = 0;
-      let crit = false;
-      for (let i = 0; i < gear.hits; i += 1) {
-        const c = !isSturdy(tg.class) && strikeCrit(gear, tg.user_id);
-        crit = crit || c;
-        dmg += strikeOn(user.id, tg.user_id, c, gear);
-      }
-      if (exMult < 1) dmg = Math.max(1, hpUp(dmg * exMult)); // exténué : frappe affaiblie
-      if (crit) st(user.id, 'strike_crits');
-      const h = playerHp(tg.user_id);
-      let ko = h.cur - dmg <= 0;
-      if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
-      else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
-      notify(tg.user_id, 'struck_down', { pseudo: ch.pseudo, hp: Math.min(dmg, h.cur), territory: ps.territory, ko, crit });
-      // Bernadetta (Ne m'approchez pas !) : la cible riposte, une part des dégâts reçus revient au frappeur.
-      const ripPct = relSum(relBonuses(tg.user_id), 'strikeRiposte');
-      const riposte = ripPct && hpOn() ? Math.max(1, hpUp((Math.min(dmg, h.cur) * ripPct) / 100)) : 0;
-      if (riposte) hurtPlayer(user.id, riposte, t);
-      // Dague empoisonnée : la cible encore debout est empoisonnée.
-      const poisoned = gear.poison && !ko && !q.state.get(tg.user_id)?.poisoned;
-      if (poisoned) { q.setPoison.run(effFaction(user.id), tg.user_id); notify(tg.user_id, 'poisoned', { pseudo: ch.pseudo, territory: ps.territory }); st(user.id, 'poisoned'); }
-      const steal = fx.sumOf(gear.effects, 'lifesteal');
-      if (steal && hpOn()) healPlayer(user.id, hpUp(Math.min(dmg, h.cur) * steal / 100));
-      wearWeapon(user.id);
-      // Yuri (Main leste) : chaque Strike down! vole de l'or à la cible.
-      const yuri = relBonuses(user.id).find((x) => x.kind === 'abyssLord');
-      const stolen = yuri?.goldValue ? Math.min(yuri.goldValue, q.gold.get(tg.user_id)?.gold || 0) : 0;
-      if (stolen > 0) { q.takeGold.run(stolen, tg.user_id); q.addGoldRaw.run(stolen, user.id); notify(tg.user_id, 'robbed', { gold: stolen }); }
-      let reaped = null;
-      if (ko) {
-        storePlayerHp(tg.user_id, 0, h.max);
-        // Mis hors de combat comme un repli manqué : retour payant (x2 après une attaque ratée), actions vidées, gains réduits.
-        woundPlayer(tg.user_id, tg.fall_mult || 1, tg.retreat_penalty || 0, t, true);
-        journal('struck_down', { pseudo: ch.pseudo, target: tg.pseudo, territory: ps.territory, faction: effFaction(user.id) }, t);
-        reaped = reaperReward(user.id); // Jeritza
-      }
-      metric('strikes', 1);
-      st(user.id, 'strikes'); // distinction Coupe-gorge
-      const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned, weapon: gear.eq?.weapon.id || null };
-      q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t); // la victime la verra en direct ou à sa prochaine connexion
-      reply(res, user, { strike: { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim, riposte, stolen, reaped } });
+      reply(res, user, { strike: strikePlayerNow({ user, ps, ch, t, tg, exMult }) });
     },
 
     // La victime a vu ses animations de Strike down! (jusqu'à l'id donné).

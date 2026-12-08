@@ -6083,7 +6083,10 @@
       "flag": 3,
       "hammer": 2,
       "poison": 2,
-      "antidote": 6
+      "antidote": 6,
+      "strength": 5,
+      "eject": 5,
+      "lowblow": 1
     },
     "shopOverdriveDiscountPct": 50,
     "list": [
@@ -6428,6 +6431,49 @@
           "en": "Removes all your fatigue. Does not cure exhaustion."
         },
         "value": 4000
+      },
+      {
+        "id": "lowblow",
+        "icon": "assets/items/lowblow.svg",
+        "lowBlow": true,
+        "rare": true,
+        "name": {
+          "fr": "Coup bas",
+          "en": "Low Blow"
+        },
+        "description": {
+          "fr": "Strike down! immédiat sur un joueur ou un général ennemi présent sur ton territoire, même sans bataille gagnée. Tous les bonus et malus de Strike down! comptent.",
+          "en": "An immediate Strike down! on an enemy player or general on your territory, even without a won battle. Every Strike down! bonus and malus applies."
+        },
+        "overdrivePrice": 2400
+      },
+      {
+        "id": "strength",
+        "icon": "assets/items/strength.svg",
+        "strengthDrop": true,
+        "name": {
+          "fr": "Goutte de force",
+          "en": "Strength Drop"
+        },
+        "description": {
+          "fr": "Ton prochain Strike down! inflige deux fois plus de dégâts.",
+          "en": "Your next Strike down! deals twice the damage."
+        },
+        "overdrivePrice": 700
+      },
+      {
+        "id": "eject",
+        "icon": "assets/items/eject.svg",
+        "eject": true,
+        "name": {
+          "fr": "Sortie de secours",
+          "en": "Emergency Exit"
+        },
+        "description": {
+          "fr": "À ta prochaine défaite, tu te replies immédiatement vers un territoire allié voisin (sinon ta capitale) : personne ne peut te Strike down!",
+          "en": "On your next defeat, you retreat at once to a neighbouring allied territory (or your capital): nobody can Strike you down!"
+        },
+        "overdrivePrice": 1100
       }
     ],
     "treasures": {
@@ -6452,7 +6498,9 @@
           "horn": 6,
           "energy": 2,
           "fertilizer": 8,
-          "antidote": 8
+          "antidote": 8,
+          "strength": 8,
+          "eject": 8
         }
       },
       "rare": {
@@ -6471,7 +6519,8 @@
           "energy": 14,
           "hammer": 12,
           "flag": 14,
-          "poison": 12
+          "poison": 12,
+          "lowblow": 12
         },
         "pool": {
           "concoction": 20,
@@ -6491,7 +6540,10 @@
           "hammer": 3,
           "poison": 4,
           "antidote": 8,
-          "eau-de-vie": 2
+          "eau-de-vie": 2,
+          "strength": 8,
+          "eject": 6,
+          "lowblow": 3
         }
       },
       "perSpawn": 2,
@@ -9863,6 +9915,40 @@
     }
   ],
   "patches": [
+    {
+      "id": "4.2",
+      "date": "2026-12-08",
+      "title": {
+        "fr": "Patch 4.2 : les coups bas",
+        "en": "Patch 4.2: low blows"
+      },
+      "intro": {
+        "fr": "Trois nouveaux objets pour frapper fort, ou filer à temps.",
+        "en": "Three new items to hit hard, or get out in time."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Nouveaux objets",
+            "en": "New items"
+          },
+          "items": [
+            {
+              "fr": "Coup bas (rare) : Strike down! immédiat sur un joueur ou un général ennemi présent sur ton territoire, même sans bataille gagnée. Tous les bonus et malus de Strike down! comptent. Un général mis à 0 PV se replie. Boutique de l'Overdrive (2 400 or) et coffres rares.",
+              "en": "Low Blow (rare): an immediate Strike down! on an enemy player or general on your territory, even without a won battle. Every Strike down! bonus and malus applies. A general brought to 0 HP retreats. Overdrive shop (2,400 gold) and rare chests."
+            },
+            {
+              "fr": "Goutte de force : ton prochain Strike down! (ou Coup bas) inflige deux fois plus de dégâts. Boutique de l'Overdrive (700 or) et coffres.",
+              "en": "Strength Drop: your next Strike down! (or Low Blow) deals twice the damage. Overdrive shop (700 gold) and chests."
+            },
+            {
+              "fr": "Sortie de secours : à ta prochaine défaite, tu te replies tout de suite vers un territoire allié voisin, sans laisser le temps à l'ennemi de te Strike down! Boutique de l'Overdrive (1 100 or) et coffres.",
+              "en": "Emergency Exit: on your next defeat, you retreat at once to a neighbouring allied territory, before the enemy can Strike you down! Overdrive shop (1,100 gold) and chests."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "4.1",
       "date": "2026-12-08",

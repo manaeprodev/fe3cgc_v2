@@ -1149,5 +1149,15 @@
   "notif.last_stand.title": "Dévouement",
   "notif.last_stand.body": "Rodrigue veille sur toi : un coup fatal t'a laissé à 1 PV.",
   "relb.kingFury": "Fureur du roi : dès qu'il te manque 1 PV, +{v} % de puissance, doublé sous la moitié de tes PV.",
-  "relb.rallyMove": "Chevalière loyale : {v} % de chances qu'un déplacement vers un territoire où ta faction se bat ne coûte aucune action."
+  "relb.rallyMove": "Chevalière loyale : {v} % de chances qu'un déplacement vers un territoire où ta faction se bat ne coûte aucune action.",
+  "inv.usedLowBlow": "{name} : {target} perd {hp} PV !",
+  "inv.usedLowBlowKo": "{name} : {target} est mis hors de combat !",
+  "inv.usedStrength": "{name} : ton prochain Strike down! fera double dégâts.",
+  "inv.usedEject": "{name} : à ta prochaine défaite, tu te replieras aussitôt.",
+  "inv.noLowBlow": "Aucun ennemi sur ton territoire",
+  "error.lowblow_target": "Choisis un ennemi présent sur ton territoire.",
+  "flash.strikeBoosted": "Goutte de force : dégâts doublés !",
+  "journal.low_blow": "{pseudo} porte un coup bas à {target} à {territory} !",
+  "notif.ejected.title": "Sortie de secours",
+  "notif.ejected.body": "Défaite à {territory} : ta Sortie de secours t'a replié aussitôt à {to}."
 }

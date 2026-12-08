@@ -1204,7 +1204,7 @@ async function renderMap() {
         setMe(res);
         setMap(res.map);
         if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
-        flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : '', res.strike.riposte ? t('flash.strikeRiposte', { name: res.strike.target, hp: res.strike.riposte }) : '', res.strike.stolen ? t('flash.strikeStolen', { gold: res.strike.stolen }) : '', res.strike.reaped ? t('flash.strikeReaped', res.strike.reaped) : ''].filter(Boolean).join(' '));
+        flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : '', res.strike.riposte ? t('flash.strikeRiposte', { name: res.strike.target, hp: res.strike.riposte }) : '', res.strike.stolen ? t('flash.strikeStolen', { gold: res.strike.stolen }) : '', res.strike.reaped ? t('flash.strikeReaped', res.strike.reaped) : '', res.strike.boosted ? t('flash.strikeBoosted') : ''].filter(Boolean).join(' '));
       } catch (err) {
         if (err.status === 401) return sessionLost();
         flash(err.message, 'error');
@@ -1546,7 +1546,7 @@ function notifText(n) {
   if (n.type === 'campaign_items' && p.items) p.items = String(n.params.items).split(',').map(itemName).join(', ');
   if (n.type === 'trophies_returned' && p.items) p.items = String(n.params.items).split(',').map((id) => loc(weaponDef(id)?.name) || id).join(', ');
   if (n.type === 'feat' && p.feat) p.feat = `${featDef(n.params.feat)?.icon || ''} ${featLabel(n.params.feat, n.params.tier)}`.trim();
-  for (const k of ['territory', 'home']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
+  for (const k of ['territory', 'home', 'to']) if (p[k]) p[k] = loc(state.config.map.territories.find((x) => x.id === p[k])?.name) || p[k];
   for (const k of ['gold', 'xp', 'points', 'rank']) if (typeof p[k] === 'number') p[k] = fmtNum(p[k]);
   if (n.type === 'general_order') return { title: t('notif.general_order.title', p), body: t(`notif.general_order.${n.params.outcome}`, p) };
   const body = t(numKey(`notif.${n.type}.body`, n.params.faction), p);
@@ -2551,9 +2551,9 @@ async function renderInventory() {
     const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
     const pick = (x) => {
       const d = itemDef(x.id);
-      const opts = d?.revive ? (data.targets?.letter || []).map((p) => [p, p]) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : null;
+      const opts = d?.revive ? (data.targets?.letter || []).map((p) => [p, p]) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : d?.lowBlow ? (data.targets?.lowblow || []).map((o) => [o.value, o.general ? `\u{1F6E1}\uFE0F ${o.label}` : o.label]) : null;
       if (!opts) return '';
-      return opts.length ? `<select class="item-target" data-target-for="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : `<small class="muted">${esc(t(d.revive ? 'inv.noFallen' : 'inv.noFog'))}</small>`;
+      return opts.length ? `<select class="item-target" data-target-for="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : `<small class="muted">${esc(t(d.revive ? 'inv.noFallen' : d.lowBlow ? 'inv.noLowBlow' : 'inv.noFog'))}</small>`;
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
@@ -2637,6 +2637,9 @@ async function renderInventory() {
     view.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => act('/item/use', { item: b.dataset.use, target: view.querySelector(`[data-target-for="${b.dataset.use}"]`)?.value }, (res) => {
       const u = res.used;
       const n = itemName(u.item);
+      if (u.strike) { if (u.strike.anim) playStrikeAnim(u.strike.anim, false); return [t(u.strike.ko ? 'inv.usedLowBlowKo' : 'inv.usedLowBlow', { name: n, target: u.strike.target, hp: u.strike.hp }), u.strike.crit ? t('flash.strikeCrit', { name: u.strike.target, hp: u.strike.hp }) : '', u.strike.boosted ? t('flash.strikeBoosted') : '', u.strike.riposte ? t('flash.strikeRiposte', { name: u.strike.target, hp: u.strike.riposte }) : ''].filter(Boolean).join(' '); }
+      if (u.strength) return t('inv.usedStrength', { name: n });
+      if (u.eject) return t('inv.usedEject', { name: n });
       if (u.poisoned != null) return t('inv.usedPoison', { name: n, n: u.poisoned });
       if (u.cured) return t('inv.usedAntidote', { name: n });
       if (u.fatigue === 0) return t('inv.usedWater', { name: n });

@@ -1144,5 +1144,15 @@
   "notif.last_stand.title": "Devotion",
   "notif.last_stand.body": "Rodrigue watches over you: a fatal blow left you at 1 HP.",
   "relb.kingFury": "King's fury: as soon as you miss 1 HP, +{v}% power, doubled below half your HP.",
-  "relb.rallyMove": "Loyal knight: {v}% chance that moving to a territory where your faction is fighting costs no action."
+  "relb.rallyMove": "Loyal knight: {v}% chance that moving to a territory where your faction is fighting costs no action.",
+  "inv.usedLowBlow": "{name}: {target} loses {hp} HP!",
+  "inv.usedLowBlowKo": "{name}: {target} is knocked out!",
+  "inv.usedStrength": "{name}: your next Strike down! will deal double damage.",
+  "inv.usedEject": "{name}: on your next defeat, you will retreat at once.",
+  "inv.noLowBlow": "No enemy on your territory",
+  "error.lowblow_target": "Pick an enemy on your territory.",
+  "flash.strikeBoosted": "Strength Drop: double damage!",
+  "journal.low_blow": "{pseudo} lands a low blow on {target} at {territory}!",
+  "notif.ejected.title": "Emergency Exit",
+  "notif.ejected.body": "Defeat at {territory}: your Emergency Exit pulled you back to {to} at once."
 }

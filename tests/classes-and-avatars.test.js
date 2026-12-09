@@ -300,9 +300,9 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
       lim.Rouge4.maxActions === 8 && lim.Rouge2.maxActions === 9 && lim.Rouge3.maxActions === 10 && lim.Rouge5.maxActions === 9, JSON.stringify(Object.values(lim).map((p) => p.maxActions)));
     check('recharge à 1,7 s : personne (9 min 30 = 1,9 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
       JSON.stringify(Object.values(lim).map((p) => p.actions)));
-    await sleep(240);
-    const lim2 = { Rouge2: (await me('Rouge2')).player, Rouge3: (await me('Rouge3')).player, Rouge4: (await me('Rouge4')).player };
-    check('recharge à 1,95 s : Lord wyverne (9 min 30) oui, Chevalier wyverne et Soldat (10 min) pas encore', lim2.Rouge3.actions === 1 && lim2.Rouge2.actions === 0 && lim2.Rouge4.actions === 0, JSON.stringify([lim2.Rouge3.actions, lim2.Rouge2.actions, lim2.Rouge4.actions]));
+    // Recharge : la prochaine action arrive après 9 min 30 (1,9 s) pour le Lord wyverne, 10 min (2 s) pour les autres.
+    const gap = (n) => lim[n].nextActionAt - lim.Rouge4.nextActionAt;
+    check('recharge : Lord wyverne en 9 min 30, Chevalier wyverne et Soldat en 10 min', Math.abs(gap('Rouge3') + 100) < 60 && Math.abs(gap('Rouge2')) < 60, JSON.stringify([gap('Rouge3'), gap('Rouge2')]));
 
     // ---------- 6. Téléportation (Évêque noir)
     console.log('# Téléportation');

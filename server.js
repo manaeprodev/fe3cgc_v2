@@ -144,6 +144,9 @@ function markActive(userId) {
   if (set.has(userId)) return;
   set.add(userId);
   try { metricActive.run(day, userId); } catch { /* idem */ }
+  // Activité réelle (une fois par jour) : une session dure 30 jours, la date de connexion seule laissait croire inactifs
+  // les joueurs restés connectés (niveau des généraux, Résistance, comptes de joueurs actifs faussés).
+  try { q.touchLogin.run(now(), userId); } catch { /* idem */ }
 }
 
 // Réglages du joueur (surchargeables dans config/game.json, clé "player").

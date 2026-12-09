@@ -998,6 +998,9 @@ h3 { font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; }
 .result-modal li.malus b { color: var(--danger); }
 .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-weight: 600; }
 .lang-row select { font: inherit; }
+/* Interrupteur des effets sonores (menu) */
+.sfx-toggle { font: inherit; font-size: .85rem; min-width: 84px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+.sfx-toggle.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); color: var(--text); }
 .class-list li span.wt-icons, .wt-icons { display: inline-flex; flex-direction: row; }
 .class-list li span.wt-sep { display: inline; }
 
@@ -1167,3 +1170,17 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 
 /* Message « aucun objet » sur toute la largeur de la grille d inventaire. */
 .inv-grid > p { grid-column: 1 / -1; }
+
+/* Démon cendré */
+.occ.demon { background: linear-gradient(135deg, rgba(168, 240, 208, .22), rgba(20, 40, 32, .6)); border-color: #a8f0d0; box-shadow: 0 0 0 1px #a8f0d0 inset, 0 0 16px rgba(168, 240, 208, .55); animation: demon-glow 2.4s ease-in-out infinite; }
+.occ.demon .occ-name { color: #c9f7e2; }
+.occ.demon .occ-tag { background: #a8f0d0; color: #0f2a20; font-weight: 700; }
+.occ.demon .occ-ava img { box-shadow: 0 0 0 2px #a8f0d0, 0 0 10px #a8f0d0; border-radius: 50%; }
+@keyframes demon-glow { 50% { box-shadow: 0 0 0 1px #a8f0d0 inset, 0 0 26px rgba(168, 240, 208, .9); } }
+.ashen-note { border-left: 4px solid #a8f0d0; padding: 6px 8px; color: #d6fbe9; background: rgba(168, 240, 208, .1); font-weight: 600; border-radius: 4px; }
+.demon-pin .demon-aura { animation: demon-aura 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes demon-aura { 50% { opacity: .1; transform: scale(1.25); } }
+.ashen-gear { border-left: 4px solid #a8f0d0; padding: 6px 8px; background: rgba(168, 240, 208, .08); border-radius: 4px; }
+.ashen-gear b { color: #c9f7e2; }
+.ashen-gear p { margin: 2px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ashen-gear img { width: 20px; height: 20px; }

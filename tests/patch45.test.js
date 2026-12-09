@@ -138,6 +138,13 @@ const pastAttack = (n, T, ago) => withDb((d) => {
     me = (await C.Rouge1('/me')).d;
     check('2e repos blessé : des PV, mais la fatigue reste', r.s === 200 && me.player.hp.fatigue.level === lv0 - 1 && me.player.hp.hp > 10, JSON.stringify([r.d.error, me.player.hp]));
 
+    console.log('# Activité : rester connecté compte comme actif');
+    run("UPDATE users SET last_login_at = '2020-01-01T00:00:00.000Z' WHERE id = ?", uid('Jaune1'));
+    await restart();
+    await C.Jaune1('/me');
+    const seen = row('SELECT last_login_at AS l FROM users WHERE id = ?', uid('Jaune1')).l;
+    check('une requête avec la session met à jour la dernière activité', Date.parse(seen) > Date.now() - 60_000, seen);
+
     console.log('# Coffres');
     withDb((d) => { const up = d.prepare("UPDATE territories SET faction = 'rouge' WHERE id = ?"); for (const t of owned('bleue')) if (t !== capB) up.run(t); });
     run('DELETE FROM treasures');

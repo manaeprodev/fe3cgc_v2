@@ -59,6 +59,119 @@ async function setLang(code, { save = true } = {}) {
   }
 }
 
+// Effets sonores : synthétisés en code (Web Audio API), aucun fichier à télécharger.
+// Le contexte audio n'est créé ou repris qu'après un geste du joueur (politique d'autoplay des navigateurs).
+// Réglage mémorisé sur l'appareil : 'sfx' = '0' pour couper le son (activé par défaut).
+const Sfx = (() => {
+  let ctx = null;
+  let master = null;
+  let noiseBuf = null;
+  let on = true;
+  try { on = localStorage.getItem('sfx') !== '0'; } catch { /* stockage indisponible : son activé */ }
+  const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+  function unlock() {
+    if (!on || !AC) return;
+    try {
+      if (!ctx) {
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.22;
+        master.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    } catch { ctx = null; }
+  }
+  if (typeof document !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(ev, unlock, { capture: true, passive: true });
+  // Une note : fréquence (glissant éventuellement vers `to`), attaque courte puis décroissance.
+  function tone(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.5, to = null, attack = 0.005, filter = null } = {}) {
+    const t0 = ctx.currentTime + at;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let out = o;
+    if (filter) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter; o.connect(f); out = f; }
+    out.connect(g).connect(master);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+  // Un souffle filtré (impact, glissement) ; `sweep` fait glisser la fréquence du filtre.
+  function noise({ at = 0, dur = 0.15, vol = 0.4, freq = 1200, type = 'bandpass', q = 1, sweep = null, attack = 0.004 } = {}) {
+    const t0 = ctx.currentTime + at;
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(freq, t0);
+    if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f).connect(g).connect(master);
+    s.start(t0);
+    s.stop(t0 + dur + 0.02);
+  }
+  const notes = (list, { step = 0.08, at = 0, ...o } = {}) => list.forEach((f, i) => tone(f, { at: at + i * step, ...o }));
+  const SOUNDS = {
+    attack: () => { noise({ dur: 0.12, vol: 0.5, freq: 2200, sweep: 700, q: 2 }); tone(220, { dur: 0.16, type: 'sawtooth', vol: 0.18, to: 90, filter: 1400 }); },
+    defend: () => { tone(660, { dur: 0.22, type: 'triangle', vol: 0.3 }); tone(990, { dur: 0.18, type: 'square', vol: 0.06, filter: 2500 }); noise({ dur: 0.05, vol: 0.2, freq: 3000 }); },
+    gather: () => notes([523, 784], { step: 0.07, dur: 0.16, type: 'triangle', vol: 0.3 }),
+    move: () => noise({ dur: 0.22, vol: 0.25, freq: 400, sweep: 1600, q: 0.8, attack: 0.06 }),
+    victory: () => { notes([523, 659, 784], { step: 0.1, dur: 0.18, type: 'triangle', vol: 0.32 }); tone(1047, { at: 0.3, dur: 0.5, type: 'triangle', vol: 0.34 }); tone(523, { at: 0.3, dur: 0.5, vol: 0.18 }); },
+    defeat: () => { notes([392, 311, 262], { step: 0.16, dur: 0.3, type: 'sawtooth', vol: 0.16, filter: 900 }); tone(131, { at: 0.48, dur: 0.6, vol: 0.3 }); },
+    strikeGiven: () => { noise({ dur: 0.14, vol: 0.55, freq: 5000, sweep: 1500, type: 'highpass', q: 0.7 }); tone(160, { at: 0.06, dur: 0.18, vol: 0.5, to: 60 }); },
+    strikeTaken: () => { tone(110, { dur: 0.3, vol: 0.6, to: 40 }); noise({ dur: 0.18, vol: 0.35, freq: 600, sweep: 200, type: 'lowpass' }); tone(233, { at: 0.04, dur: 0.2, type: 'square', vol: 0.06, to: 180, filter: 1200 }); },
+    crit: () => { notes([1319, 1760, 2637], { step: 0.05, dur: 0.2, type: 'triangle', vol: 0.22 }); noise({ dur: 0.08, vol: 0.25, freq: 6000, type: 'highpass' }); },
+    ko: () => { tone(440, { dur: 0.6, type: 'triangle', vol: 0.35, to: 55 }); tone(220, { at: 0.08, dur: 0.6, vol: 0.25, to: 40 }); },
+    levelUp: () => notes([523, 659, 784, 1047, 1319], { step: 0.07, dur: 0.22, type: 'square', vol: 0.09, filter: 3000 }),
+    chest: () => { noise({ dur: 0.08, vol: 0.25, freq: 500, type: 'lowpass' }); notes([1047, 1319, 1568, 2093], { at: 0.06, step: 0.06, dur: 0.3, vol: 0.22 }); },
+    buy: () => { tone(988, { dur: 0.08, type: 'square', vol: 0.08, filter: 4000 }); tone(1319, { at: 0.07, dur: 0.28, type: 'square', vol: 0.08, filter: 4000 }); },
+    item: () => { tone(300, { dur: 0.18, vol: 0.35, to: 900 }); tone(600, { at: 0.08, dur: 0.16, type: 'triangle', vol: 0.15, to: 1400 }); },
+    notify: () => notes([880, 1175], { step: 0.11, dur: 0.22, vol: 0.25 }),
+    // Démon cendré : grondement grave, intervalles qui grincent, cloche funèbre.
+    ashen: () => {
+      tone(55, { dur: 1.8, type: 'sawtooth', vol: 0.35, attack: 0.12, filter: 400 });
+      tone(58, { dur: 1.8, type: 'sawtooth', vol: 0.3, attack: 0.12, filter: 380 });
+      noise({ dur: 1.4, vol: 0.35, freq: 120, sweep: 900, type: 'lowpass', attack: 0.3 });
+      tone(311, { at: 0.35, dur: 1.2, type: 'triangle', vol: 0.2, to: 293 });
+      tone(440, { at: 0.35, dur: 1.2, type: 'triangle', vol: 0.16, to: 415 });
+      tone(880, { at: 0.9, dur: 0.9, vol: 0.12 });
+      tone(1245, { at: 0.9, dur: 0.7, vol: 0.06 });
+    },
+  };
+  function play(name) {
+    if (!on || !ctx || ctx.state !== 'running' || !SOUNDS[name]) return false;
+    try { SOUNDS[name](); return true; } catch { return false; }
+  }
+  function setOn(v) {
+    on = !!v;
+    try { localStorage.setItem('sfx', on ? '1' : '0'); } catch { /* mémoire de la session */ }
+    if (on) unlock(); else if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+  }
+  return { play, unlock, setOn, isOn: () => on, names: Object.keys(SOUNDS) };
+})();
+const sfx = (name, delay = 0) => (delay ? setTimeout(() => Sfx.play(name), delay) : Sfx.play(name));
+// Réglage du menu : interrupteur Son activé / coupé.
+const sfxRow = () => `<div class="lang-row sfx-row"><span>${Sfx.isOn() ? '\u{1F50A}' : '\u{1F507}'} ${esc(t('sfx.label'))}</span>
+  <button type="button" class="sfx-toggle ${Sfx.isOn() ? 'on' : ''}" role="switch" aria-checked="${Sfx.isOn()}" aria-label="${esc(t('sfx.label'))}" data-sfx>${esc(t(Sfx.isOn() ? 'sfx.on' : 'sfx.off'))}</button></div>`;
+function bindSfx(root) {
+  root.querySelector('[data-sfx]')?.addEventListener('click', (e) => {
+    Sfx.setOn(!Sfx.isOn());
+    e.currentTarget.closest('.sfx-row').outerHTML = sfxRow();
+    bindSfx(root);
+    if (Sfx.isOn()) sfx('notify', 60); // aperçu, le temps que le contexte audio reprenne
+  });
+}
+
 function langPicker() {
   return `<select class="lang" data-lang aria-label="${esc(t('lang.label'))}" title="${esc(t('lang.label'))}">
     ${state.config.languages.map((l) => `<option value="${esc(l.code)}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.code.toUpperCase())}</option>`).join('')}
@@ -538,6 +651,7 @@ function runStrikeQueue() {
   if (strikePlaying || !strikeQueue.length) return;
   strikePlaying = true;
   const { anim: a, victim } = strikeQueue.shift();
+  if (a.attacker?.ashen) a.attacker.pseudo = t('ashen.name'); // Démon cendré
   // Portrait : l'avatar reçu ; à défaut (anciennes frappes enregistrées sans avatar), le mien si c'est moi, sinon une initiale.
   const face = (who) => { const av = who.avatar || (who.pseudo === state.me?.character?.pseudo ? state.me.character.avatar : null); return av ? `<img src="${avatarUrl(av)}" alt="">` : `<i class="sa-initial">${esc((who.pseudo || '?').slice(0, 1).toUpperCase())}</i>`; };
   const side = (who, cls) => `<div class="sa-p ${cls}" style="--c:${esc(faction(who.faction)?.color || '#888')}"><span class="sa-face">${face(who)}</span><b>${esc(who.pseudo)}</b></div>`;
@@ -550,6 +664,10 @@ function runStrikeQueue() {
     ${a.crit ? `<p class="sa-crit">${esc(t('anim.crit'))}</p>` : ''}
     <p class="sa-caption">${esc(t(victim ? (a.ko ? 'anim.youKo' : 'anim.youStruck') : (a.ko ? 'anim.theyKo' : 'anim.theyStruck'), { pseudo: victim ? a.attacker.pseudo : a.victim.pseudo, hp: a.hp, territory: loc(state.config.map.territories.find((x) => x.id === a.territory)?.name) || a.territory }))}</p></div>`;
   document.body.appendChild(el);
+  // Son : le Démon cendré a le sien ; sinon frappe donnée ou subie, puis coup critique et mise hors de combat.
+  if (a.attacker?.ashen) sfx('ashen'); else sfx(victim ? 'strikeTaken' : 'strikeGiven');
+  if (a.crit) sfx('crit', 220);
+  if (a.ko) sfx('ko', a.crit ? 520 : 380);
   let done = false;
   const close = () => {
     if (done) return;
@@ -561,8 +679,20 @@ function runStrikeQueue() {
   setTimeout(close, 2800);
 }
 // État de la carte reçu du serveur (territoires, batailles, joueur, campagne, points).
+// Territoires où se trouve le Démon cendré (chasse, ou bataille où il combat).
+const ashenSpots = (map) => new Set((map?.territories || []).filter((x) => x.ashen || x.battle?.ashen).map((x) => x.id));
 function setMap(map) {
+  // Le Démon cendré surgit sur un nouveau territoire : son marquant (pas au premier chargement de la carte).
+  if (state.map) { const before = ashenSpots(state.map); if ([...ashenSpots(map)].some((id) => !before.has(id))) sfx('ashen'); }
   state.map = map;
+  // Seiros battue 3 fois devient l'Immaculée : nom et portrait du général basculent partout.
+  const im = (state.config.generals?.roster || []).find((g) => g.id === 'immaculate');
+  if (im) {
+    im._base ||= { name: im.name, avatar: im.avatar };
+    const form = !!map.church?.immaculateForm;
+    im.name = form ? t('immaculate.name') : im._base.name;
+    im.avatar = form ? 'assets/characters/church_of_seiros/immaculate_one.webp' : im._base.avatar;
+  }
   if (map.strikeAnims?.length) queueStrikeAnims(map.strikeAnims);
   state.territories = map.territories;
   syncClock(map);
@@ -663,7 +793,36 @@ function fatigueChip(pl) {
 }
 
 // Met à jour le joueur (ressources, pastilles) à partir d'une réponse de l'API.
+// Sons des nouvelles notifications : bataille gagnée ou perdue, Démon cendré, sinon un simple signal.
+// Les frappes subies ont déjà le son de leur animation. Rien n'est joué au chargement de l'app.
+const NOTIF_SFX = { territory_conquered: 'victory', territory_defended: 'victory', attack_failed: 'defeat', territory_lost: 'defeat', faction_out: 'defeat', ashen_struck: 'ashen', ashen_hunt: 'ashen', ashen_marked: 'ashen' };
+const NOTIF_QUIET = new Set(['struck_down', 'mirror_saved', 'renown', 'renown_gold']);
+const SFX_RANK = ['notify', 'victory', 'defeat', 'ashen'];
+let notifSeenId = null;
+async function notifSounds(prev, me) {
+  const uid = me.user?.id;
+  if (!uid || !me.character) return;
+  if (prev?.user?.id !== uid) { notifSeenId = null; }
+  const first = notifSeenId === null;
+  if (!first && !(me.unread > (prev.unread || 0))) return;
+  let list;
+  try { list = (await api('/notifications')).notifications || []; } catch { return; }
+  const since = notifSeenId ?? Infinity;
+  notifSeenId = Math.max(notifSeenId ?? 0, ...list.map((n) => n.id));
+  if (first) return;
+  let best = null;
+  for (const n of list) {
+    if (n.read || n.id <= since || NOTIF_QUIET.has(n.type)) continue;
+    const s = NOTIF_SFX[n.type] || 'notify';
+    if (SFX_RANK.indexOf(s) > SFX_RANK.indexOf(best)) best = s;
+  }
+  if (best) sfx(best);
+}
 function setMe(me) {
+  const prev = state.me;
+  // Montée de niveau (renommée) : comparée à l'état précédent du même joueur.
+  if (prev?.user?.id === me.user?.id && me.character?.renown?.level > (prev.character?.renown?.level ?? Infinity)) sfx('levelUp');
+  notifSounds(prev, me);
   state.me = { user: me.user, character: me.character, unread: me.unread, claimable: me.claimable, player: me.player, distinctions: me.distinctions || [], feats: me.feats || [], stats: me.stats || {}, patch: me.patch || null, result: me.result || null, tutorial: me.tutorial || null };
   syncClock(me.player);
   showResult();
@@ -859,9 +1018,19 @@ async function renderMap() {
       // Autres joueurs présents : jusqu'à 3 pastilles superposées, puis une pastille « + » s'il y en a plus de 3.
       // Les factions alternent dans la pile, pour que plusieurs camps restent visibles d'un coup d'œil.
       const groups = new Map();
-      for (const o of (st.occupants || []).filter((x) => !x.me)) { if (!groups.has(o.faction)) groups.set(o.faction, []); groups.get(o.faction).push(o); }
+      // Démon cendré : grand portrait cerclé de vert pastel (ses cheveux, Sothis), qui pulse au-dessus du territoire.
+      if ((st.occupants || []).some((x) => x.demon)) {
+        const dm = st.occupants.find((x) => x.demon);
+        const r = 12 * u, cy = s.y - 30 * u, id = `demon-${st.id}`;
+        parts.push(`<g class="demon-pin"><title>${esc(t('ashen.name'))}</title>
+          <circle class="demon-aura" cx="${s.x}" cy="${cy}" r="${r + 7 * u}" fill="#a8f0d0" opacity=".35"/>
+          <circle cx="${s.x}" cy="${cy}" r="${r + 2 * u}" fill="#0f1a16" stroke="#a8f0d0" stroke-width="${2.4 * u}"/>
+          <clipPath id="${esc(id)}"><circle cx="${s.x}" cy="${cy}" r="${r}"/></clipPath>
+          <image href="${esc(dm.avatar)}" x="${s.x - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${esc(id)})" preserveAspectRatio="xMidYMin slice"/></g>`);
+      }
+      for (const o of (st.occupants || []).filter((x) => !x.me && !x.demon)) { if (!groups.has(o.faction)) groups.set(o.faction, []); groups.get(o.faction).push(o); }
       const others = [];
-      for (let i = 0; others.length < (st.occupants || []).length; i += 1) {
+      for (let i = 0; others.length < (st.occupants || []).filter((x) => !x.demon).length; i += 1) {
         let added = false;
         for (const g of groups.values()) if (g[i]) { others.push(g[i]); added = true; }
         if (!added) break;
@@ -1044,7 +1213,7 @@ async function renderMap() {
     const gAvatar = (id) => (state.config.generals?.roster || []).find((x) => x.id === id)?.avatar || '';
     const churchFac = faction('eglise');
     const churchHtml = ch.awakening ? `<div class="strip church awake" style="--c:${esc(churchFac?.color || '#fff')}"><img class="portrait" src="${esc(gAvatar('immaculate'))}" alt="">
-        <div><strong>${esc(t('church.awakening'))}</strong> <small>${esc(t('church.waves', { n: ch.awakening.waves, total: ch.awakening.total }))}</small>
+        <div><strong>${esc(t(ch.immaculateForm ? 'church.awakeningForm' : 'church.awakening'))}</strong> <small>${esc(t('church.waves', { n: ch.awakening.waves, total: ch.awakening.total }))}</small>
         ${ch.awakening.next > serverNow() ? `<small class="live">${withTimer('church.next', {}, ch.awakening.next)}</small>` : ''}</div>
         ${churchFac?.logo ? `<img class="banner" src="${esc(churchFac.logo)}" alt="">` : ''}</div>`
       : ch.crusade ? `<div class="strip church" style="--c:${esc(faction(ch.crusade)?.color || '#fff')}"><img class="portrait" src="${esc(gAvatar('rhea'))}" alt="">
@@ -1135,6 +1304,11 @@ async function renderMap() {
       const hurt = (st.occupants || []).filter((o) => !o.me && o.hp != null && o.hp < 100 && o.faction === myFaction()).sort((x, y) => x.hp - y.hp).slice(0, 6);
       return hurt.length ? `<div class="row act-row heal-row">${hurt.map((o) => btn(`heal:${o.general ? `g:${o.gid}` : o.pseudo}`, t('hp.heal', { name: o.pseudo, hp: p.hp.heal, pct: o.hp }), noAct)).join('')}</div>` : '';
     })() : '';
+    // Allié en repli sur mon territoire : l'aider à se mettre à l'abri (1 action).
+    const escortHtml = here && p.status === 'alive' ? (() => {
+      const mates = (st.occupants || []).filter((o) => !o.me && !o.general && o.retreating && o.faction === myFaction()).slice(0, 6);
+      return mates.length ? `<div class="row act-row heal-row">${mates.map((o) => btn(`escort:${o.pseudo}`, t('camp.escort', { name: o.pseudo }), noAct)).join('')}</div>` : '';
+    })() : '';
     const verdicts = (state.map?.verdicts || []).map((vd) => `<div class="verdict">
         <img src="${esc(vd.avatar)}" alt="">
         <div><strong>${esc(vd.name)}</strong> <small>${flag(vd.faction)}${esc(className(vd.class))} · ${esc(t('menu.playerRenown', { level: vd.level }))}</small>
@@ -1155,6 +1329,7 @@ async function renderMap() {
       ${(st.occupants || []).length ? `<div class="present-list" aria-label="${esc(t('camp.present'))}">${st.occupants.map((o) => {
     const of = faction(o.faction);
     // Carte d'un présent : bande et halo à la couleur de sa faction, badge Général / Toi, PV en bas.
+    if (o.demon) return `<span class="occ general demon" style="--c:#a8f0d0"><span class="occ-ava"><img src="${esc(o.avatar)}" alt=""></span><span class="occ-body"><span class="occ-top"><b class="occ-name">${esc(t('ashen.name'))}</b><span class="occ-tag">${esc(t('ashen.tag'))}</span></span><span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt=""><img class="class-icon tiny" src="assets/weapons/sword-of-the-creator.svg" alt="" title="${esc(t('ashen.sword'))}"><img class="class-icon tiny" src="assets/items/crest-of-flames.svg" alt="" title="${esc(t('ashen.crest'))}"><span>${esc(className(o.class))} · ${esc(t('ashen.meta'))}</span></span></span></span>`;
     const tag = o.me ? `<span class="occ-tag me">${esc(t('camp.meTag'))}</span>` : o.general ? `<span class="occ-tag">${esc(t(o.lord ? 'profile.lord' : 'camp.general'))}</span>` : '';
     return `<span class="occ ${o.me ? 'me' : ''} ${o.general ? 'general' : ''} ${o.retreating ? 'retreating' : ''}" style="--c:${esc(of?.color || '#8a8fa3')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
         <span class="occ-ava"><img src="${occImg(o)}" alt="">${of?.logo ? `<img class="occ-flag" src="${esc(of.logo)}" alt="">` : ''}</span>
@@ -1164,6 +1339,9 @@ async function renderMap() {
           ${o.hp != null ? `<span class="occ-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}
         </span></span>`;
   }).join('')}</div>` : ''}
+      ${(st.occupants || []).some((o) => o.demon) ? `<div class="small note ashen-gear"><p><img src="assets/weapons/sword-of-the-creator.svg" alt=""> <b>${esc(t('ashen.sword'))}</b> : ${esc(t('ashen.swordFx'))}</p><p><img src="assets/items/crest-of-flames.svg" alt=""> <b>${esc(t('ashen.crest'))}</b> : ${esc(t('ashen.crestFx'))}</p></div>` : ''}
+      ${st.ashen ? `<p class="small note ashen-note">\u{1F525} ${withTimer('ashen.raid', { faction: loc(faction(st.ashen.faction)?.name) || '' }, st.ashen.until)}</p>` : ''}
+      ${b?.ashen ? `<p class="small note ashen-note">\u{1F525} ${esc(t('ashen.battle', { faction: loc(faction(b.ashen)?.name) || '' }))}</p>` : ''}
       ${b ? battleHtml(b, st) : ''}
       ${shielded ? `<p class="small note">${withTimer('camp.untouchable', {}, st.untouchableUntil)}</p>` : ''}
       ${st.fog?.hidden ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${esc(t('fog.hidden'))}</p>` : st.fog ? `<p class="small note fog-note">\u{1F32B}\uFE0F ${st.fog.until ? withTimer('fog.allyTimer', {}, st.fog.until) : esc(t('fog.allyBattle'))}</p>` : ''}
@@ -1174,7 +1352,7 @@ async function renderMap() {
       ${st.counter && !shielded ? `<p class="small note">${esc(t('camp.counter', { pct: st.counterPct || counterBonus }))}</p>` : ''}
       ${p.rewardDebuff > 0 ? `<p class="small note">${esc(t('camp.rewardDebuff', { n: p.rewardDebuff }))}</p>` : ''}
       ${actions ? `<div class="row act-row">${actions}</div>` : ''}
-      ${healHtml}
+      ${healHtml}${escortHtml}
       ${buildHtml}
       ${pingBox}
       ${near.length ? `<div class="chips">${near.map((id) => {
@@ -1188,6 +1366,7 @@ async function renderMap() {
       e.currentTarget.disabled = true;
       try {
         const res = await api('/treasure/open', {});
+        sfx('chest');
         setMe(res);
         setMap(res.map);
         flash(t(res.treasure.rarity === 'mythic' ? 'treasure.openedMythic' : res.treasure.rarity === 'rare' ? 'treasure.openedRare' : 'treasure.opened', { items: [...res.treasure.loot.map(itemName), ...(res.treasure.weapons || []).map((w) => `\u{2694}\u{FE0F} ${loc(weaponDef(w)?.name) || w}`)].join(', ') }));
@@ -1264,6 +1443,7 @@ async function renderMap() {
             : act.startsWith('build:') ? ['/act', { action: 'build', spec: act.slice(6) }]
               : act === 'heal-self' ? ['/act', { action: 'heal' }]
               : act.startsWith('heal:') ? ['/act', { action: 'heal', target: act.slice(5) }]
+              : act.startsWith('escort:') ? ['/act', { action: 'escort', target: act.slice(7) }]
               : act.startsWith('ping:') ? ['/ping', { territory: state.selected, kind: act.slice(5) }] : ['/act', { action: act }];
     actionError = '';
     actionNote = '';
@@ -1278,9 +1458,10 @@ async function renderMap() {
       setMe(res);
       setMap(res.map);
       if (res.cancelled) flash(t('engage.cancelled'));
+      sfx({ attack: 'attack', defend: 'defend', gather: 'gather', move: 'move', retreat: 'move', teleport: 'move' }[act]);
       if (['attack', 'defend', 'rally'].includes(act) || act.startsWith('build:')) fxQueue.push({ kind: act.split(':')[0], territory: from });
       if (res.bonus) flash(t('camp.bonus', { gold: res.bonus }));
-      if ((res.relFx || []).length) flash(res.relFx.map((x) => t(`relfx.${x.kind}`, x)).join(' · ')); // bonus de soutien déclenchés
+      if ((res.relFx || []).length) flash(res.relFx.map((x) => t(`relfx.${x.kind}`, { ...x, ...(x.to ? { to: terrName(x.to) } : {}) })).join(' · ')); // bonus de soutien déclenchés
       if (res.free) flash(t('camp.freeMove')); // déplacement gratuit (Chevalier pégase, Chevalier faucon)
       if ((res.helpers || []).length) flash(t('rally.helpers', { names: res.helpers.join(', ') })); // généraux accourus
       if (act.startsWith('ping:')) { flash(t('ping.sent')); fxQueue.push({ kind: 'ping', territory: state.selected }); }
@@ -1355,6 +1536,7 @@ async function renderMenu() {
       <details class="menu-fold" data-fold="help" ${state.menuFold?.help ? 'open' : ''}><summary><span>\u2139\uFE0F ${esc(t('menu.helpFold'))}</span></summary>
         <div class="fold-body">
           <label class="lang-row"><span>🌐 ${esc(t('lang.label'))}</span><select class="lang" data-lang aria-label="${esc(t('lang.label'))}">${state.config.languages.map((l) => `<option value="${esc(l.code)}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+          ${sfxRow()}
           <button class="btn ghost" type="button" data-rules>\u{1F4DC} ${esc(t('menu.rules'))}</button>
           <button class="btn ghost" type="button" data-pushsettings>\u{1F514} ${esc(t('menu.notifications'))}</button>
           <button class="btn ghost" type="button" data-install>\u{1F4F2} ${esc(t('menu.install'))}</button>
@@ -1497,6 +1679,7 @@ async function renderMenu() {
     view.querySelector('[data-patches]').addEventListener('click', () => go('patches'));
     view.querySelector('[data-inventory]').addEventListener('click', () => go('inventory'));
     bindLang(view); // langue : dans Informations & aide
+    bindSfx(view); // effets sonores : juste en dessous
     view.querySelector('[data-install]').addEventListener('click', () => go('install'));
     view.querySelector('[data-impact]').addEventListener('click', () => go('impact'));
     view.querySelector('[data-pantheon]').addEventListener('click', () => go('pantheon'));
@@ -2063,6 +2246,8 @@ function maybeGameOver() {
     <div class="row">${kind === 'faction' ? `<button type="button" class="btn" data-exile>${esc(t('gameover.exile'))}</button>` : ''}
       <button type="button" class="btn ${kind === 'faction' ? 'ghost' : ''}" data-close>${esc(t('gameover.close'))}</button></div></div>`;
   document.body.appendChild(overlay);
+  // Faction tombée : défaite ; joueur mis hors de combat : son de KO (sauf si l'animation de la frappe vient de le jouer).
+  sfx(kind === 'faction' ? 'defeat' : strikePlaying ? null : 'ko');
   overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
   overlay.querySelector('[data-exile]')?.addEventListener('click', () => { overlay.remove(); go('exile'); });
 }
@@ -2624,6 +2809,8 @@ async function renderInventory() {
       view.querySelectorAll('[data-use], [data-buy], [data-repair]').forEach((b) => { b.disabled = true; });
       try {
         const res = await api(path, body);
+        // Son de l'achat ou de l'objet (une frappe Coup bas joue en plus celui de l'animation).
+        sfx(path === '/shop/buy' ? 'buy' : path === '/item/use' ? 'item' : null);
         setMe(res);
         if (res.map) setMap(res.map);
         data = { items: res.items, shop: res.shop, targets: res.targets, armory: res.armory || data.armory };
@@ -3057,6 +3244,7 @@ async function renderAvatars() {
       let err;
       try {
         const res = await api(path, { avatar });
+        if (path === '/avatar/buy') sfx('buy');
         state.avatars = res.avatars;
         setMe(res);
       } catch (e) {

@@ -87,6 +87,7 @@ module.exports = function createCampaign(ctx) {
     faction: 'eglise', seat: 'garreg-mach', lord: 'rhea', immaculate: 'immaculate',
     crusade: { start: 0.45, end: 0.38, sorties: 3, garrison: 2 },
     awakening: { waves: 3, waveGapHours: 4, power: 3, raidChance: 0.15, maxRaids: 1, pointsBonus: 0.1 },
+    immaculateForm: { after: 3, name: "L'Immaculée", avatar: 'assets/characters/church_of_seiros/immaculate_one.webp' },
     ...(G.church || {}),
   };
   // Overdrive : les dernières heures de la campagne (avant la clôture), les joueurs encore en jeu (pas les exilés) frappent plus fort ;
@@ -410,6 +411,7 @@ module.exports = function createCampaign(ctx) {
     if (!cols('battles').includes('help')) db.exec('ALTER TABLE battles ADD COLUMN help INTEGER NOT NULL DEFAULT 0');
     // Raid des Serpents mené par un général.
     if (!cols('battles').includes('general')) db.exec('ALTER TABLE battles ADD COLUMN general TEXT');
+    if (!cols('battles').includes('ashen')) db.exec('ALTER TABLE battles ADD COLUMN ashen TEXT'); // faction combattue par le Démon cendré
     if (!cols('contributions').includes('streak')) db.exec('ALTER TABLE contributions ADD COLUMN streak INTEGER NOT NULL DEFAULT 0');
     // Points de vie : ancienne fraction des PV max, remplacée par hp_pts (points entiers) ci-dessous.
     if (!cols('player_state').includes('hp')) db.exec('ALTER TABLE player_state ADD COLUMN hp REAL NOT NULL DEFAULT 1');
@@ -644,6 +646,7 @@ module.exports = function createCampaign(ctx) {
     freeMoveUsed: db.prepare('SELECT 1 AS used FROM battle_free_moves WHERE battle_id = ? AND user_id = ?'),
     addFreeMove: db.prepare('INSERT OR IGNORE INTO battle_free_moves (battle_id, user_id) VALUES (?, ?)'),
     openBattles: db.prepare('SELECT * FROM battles WHERE resolved_at IS NULL'),
+    setBattleAshen: db.prepare('UPDATE battles SET ashen = ? WHERE id = ?'),
     dueBattles: db.prepare('SELECT * FROM battles WHERE resolved_at IS NULL AND ends_at <= ? ORDER BY ends_at'),
     insertBattle: db.prepare('INSERT INTO battles (campaign_id, territory, attacker, defender, boss_power, started_at, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
     setCredit: db.prepare('UPDATE battles SET credit = ? WHERE id = ?'),
@@ -1352,12 +1355,14 @@ module.exports = function createCampaign(ctx) {
     if (!b) return { battle: null, list: [] };
     const won = b.success ? 'attack' : 'defense';
     const lost = b.success ? 'defense' : 'attack';
-    if (!q.onSide.get(b.id, userId, won)) return { battle: b, list: [] };
     const loser = b.success ? b.defender : b.attacker;
     const mine = effFaction(userId);
+    // Vainqueur de la bataille, ou ennemi arrivé ensuite sur le territoire : chacun peut frapper une fois chaque joueur en repli.
+    const winner = !!q.onSide.get(b.id, userId, won);
+    if (!winner && mine === loser) return { battle: b, list: [] };
     const list = q.retreatingHere.all(ps.territory, t).filter((r) => r.user_id !== userId && effFaction(r.user_id) !== mine
       && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser) && !q.struck.get(b.id, userId, r.user_id) && !smoked(r.user_id, t));
-    return { battle: b, list, gens: strikeGenTargets(userId, b, t) };
+    return { battle: b, list, gens: winner ? strikeGenTargets(userId, b, t) : [] };
   }
   const strikeDamage = (userId) => (Number(HP.strikeDown) || 0) + fx.sumOf(effectsOfUser(userId), 'strikeDown', 'hp');
   // Classes robustes (hp.sturdy.classes, classe actuelle) : pas de coup critique et hp.sturdy.strikeLess PV de moins par frappe.
@@ -1951,6 +1956,115 @@ module.exports = function createCampaign(ctx) {
     killGeneral(row, row.poisoned, row.territory, t, true);
     return false;
   }
+  // ------------------------------------------------------------ Le Démon cendré
+  // Quand une faction domine trop la carte (aboveAvgPct % de territoires de plus que la moyenne des factions à capitale, ou plus de
+  // la moitié de la carte), le Démon cendré la traque toutes les `everyHours` heures :
+  // - s'il trouve une bataille en cours où elle combat, il s'y engage contre elle : son camp gagne à coup sûr, et il frappe aussitôt
+  //   chaque joueur de cette faction présent (Strike down! qui ne rate jamais : ni Fumigène, ni Miroir, ni robustesse) ;
+  // - sinon il fond sur le territoire où ses joueurs sont les plus nombreux : il les frappe, puis ceux encore là au bout de
+  //   `raidMinutes` minutes sont frappés de nouveau et marqués du Temps figé (Pulsation divine) : réserve d'actions vidée,
+  //   `markPowerPct` % de puissance en moins et Hémorragie (soins reçus réduits de `markHealPct` %) pendant `markHours` heures. On ne peut pas le battre.
+  const AD = () => ({ everyHours: 3, aboveAvgPct: 50, raidMinutes: 30, strikeHp: 18, markHours: 6, markPowerPct: 50, markHealPct: 50, whip: true, class: 'mercenary',
+    avatar: 'assets/characters/those_who_slither_in_the_dark/ashen_demon.webp', ...(C.ashenDemon || {}) });
+  const ashenOff = () => process.env.TEST_NO_ASHEN === '1' || AD().enabled === false;
+  function ashenState() { try { return JSON.parse(q.meta.get('ashen')?.value || 'null') || {}; } catch { return {}; } }
+  const setAshen = (s) => q.setMeta.run('ashen', JSON.stringify(s));
+  function ashenPrey(ws = warState()) {
+    if (ws.dominant) return ws.dominant;
+    const s = [...ws.held].sort((a, b) => b[1] - a[1]);
+    if (!s.length || !ws.avg) return null;
+    return s[0][1] >= ws.avg * (1 + AD().aboveAvgPct / 100) && (s.length < 2 || s[0][1] > s[1][1]) ? s[0][0] : null;
+  }
+  const ashenMarkUntil = (uid, t = Date.now()) => { if (typeof uid !== 'number' || !ctx.statOf) return 0; const u = ctx.statOf(uid, 'ashen_mark_until'); return u > t ? u : 0; };
+  const ashenPowerMult = (uid) => (ashenMarkUntil(uid) ? 1 - AD().markPowerPct / 100 : 1);
+  const ashenAnimFace = () => ({ pseudo: 'Ashen Demon', avatar: AD().avatar, faction: null, general: true, ashen: true }); // il combat seul, sans bannière
+  // Frappe du Démon : ne rate jamais.
+  function ashenStrike(uid, territory, t, mark = false) {
+    const ps = q.state.get(uid);
+    const ch = q.char.get(uid);
+    if (!ps || !ch || ps.status === 'dead') return null;
+    let hp = 0;
+    let ko = false;
+    if (hpOn()) {
+      // Emblème de Flammes : ni Bouclier sacré ni Dernier rempart ne retiennent sa frappe.
+      const h = playerHp(uid, ps, ch);
+      const dmg = hpUp(AD().strikeHp);
+      hp = Math.min(h.cur, dmg);
+      ko = h.cur - dmg <= 0;
+      if (!ko) storePlayerHp(uid, h.cur - dmg, h.max);
+      else { storePlayerHp(uid, 0, h.max); woundPlayer(uid, 1, 0, t, true); }
+    }
+    if (mark && ctx.setStat) {
+      ctx.setStat(uid, 'ashen_mark_until', t + AD().markHours * HOUR);
+      if (q.state.get(uid)?.status !== 'dead') q.setActions.run(0, t, uid);
+    }
+    notify(uid, mark ? 'ashen_marked' : 'ashen_struck', { hp, territory, ko, hours: AD().markHours });
+    q.addStrikeAnim.run(uid, JSON.stringify({ attacker: ashenAnimFace(), victim: { pseudo: ch.pseudo, avatar: ch.avatar, faction: effFaction(uid) }, hp, crit: false, ko, territory, hits: 1, poisoned: false, weapon: null }), t);
+    return { hp, ko };
+  }
+  const preyHere = (territory, prey) => q.playersHereAny.all(territory).filter((r) => effFaction(r.user_id) === prey && !isExile(r.user_id));
+  function ashenWhip(origin, prey, t) {
+    if (!AD().whip) return null;
+    const cands = [];
+    for (const n of neighbors(origin)) for (const r of preyHere(n, prey)) cands.push({ r, n, frac: hpOn() ? playerHp(r.user_id)?.frac ?? 1 : 1 });
+    if (!cands.length) return null;
+    cands.sort((a, b) => a.frac - b.frac);
+    const { r, n } = cands[0];
+    ashenStrike(r.user_id, n, t);
+    journal('ashen_whip', { pseudo: r.pseudo, territory: n, faction: prey }, t);
+    return r.user_id;
+  }
+  function ashenTick(t) {
+    if (ashenOff() || phase(t) !== 'open') return;
+    const s = ashenState();
+    const every = process.env.ASHEN_MS !== undefined ? Number(process.env.ASHEN_MS) : AD().everyHours * HOUR;
+    if (s.raid && s.raid.until <= t) {
+      const hit = preyHere(s.raid.territory, s.raid.faction);
+      for (const r of hit) ashenStrike(r.user_id, s.raid.territory, t, true);
+      journal('ashen_mark', { territory: s.raid.territory, faction: s.raid.faction, n: hit.length }, t);
+      delete s.raid;
+      s.nextAt = t + every; // la traque suivante attend un cycle complet
+      setAshen(s);
+      return;
+    }
+    if (s.raid) return;
+    if (!every) return;
+    if (!s.nextAt) { s.nextAt = t + every; setAshen(s); return; }
+    if (t < s.nextAt) return;
+    s.nextAt = t + every;
+    const prey = ashenPrey();
+    if (!prey) { setAshen(s); return; }
+    // 1) Une bataille en cours contre la faction traquée, là où le plus de ses joueurs se battent.
+    let best = null;
+    for (const b of q.openBattles.all()) {
+      if (b.ashen || b.ends_at <= t || (b.attacker !== prey && b.defender !== prey)) continue;
+      const n = preyHere(b.territory, prey).length;
+      if (n && (!best || n > best.n)) best = { b, n };
+    }
+    if (best) {
+      q.setBattleAshen.run(prey, best.b.id);
+      const hit = preyHere(best.b.territory, prey);
+      for (const r of hit) ashenStrike(r.user_id, best.b.territory, t);
+      journal('ashen_join', { territory: best.b.territory, faction: prey, n: hit.length }, t);
+      ashenWhip(best.b.territory, prey, t);
+      levelCache = null;
+      setAshen(s);
+      return;
+    }
+    // 2) Sinon, le territoire où ses joueurs sont les plus nombreux (hors bataille).
+    const counts = new Map();
+    for (const r of q.alivePlayers.all()) if (r.faction === prey && r.territory && !q.openBattle.get(r.territory)) counts.set(r.territory, (counts.get(r.territory) || 0) + 1);
+    const spot = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (!spot) { setAshen(s); return; }
+    const hit = preyHere(spot, prey);
+    if (!hit.length) { setAshen(s); return; }
+    s.raid = { territory: spot, faction: prey, since: t, until: t + gameMs(AD().raidMinutes) };
+    for (const r of hit) ashenStrike(r.user_id, spot, t);
+    journal('ashen_raid', { territory: spot, faction: prey, n: hit.length }, t);
+    ashenWhip(spot, prey, t);
+    for (const r of hit) notify(r.user_id, 'ashen_hunt', { territory: spot, minutes: AD().raidMinutes });
+    setAshen(s);
+  }
   function hurtPlayer(uid, pts, t) {
     const ps = q.state.get(uid);
     const ch = q.char.get(uid);
@@ -1969,6 +2083,7 @@ module.exports = function createCampaign(ctx) {
     if (!ps || !ch) return 0;
     const h = playerHp(uid, ps, ch);
     if (pts > 0) pts += healBoostOf(uid); // Parchemin de Talos, Caducée
+    if (pts > 0 && ashenMarkUntil(uid)) pts *= 1 - AD().markHealPct / 100; // Hémorragie (Démon cendré)
     const after = Math.min(h.max, h.cur + hpUp(pts));
     storePlayerHp(uid, after, h.max);
     return after - h.cur;
@@ -2177,6 +2292,7 @@ module.exports = function createCampaign(ctx) {
       const anchor = Math.max(p.hp_hurt_at || 0, p.hp_regen_at || 0);
       if (!anchor) q.setRegenAt.run(t, p.user_id);
       else if (t - (p.hp_hurt_at || 0) >= RP.quietHours * HOUR && t - (p.hp_regen_at || 0) >= RP.everyHours * HOUR) { gain += RP.amount * od; q.setRegenAt.run(t, p.user_id); }
+      if (gain > 0 && ashenMarkUntil(p.user_id)) gain *= 1 - AD().markHealPct / 100; // Hémorragie
       if (gain > 0) storePlayerHp(p.user_id, Math.min(hh.max, hh.cur + hpUp(gain)), hh.max);
     }
     for (const g of q.generals.all()) {
@@ -2340,9 +2456,11 @@ module.exports = function createCampaign(ctx) {
     const gens = new Map();
     if (K.share > 0) for (const g of q.generals.all()) if (g.status === 'alive' && PLAYABLE.has(g.faction)) gens.set(g.faction, (gens.get(g.faction) || 0) + 1);
     const target = new Map();
+    const mineOf = new Map();
     const factors = {};
     for (const f of PLAYABLE) {
       const mine = by.has(f) ? pick(act.get(f), by.get(f)) : global;
+      if (by.has(f)) mineOf.set(f, mine);
       const base = global * (1 - own) + mine * own;
       const war = held.has(f) && avgHeld > 0 ? clamp(1 + W.weight * (1 - held.get(f) / avgHeld), W.min, W.max) : 1;
       const num = avgCount > 0 ? clamp(Math.sqrt(avgCount / Math.max(counts.get(f) || 0, 0.5)), N.min, N.max) : 1;
@@ -2350,6 +2468,10 @@ module.exports = function createCampaign(ctx) {
       target.set(f, base * war * num + comp);
       factors[f] = { war: Math.round(war * 100) / 100, numbers: Math.round(num * 100) / 100, catchUp: Math.round(comp * 10) / 10, total: totals.get(f) };
     }
+    // Plancher : une faction dont les joueurs ont un niveau moyen plus bas que la faction la plus forte n'a jamais de généraux
+    // moins bien classés qu'elle.
+    const strongest = [...mineOf].sort((a, b) => b[1] - a[1])[0];
+    if (strongest) for (const [f, m] of mineOf) if (m < strongest[1] && target.get(f) < target.get(strongest[0])) target.set(f, target.get(strongest[0]));
     smooth = Object.fromEntries(target); // recalcul direct (pas de lissage) : la carte décide
     // Meilleur joueur actif (à défaut, de tous) : référence des généraux de l'Église de Seiros.
     const top = (allAct.length ? Math.max(...allAct) : all.length ? Math.max(...all) : 0);
@@ -2381,6 +2503,7 @@ module.exports = function createCampaign(ctx) {
     db.exec('DELETE FROM generals; DELETE FROM general_contribs; DELETE FROM general_verdicts; DELETE FROM general_orders');
     if (!GENERALS_ON) return;
     for (const g of G.roster) q.insertGeneral.run(g.id, g.faction || null, g.home || '', G.actions, t);
+    q.setMeta.run('immac_losses', '0');
     if (GEN.has(CH.immaculate)) q.setGeneralStatus.run('dormant', CH.immaculate); // l'Immaculée attend la chute de Garreg-Mach
   }
   const ensureGenerals = (t) => {
@@ -2764,6 +2887,19 @@ module.exports = function createCampaign(ctx) {
     for (const c of q.chars.all()) notify(c.user_id, 'immaculate_awoke', { faction: holder || null, waves: CH.awakening.waves });
     return null;
   }
+  // Seiros devient l'Immaculée après `immaculateForm.after` défaites (assauts et raids repoussés) : nom et portrait changent partout.
+  const immacLosses = () => Number(q.meta.get('immac_losses')?.value || 0);
+  const immacForm = () => GEN.has(CH.immaculate) && immacLosses() >= (CH.immaculateForm.after ?? 3);
+  if (GEN.has(CH.immaculate)) {
+    const e = GEN.get(CH.immaculate);
+    const base = { name: e.name, avatar: e.avatar };
+    for (const k of ['name', 'avatar']) Object.defineProperty(e, k, { get: () => (immacForm() ? CH.immaculateForm[k] : base[k]), enumerable: true, configurable: true });
+  }
+  function immacLost(by, t) {
+    const n = immacLosses() + 1;
+    q.setMeta.run('immac_losses', String(n));
+    if (n === (CH.immaculateForm.after ?? 3)) journal('immaculate_form', { faction: by || null, general: CH.immaculate }, t);
+  }
   const immaculatePower = (id) => (CH.awakening.power || 3) * importance(id) * (GEN.get(CH.immaculate)?.coef || 1);
   // Un assaut sur Garreg-Mach dès que le précédent est passé (pas pendant les heures calmes), et des raids sur ses voisins.
   function awakeningTick(aw, owners, t) {
@@ -2817,9 +2953,10 @@ module.exports = function createCampaign(ctx) {
     if (!aw) return;
     aw.waves += 1;
     aw.next = t + (CH.awakening.waveGapHours || 0) * 3_600_000;
-    if (aw.waves < CH.awakening.waves) {
+    // Elle ne tombe que sous sa forme d'Immaculée : si l'assaut final arrive avant sa 3e défaite, il en faut un de plus.
+    if (aw.waves < CH.awakening.waves || !immacForm()) {
       q.setMeta.run('immaculate', JSON.stringify(aw));
-      journal('immaculate_wave', { faction: by || null, n: aw.waves, total: CH.awakening.waves }, t);
+      journal('immaculate_wave', { faction: by || null, n: Math.min(aw.waves, CH.awakening.waves), total: CH.awakening.waves, general: CH.immaculate }, t);
       return;
     }
     awakeningOver(false, b, t, by);
@@ -2831,6 +2968,7 @@ module.exports = function createCampaign(ctx) {
       const rhea = q.general.get(CH.lord);
       if (rhea && rhea.status !== 'dead') { q.setGeneralStatus.run('alive', CH.lord); moveGeneral(rhea, CH.seat); }
       q.setGeneralStatus.run('dormant', CH.immaculate);
+      q.setMeta.run('immac_losses', '0'); // Rhea revient : au prochain éveil, c'est de nouveau Seiros
       journal('immaculate_returned', { faction: b.defender || null }, t);
       for (const c of q.chars.all()) notify(c.user_id, 'immaculate_returned', { faction: b.defender || null });
       return;
@@ -3223,7 +3361,7 @@ module.exports = function createCampaign(ctx) {
       const od = r.side === 'attack' && typeof r.user_id === 'number' ? odCfg(odMemo(r.user_id)) : null;
       if (od) power *= (1 + (od.attackPct || 0) / 100) * (T === CH.seat ? 1 + (od.garregPct || 0) / 100 : 1);
       if (counter && r.side === 'attack') power *= 1 + (exiled ? C.counter.attackBonus : counterBonus(b.attacker)) / 100;
-      if (r.kind === 'action' && typeof r.user_id === 'number') power *= exhMemo(r.user_id); // exténué : en tout dernier, sur la puissance totale
+      if (r.kind === 'action' && typeof r.user_id === 'number') power *= exhMemo(r.user_id) * ashenPowerMult(r.user_id); // exténué, Temps figé : en tout dernier
       sums[r.side] += power;
       perUser.set(r.user_id, (perUser.get(r.user_id) || 0) + power);
     }
@@ -3247,6 +3385,7 @@ module.exports = function createCampaign(ctx) {
     let chance = Math.min(C.maxChance, Math.max(C.minChance, raw));
     let decisive = null;
     if (C.decisive && raw >= C.decisive) { chance = 1; decisive = 'win'; } else if (C.decisive && raw <= 1 - C.decisive) { chance = 0; decisive = 'lose'; }
+    if (b.ashen) { const vsAttack = b.ashen === b.attacker; chance = vsAttack ? 0 : 1; decisive = vsAttack ? 'lose' : 'win'; } // Démon cendré : on ne le bat pas
     return { chance, decisive, counter, attack, defense, attackers: who.attack.size, defenders: who.defense.size, perUser, tri };
   }
   const battleInfo = (b) => battleDetail(b);
@@ -3419,6 +3558,7 @@ module.exports = function createCampaign(ctx) {
       generalsWear(b, false, decisive, t, wear);
       // Raid des Serpents mené par un général : repoussé, il meurt.
       if (b.general === CH.immaculate) {
+        immacLost(guard || b.defender, t);
         if (b.territory === CH.seat) waveRepelled(b, guard || b.defender, t); // assaut de l'Immaculée repoussé
       } else if (b.general) {
         const gr = q.general.get(b.general);
@@ -3791,6 +3931,7 @@ module.exports = function createCampaign(ctx) {
         if (ids.length) ctx.freezeStreaks(ids);
       }
       spawnBosses(t);
+      ashenTick(t);
       hpTick(t);
       churchTick(t);
       overdriveTick(t);
@@ -3868,7 +4009,10 @@ module.exports = function createCampaign(ctx) {
       if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
       seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
     }
-    for (const list of occupants.values()) list.sort((a, b) => (b.me - a.me) || (b.level - a.level) || a.pseudo.localeCompare(b.pseudo));
+    const AS = ashenOff() ? {} : ashenState();
+    const ashenAt = AS.raid?.territory || q.openBattles.all().find((b) => b.ashen)?.territory || null;
+    if (ashenAt) seat(ashenAt, { pseudo: 'Ashen Demon', gid: 'ashen', avatar: AD().avatar, faction: null, class: AD().class, level: 99, me: false, weapon: null, retreating: false, general: true, demon: true, hp: null });
+    for (const list of occupants.values()) list.sort((a, b) => (!!b.demon - !!a.demon) || (b.me - a.me) || (b.level - a.level) || a.pseudo.localeCompare(b.pseudo)); // le Démon cendré en tête
     const campaign = currentCampaign();
     const wsMap = warState(owners);
     const ch = q.char.get(userId);
@@ -3884,7 +4028,7 @@ module.exports = function createCampaign(ctx) {
       // Église : croisade en cours (faction visée) et éveil de l'Immaculée (assauts repoussés, prochain assaut).
       // Overdrive en cours pour ce joueur (base ou plus) et sa fin (la clôture).
       overdrive: (() => { const lvl = overdriveOf(userId, t); return lvl ? { level: lvl, until: nextClose(t), ...odCfg(lvl) } : null; })(),
-      church: (() => { const aw = awakening(); return { crusade: crusadeOf(), awakening: aw ? { holder: aw.holder, waves: aw.waves, total: CH.awakening.waves, next: aw.next } : null }; })(),
+      church: (() => { const aw = awakening(); return { crusade: crusadeOf(), immaculateForm: immacForm(), awakening: aw ? { holder: aw.holder, waves: aw.waves, total: CH.awakening.waves, next: aw.next } : null }; })(),
       journalLatest: q.latestEvent.get()?.id || 0,
       lord: lordPayload(side),
       objective: side ? objectiveStatus(side, owners) : null,
@@ -3938,9 +4082,10 @@ module.exports = function createCampaign(ctx) {
           untouchableUntil: shieldUntil(x.id, owners, t) || null,
           counter: !!side && counterOn(side, x.id, owners, t),
           counterPct: side ? counterBonus(side) : 0,
+          ashen: AS.raid && AS.raid.territory === x.id ? { until: AS.raid.until, faction: AS.raid.faction } : null,
           capitalBonus: Math.round((capitalGuard(x.id, owners) - 1) * 100), supplyCut: supplyCut(x.id, wsMap), build: buildOf(x.id), importance: importance(x.id), annex: ANNEX.has(x.id), players: presence.get(x.id) || {}, occupants: occupants.get(x.id) || [],
           battle: b ? {
-            attacker: b.attacker, defender: b.defender, boss: b.boss_power > 0, endsAt: b.ends_at,
+            attacker: b.attacker, defender: b.defender, boss: b.boss_power > 0, endsAt: b.ends_at, ashen: b.ashen || null,
             general: b.general ? { id: b.general, name: GEN.get(b.general)?.name, avatar: GEN.get(b.general)?.avatar } : null,
             counter: info.counter, chance: Math.round(info.chance * 100), decisive: info.decisive, attackers: info.attackers, defenders: info.defenders,
             power: { attack: Math.round(info.attack * 100) / 100, defense: Math.round(info.defense * 100) / 100 },
@@ -4349,6 +4494,7 @@ module.exports = function createCampaign(ctx) {
     if (hpOn() && ps && ps.status !== 'dead') {
       const fp = fatiguePayload(userId);
       if (fp.exhaustedUntil) out.push({ type: 'exhausted', until: fp.exhaustedUntil, tone: 'debuff' });
+      if (ashenMarkUntil(userId)) out.push({ type: 'perk', perk: 'ashenMark', n: AD().markPowerPct, hp: AD().markHealPct, tone: 'debuff' });
       else if (fp.level || fp.hpCost) out.push({ type: 'fatigue', level: fp.level, hp: fp.hpCost, pct: fp.powerPct, exhaustAt: fp.exhaustAt, tone: 'debuff' });
     }
     if (side && capitalLost(side, ownersMap())) out.push({ type: 'capitalLost', pct: C.capital.lossPct || 0, tone: 'debuff' });
@@ -5106,6 +5252,26 @@ module.exports = function createCampaign(ctx) {
         score(user.id, C.ranking.combat);
         if (side === 'attack') onEvent(user.id, 'battalion');
         st(user.id, 'hires');
+      } else if (action === 'escort') {
+        // Aider un allié en repli sur mon territoire : 1 action, il est aussitôt mis à l'abri sur le territoire de sa faction le plus proche.
+        const side = effFaction(user.id);
+        const mate = q.retreatingHere.all(here, t).find((r) => r.pseudo === target && r.user_id !== user.id && effFaction(r.user_id) === side);
+        if (!mate) throw new HttpError(409, 'escort_target');
+        const home = q.char.get(mate.user_id).faction;
+        let dest = null;
+        const seen = new Set([here]);
+        let ring = [here];
+        while (ring.length && !dest) {
+          const next = [];
+          for (const id of ring) for (const n of neighbors(id)) if (!seen.has(n)) { seen.add(n); next.push(n); }
+          dest = next.find((n) => isHome(home, n, owners)) || null;
+          ring = next;
+        }
+        if (!dest) throw new HttpError(409, 'escort_target');
+        bonus = spend(ps, t);
+        q.setTerritory.run(dest, mate.user_id);
+        notify(mate.user_id, 'escorted', { pseudo: ch.pseudo, territory: here, to: dest });
+        relFx.push({ kind: 'escort', name: mate.pseudo, to: dest });
       } else if (action === 'rest') {
         if (!hpOn()) throw new HttpError(409, 'invalid_action');
         if (owner !== effFaction(user.id)) throw new HttpError(409, 'invalid_action');

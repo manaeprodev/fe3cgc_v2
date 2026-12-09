@@ -109,7 +109,7 @@ const maxOf = (cls) => GAME.campaign.hp.max[GAME.classes.find((c) => c.id === cl
     const targets = (map.strikes || []).map((x) => x.pseudo).sort();
     check('Strike down! proposé au vainqueur : les 3 vaincus en repli, -6 PV', targets.join(',') === 'Bleu1,Bleu2,Bleu3' && map.strikes.every((x) => x.damage === 6), JSON.stringify(map.strikes));
     check('Cavalier archer : -8 PV', ((await C.Rouge2('/map')).d.strikes || []).every((x) => x.damage === 8));
-    check('pas pour un allié qui n\'a pas combattu', ((await C.Rouge3('/map')).d.strikes || []).length === 0);
+    check('un allié sans avoir combattu peut aussi frapper', ((await C.Rouge3('/map')).d.strikes || []).length === 3);
     check('pas pour un vaincu', ((await C.Bleu1('/map')).d.strikes || []).length === 0);
     const maxB = maxOf('soldier');
     const b1 = hpPts('Bleu1') ?? maxB;
@@ -120,7 +120,7 @@ const maxOf = (cls) => GAME.campaign.hp.max[GAME.classes.find((c) => c.id === cl
     check('une seule frappe par cible et par bataille', r.s === 409 && r.d.error === 'strike_target', JSON.stringify(r.d));
     check('la cible frappée disparaît de la liste', !r.d.map && !((await C.Rouge1('/map')).d.strikes || []).some((x) => x.pseudo === 'Bleu1'));
     r = await C.Rouge3('/strike', { target: 'Bleu2' });
-    check('un non-combattant ne peut pas frapper', r.s === 409);
+    check('un non-combattant arrivé sur place peut frapper', r.s === 200, JSON.stringify(r.d.error));
     run('UPDATE player_state SET hp_pts = 20 WHERE user_id = ?', uid('Bleu1'));
     r = await C.Rouge2('/strike', { target: 'Bleu1' });
     check('un autre vainqueur peut frapper la même cible (Cavalier archer : -8)', r.s === 200 && r.d.strike.hp === 8 && hpPts('Bleu1') === 12, JSON.stringify([r.d.strike, hpPts('Bleu1')]));

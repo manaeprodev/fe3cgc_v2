@@ -117,6 +117,7 @@ function insertBattle(territory, attacker, defender, endsIn, boss = 0, general =
     check('l\'Immaculée n\'est pas sur la carte', !map.territories.some((t) => t.occupants.some((o) => o.gid === 'immaculate')));
     let pr = await clients.Rouge1('/profile?general=immaculate');
     check('profil de l\'Immaculée : en sommeil', pr.s === 200 && pr.d.status === 'dormant', JSON.stringify(pr.d.status));
+    check('avant ses défaites, elle s\'appelle Seiros', pr.d.name === 'Seiros' && /seiros\.webp$/.test(pr.d.avatar) && map.church.immaculateForm === false, `${pr.d.name} ${pr.d.avatar}`);
     check('pas de croisade au départ', map.church && map.church.crusade === null && map.church.awakening === null, JSON.stringify(map.church));
 
     // Garreg-Mach attaqué : Rhea le défend sans dépenser d'action, les chevaliers aussi.
@@ -231,8 +232,19 @@ function insertBattle(territory, attacker, defender, endsIn, boss = 0, general =
     check('assaut repoussé : 1 sur 3, le prochain dans 4 heures', aw && aw.waves === 1 && aw.next > Date.now() + 3.9 * 3_600_000, JSON.stringify(aw));
     check('pas de nouvel assaut avant l\'heure', !row("SELECT 1 FROM battles WHERE territory = 'garreg-mach' AND resolved_at IS NULL"));
     check('journal de l\'assaut repoussé', (await journalTypes()).includes('immaculate_wave'));
-    // Dernier assaut.
+    check('une seule défaite : toujours Seiros', meta('immac_losses') === '1' && (await clients.Rouge1('/map')).d.church.immaculateForm === false, meta('immac_losses'));
+    // Dernier assaut alors qu'elle n'a que 2 défaites : elle ne tombe pas, il faudra l'abattre sous sa forme d'Immaculée.
     withDb((d) => d.prepare("UPDATE campaign_meta SET value = ? WHERE key = 'immaculate'").run(JSON.stringify({ holder: 'rouge', waves: 2, next: 0, turn: -1 })));
+    await clients.Rouge1('/map');
+    wave = row("SELECT * FROM battles WHERE territory = 'garreg-mach' AND resolved_at IS NULL");
+    withDb((d) => {
+      d.prepare("INSERT INTO contributions (battle_id, territory, user_id, faction, side, power, created_at, expires_at, kind, streak) VALUES (?, 'garreg-mach', ?, 'rouge', 'defense', 1, ?, NULL, 'action', 0)").run(wave.id, uidOf(d, 'Rouge2'), Date.now());
+      d.prepare('UPDATE battles SET ends_at = ? WHERE id = ?').run(Date.now(), wave.id);
+    });
+    await clients.Rouge1('/map');
+    check('3e assaut repoussé avec 2 défaites : Seiros tient encore', gen('immaculate').status === 'alive' && meta('immac_losses') === '2' && JSON.parse(meta('immaculate')).waves === 3, `${gen('immaculate').status} ${meta('immac_losses')}`);
+    // Dernier assaut (3e défaite : elle se révèle en l'Immaculée, et tombe).
+    withDb((d) => d.prepare("UPDATE campaign_meta SET value = ? WHERE key = 'immaculate'").run(JSON.stringify({ holder: 'rouge', waves: 3, next: 0, turn: -1 })));
     await clients.Rouge1('/map');
     wave = row("SELECT * FROM battles WHERE territory = 'garreg-mach' AND resolved_at IS NULL");
     const goldBefore = row("SELECT gold FROM characters WHERE pseudo = 'Rouge2'").gold;
@@ -243,6 +255,9 @@ function insertBattle(territory, attacker, defender, endsIn, boss = 0, general =
     await clients.Rouge1('/map');
     check('troisième assaut repoussé : l\'Immaculée tombe, et Rhea avec elle', gen('immaculate').status === 'dead' && gen('rhea').status === 'dead' && !meta('immaculate'), `${gen('immaculate').status}/${gen('rhea').status}`);
     check('bonus de points pour la faction qui l\'a abattue', meta('immac:rouge') === '1');
+    check('battue 3 fois : elle devient l\'Immaculée (journal)', meta('immac_losses') === '3' && (await journalTypes()).includes('immaculate_form'));
+    pr = await clients.Rouge1('/profile?general=immaculate');
+    check('profil : nom et portrait de l\'Immaculée', pr.d.name === "L'Immaculée" && /immaculate_one\.webp$/.test(pr.d.avatar) && (await clients.Rouge1('/map')).d.church.immaculateForm === true, `${pr.d.name} ${pr.d.avatar}`);
     check('journal et notification', (await journalTypes()).includes('immaculate_fell') && (await noteTypes('Bleu1')).includes('immaculate_fell'));
     const goldAfter = row("SELECT gold FROM characters WHERE pseudo = 'Rouge2'").gold;
     check('les défenseurs reçoivent la récompense du général (coef 4)', goldAfter - goldBefore >= 480, String(goldAfter - goldBefore));

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="f" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.45" stop-color="#ffb23a"/><stop offset="1" stop-color="#c8341c"/></radialGradient>
+    <radialGradient id="h" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffcf6a" stop-opacity="0.8"/><stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#h)"/>
+  <circle cx="32" cy="32" r="21" fill="none" stroke="url(#f)" stroke-width="4"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#ffd36a" stroke-width="1.5" opacity="0.8"/>
+  <!-- flamme centrale -->
+  <path d="M32 14c4 7 9 10 9 18a9 9 0 0 1-18 0c0-5 3-8 5-11 0 4 2 6 4 6 0-5-2-8 0-13z" fill="url(#f)" stroke="#5a1408" stroke-width="2" stroke-linejoin="round"/>
+  <!-- branches de l'emblème -->
+  <path d="M32 4v6M32 54v6M4 32h6M54 32h6M12 12l4 4M48 48l4 4M52 12l-4 4M12 52l4-4" stroke="#ffb23a" stroke-width="3" stroke-linecap="round"/>
+</svg>

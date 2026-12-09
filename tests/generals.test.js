@@ -194,7 +194,8 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     const map2 = (await clients.Rouge1('/map')).d;
     const h1 = heldNow(map2);
     const ed2 = terrOf(map2, 'hresvelg').occupants.find((o) => o.pseudo === 'Edelgard').level;
-    const an2 = terrOf(map2, 'dominic').occupants.find((o) => o.pseudo === 'Annette')?.level;
+    // Fired up!, elle peut être partie à l'offensive seule : on la cherche partout.
+    const an2 = map2.territories.flatMap((t) => t.occupants).find((o) => o.pseudo === 'Annette')?.level;
     check('faction dominante : ses généraux baissent', ed2 === expect(lvBaseR, 'rouge', 7, 2, h1) && ed2 < lv('Edelgard'), [lv('Edelgard'), ed2].join(' → '));
     check('faction qui perd la guerre : ses généraux montent', an2 === expect(lvBaseB, 'bleue', 2, 2, h1) && an2 > annette.level, [annette.level, an2].join(' → '));
     withDb((d) => { const up = d.prepare("UPDATE territories SET faction = 'bleue' WHERE id = ?"); for (const id of lionsLand) up.run(id); });
@@ -416,7 +417,7 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     check('sa puissance suit son coefficient (3 × importance × coef)', Math.abs(first.boss_power - 3 * imp * coef) < 0.001, `${first.boss_power} vs ${3 * imp * coef}`);
     map = (await clients.Rouge1('/map')).d;
     check('la bataille nomme le général, avec son portrait', terrOf(map, first.territory).battle.general?.id === first.general && terrOf(map, first.territory).battle.general.avatar === ROSTER.find((g) => g.id === first.general).avatar);
-    check('il n\'est pas encore sur la carte', !map.territories.some((t) => t.occupants.some((o) => o.pseudo.toLowerCase() === first.general)));
+    check('il se montre parmi les présents du territoire attaqué, et nulle part ailleurs', terrOf(map, first.territory).occupants.some((o) => o.gid === first.general && o.npc === 'serpent') && !map.territories.some((t) => t.id !== first.territory && t.occupants.some((o) => o.gid === first.general)));
     await sleep(13500);
     await clients.Rouge1('/map');
     check('raid repoussé : le général meurt', gen(first.general).status === 'dead', JSON.stringify(gen(first.general)));

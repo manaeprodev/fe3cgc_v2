@@ -3727,7 +3727,9 @@
       },
       "firedUp": {
         "ratio": 1.25,
-        "minGap": 3
+        "minGap": 3,
+        "powerPct": 25,
+        "strikeLess": 2
       }
     },
     "reward": {
@@ -10754,6 +10756,64 @@
     }
   ],
   "patches": [
+    {
+      "id": "4.8",
+      "date": "2026-12-09",
+      "title": {
+        "fr": "Patch 4.8 : des cartes lisibles",
+        "en": "Patch 4.8: readable cards"
+      },
+      "intro": {
+        "fr": "Les cartes des personnages présents sur un territoire font peau neuve, et les généraux Fired up! ont enfin de quoi faire peur.",
+        "en": "Character cards on a territory get a makeover, and Fired up! generals finally have teeth."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Cartes des présents",
+            "en": "Character cards"
+          },
+          "items": [
+            {
+              "fr": "Le nom s'affiche toujours en entier, et le niveau passe sur le portrait.",
+              "en": "Names are always shown in full, and the level moves onto the portrait."
+            },
+            {
+              "fr": "Les pastilles (Général, Seigneur, Fired up!, Invincible, en repli, empoisonné…) deviennent des icônes : touche-les pour voir ce qu'elles veulent dire.",
+              "en": "Tags (General, Lord, Fired up!, Invincible, retreating, poisoned…) become icons: tap them to see what they mean."
+            },
+            {
+              "fr": "Nouveaux visuels pour l'Église de Seiros, les Serpents des Ténèbres et l'Immaculée. Le meneur d'un raid apparaît parmi les présents.",
+              "en": "New looks for the Church of Seiros, Those Who Slither in the Dark and the Immaculate One. A raid leader now shows among those present."
+            },
+            {
+              "fr": "Le Démon cendré a une carte allégée : touche-la pour ouvrir sa fiche (armes et pouvoirs).",
+              "en": "The Ashen Demon gets a lighter card: tap it to open their profile (weapons and powers)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Fired up!",
+            "en": "Fired up!"
+          },
+          "items": [
+            {
+              "fr": "Un général Fired up! gagne +25 % de puissance d'attaque et de défense.",
+              "en": "A Fired up! general gains +25% attack and defense power."
+            },
+            {
+              "fr": "Il part à l'offensive seul, sans attendre la première conquête ni compter dans la limite de sorties.",
+              "en": "They go on the offensive alone, without waiting for the first conquest or counting towards the sortie limit."
+            },
+            {
+              "fr": "Il subit 2 dégâts de moins au Strike down!.",
+              "en": "They take 2 less damage from Strike down!."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "4.7",
       "date": "2026-12-09",

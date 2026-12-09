@@ -1298,7 +1298,7 @@ async function renderMap() {
       const sure = bt.decisive ? ((bt.decisive === 'win') === !defMine ? 'win' : 'lose') : null;
       const label = sure === 'win' ? t('camp.decisiveWin') : sure === 'lose' ? t('camp.decisiveLose') : pct >= 60 ? t('camp.odds.good') : pct >= 40 ? t('camp.odds.even') : t('camp.odds.bad');
       const tone = sure ? sure : pct >= 60 ? 'good' : pct >= 40 ? 'even' : 'bad';
-      const gFace = bt.general?.avatar ? `<button type="button" class="battle-general" data-gprofile="${esc(bt.general.id)}" style="--c:${esc(faction(bt.attacker)?.color || '#e5484d')}"><img src="${esc(bt.general.avatar)}" alt=""><span>${esc(bt.general.name)}</span></button>` : '';
+      const gFace = '';
       return `<div class="small battle-line">${gFace}<p>${bt.general
         ? withTimer('camp.battleGeneral', { general: bt.general.name, attacker: loc(faction(bt.attacker)?.name), chance: bt.chance }, bt.endsAt)
         : withTimer(numKey('camp.battle', bt.attacker), { attacker: loc(faction(bt.attacker)?.name), chance: bt.chance }, bt.endsAt)}
@@ -1393,20 +1393,7 @@ async function renderMap() {
       <p class="muted small">${owner
     ? `${esc(t('map.owned'))} ${flag(owner.id)}<span style="color:${esc(owner.color)}">${esc(loc(owner.name))}</span>`
     : esc(t('map.neutral'))}${tags.length ? ' · ' + esc(tags.join(' · ')) : ''}${present ? ` · ${present}` : ''}</p>
-      ${(st.occupants || []).length ? `<div class="present-list" aria-label="${esc(t('camp.present'))}">${st.occupants.map((o) => {
-    const of = faction(o.faction);
-    // Carte d'un présent : bande et halo à la couleur de sa faction, badge Général / Toi, PV en bas.
-    if (o.demon) return `<span class="occ general demon" style="--c:#a8f0d0"><span class="occ-ava"><img src="${esc(o.avatar)}" alt=""></span><span class="occ-body"><span class="occ-top"><b class="occ-name">${esc(t('ashen.name'))}</b><span class="occ-tag">${esc(t('ashen.tag'))}</span></span><span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt=""><img class="class-icon tiny" src="assets/weapons/sword-of-the-creator.svg" alt="" title="${esc(t('ashen.sword'))}"><img class="class-icon tiny" src="assets/items/crest-of-flames.svg" alt="" title="${esc(t('ashen.crest'))}"><span>${esc(className(o.class))} · ${esc(t('ashen.meta'))}</span></span></span></span>`;
-    const tag = o.me ? `<span class="occ-tag me">${esc(t('camp.meTag'))}</span>` : o.general ? `<span class="occ-tag">${esc(t(o.lord ? 'profile.lord' : 'camp.general'))}</span>` : '';
-    return `<span class="occ ${o.me ? 'me' : ''} ${o.general ? 'general' : ''} ${o.firedUp ? 'fired-up' : ''} ${o.retreating ? 'retreating' : ''}" style="--c:${esc(of?.color || '#8a8fa3')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
-        <span class="occ-ava"><img src="${occImg(o)}" alt="">${of?.logo ? `<img class="occ-flag" src="${esc(of.logo)}" alt="">` : ''}</span>
-        <span class="occ-body">
-          <span class="occ-top"><b class="occ-name">${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>${tag}${o.firedUp ? `<span class="occ-tag fire">\u{1F525} ${esc(t('fired.tag'))}</span>` : ''}</span>
-          <span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${occWeapon(o)}<span>${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</span></span>
-          ${o.hp != null ? `<span class="occ-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}
-        </span></span>`;
-  }).join('')}</div>` : ''}
-      ${(st.occupants || []).some((o) => o.demon) ? `<div class="small note ashen-gear"><p><img src="assets/weapons/sword-of-the-creator.svg" alt=""> <b>${esc(t('ashen.sword'))}</b> : ${esc(t('ashen.swordFx'))}</p><p><img src="assets/items/crest-of-flames.svg" alt=""> <b>${esc(t('ashen.crest'))}</b> : ${esc(t('ashen.crestFx'))}</p></div>` : ''}
+      ${(st.occupants || []).length ? `<div class="present-list" aria-label="${esc(t('camp.present'))}">${st.occupants.map(occCard).join('')}</div>` : ''}
       ${st.ashen ? `<p class="small note ashen-note">\u{1F525} ${withTimer('ashen.raid', { faction: loc(faction(st.ashen.faction)?.name) || '' }, st.ashen.until)}</p>` : ''}
       ${b?.ashen ? `<p class="small note ashen-note">\u{1F525} ${esc(t('ashen.battle', { faction: loc(faction(b.ashen)?.name) || '' }))}</p>` : ''}
       ${b ? battleHtml(b, st) : ''}
@@ -2629,7 +2616,7 @@ async function showProfile(target) {
     return;
   }
   document.getElementById('profile-overlay')?.remove();
-  const home = faction(d.type === 'general' ? (d.origin || d.faction) : d.faction);
+  const home = d.demon ? { color: '#a8f0d0', name: { fr: 'Démon cendré', en: 'Ashen Demon' } } : faction(d.type === 'general' ? (d.origin || d.faction) : d.faction);
   const now = d.type === 'general' ? faction(d.faction) : d.exile ? faction(d.exile) : home;
   const pathHtml = (d.path || []).map((c) => `<span class="path-step">${classIcon(klass(c))}<small>${esc(className(c))}</small></span>`).join('<span class="path-arrow">\u203A</span>');
   const img = d.type === 'general' ? esc(d.avatar) : avatarUrl(d.avatar);
@@ -2643,7 +2630,8 @@ async function showProfile(target) {
     return `<div class="pf-row pf-eqrow"><span>${esc(slot)}</span><b><button type="button" class="pf-weapon linkish" data-weapinfo="${esc(id)}" aria-label="${esc(loc(w.name))} : ${esc(t('weapSrc.title'))}">${weaponImg(w)} <span class="pf-wname">${esc(loc(w.name))}</span> <i class="pf-i" aria-hidden="true">i</i></button>
       <small class="pf-sub">${r !== 'common' || info ? `<span class="pill rar-${esc(r)}">${esc(t(`weap.rarity.${r}`))}</span>` : ''}${info ? ` ${lootState(info)}` : ''}</small></b></div>`;
   };
-  const equipHtml = equipRow(t('weap.equipped'), d.trophy?.weapon || d.weapon, d.trophy) + equipRow(t('weap.slotGear'), d.gearInfo?.weapon || d.gear, d.gearInfo);
+  const equipHtml = d.demon ? `<div class="pf-demon"><p>${esc(t('ashen.about'))}</p>${d.raid ? `<p class="small">\u{1F525} ${esc(t('ashen.hunting', { faction: loc(faction(d.raid.faction)?.name) || '', territory: loc(shape(d.raid.territory)?.name) || '' }))}</p>` : ''}<p><img src="assets/weapons/sword-of-the-creator.svg" alt=""> <b>${esc(t('ashen.sword'))}</b> : ${esc(t('ashen.swordFx'))}</p><p><img src="assets/items/crest-of-flames.svg" alt=""> <b>${esc(t('ashen.crest'))}</b> : ${esc(t('ashen.crestFx'))}</p></div>`
+    : equipRow(t('weap.equipped'), d.trophy?.weapon || d.weapon, d.trophy) + equipRow(t('weap.slotGear'), d.gearInfo?.weapon || d.gear, d.gearInfo);
   const statusTxt = d.type === 'general' ? t(`profile.status.${d.status}`) : '';
   const dists = [...(d.distinctions || []).map(distPill), ...[...(d.feats || [])].sort((a, b) => b.tier - a.tier).map((x) => featPill(x).replace('data-feat=', `data-tier="${x.tier}" data-feat=`))].join('');
   const overlay = document.createElement('div');
@@ -2654,12 +2642,12 @@ async function showProfile(target) {
       ${home?.nation ? `<img class="pf-nation" src="${esc(home.nation)}" alt="">` : ''}
       ${home?.lord ? `<img class="pf-lord" src="${esc(home.lord)}" alt="">` : ''}
       <span class="pf-ava-wrap ${d.firedUp ? 'fired-up' : ''}"><img class="pf-avatar" src="${img}" alt=""></span>
-      <div class="pf-id"><h2>${esc(d.type === 'general' ? d.name : d.pseudo)}${d.lord ? ' \u{1F451}' : ''}</h2>
+      <div class="pf-id"><h2>${esc(d.demon ? t('ashen.name') : d.type === 'general' ? d.name : d.pseudo)}${d.lord ? ' \u{1F451}' : ''}</h2>
         ${d.title && titleOf(d.title) ? `<p class="pf-title">${esc(titleOf(d.title))}</p>` : ''}
         ${d.firedUp ? `<span class="pill fire-pill">\u{1F525} ${esc(t('fired.tag'))}</span>` : ''}
         ${d.formerPseudo ? `<p class="pf-aka">${esc(t('profile.aka', { name: d.formerPseudo }))}</p>` : ''}
         <p>${home?.logo ? `<img class="pf-flag" src="${esc(home.logo)}" alt="">` : ''}<span style="color:${esc(home?.color || 'inherit')}">${esc(home ? loc(home.name) : t('profile.independent'))}</span></p>
-        ${d.type === 'general' ? `<span class="pill">${esc(t(d.lord ? 'profile.lord' : 'camp.general'))}</span>` : ''}
+        ${d.demon ? `<span class="pill demon-pill">\u{1F6E1}\uFE0F ${esc(t('ashen.tag'))}</span>` : d.type === 'general' ? `<span class="pill">${esc(t(d.lord ? 'profile.lord' : 'camp.general'))}</span>` : ''}
         ${d.exile ? `<span class="pill exile">${esc(t('exile.tag'))} ${flag(d.exile)} ${esc(loc(now?.name))}</span>` : ''}
         ${d.type === 'general' && d.faction && d.faction !== d.origin ? `<span class="pill">${esc(t('profile.joined'))} ${flag(d.faction)} ${esc(loc(now?.name))}</span>` : ''}</div>
     </div>
@@ -2681,7 +2669,7 @@ async function showProfile(target) {
       ${closestHtml(d)}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
       ${dists ? `<h3>${esc(t('menu.distinctions'))}</h3><div class="pf-dists">${dists}</div>` : ''}
-      <details class="pf-mods"><summary>${esc(t('mods.button', { n: (d.mods || []).length }))}</summary>
+      <details class="pf-mods" ${d.demon ? 'hidden' : ''}><summary>${esc(t('mods.button', { n: (d.mods || []).length }))}</summary>
         ${(d.mods || []).length ? `<ul class="mods">${d.mods.map((m) => `<li class="${m.tone === 'debuff' ? 'debuff' : 'buff'}">${modIcon(m)} <span>${esc(modText(m))}</span></li>`).join('')}</ul>` : `<p class="muted small">${esc(t('mods.none'))}</p>`}
         ${othersHtml(d)}
       </details>
@@ -2742,6 +2730,8 @@ async function showProfile(target) {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
 }
 document.addEventListener('click', (e) => {
+  const badge = e.target.closest('[data-badge]');
+  if (badge) { e.stopPropagation(); e.preventDefault(); showBadgeTip(badge); return; }
   const el = e.target.closest('[data-profile], [data-gprofile]');
   if (!el || !state.me?.character) return;
   e.stopPropagation();
@@ -2792,6 +2782,54 @@ function showWeaponInfo(id) {
 const weaponIconUrl = (w) => w?.icon || weaponType(w?.type)?.icon || '';
 const weaponImg = (w, cls = 'inv-img') => `<img class="${cls}" src="${esc(weaponIconUrl(w))}" alt="">`;
 // Arme d'un présent (joueur : arme équipée ; général : son arme, sinon le type de sa classe).
+// Pastilles d'une carte de présent : de petites icônes, un clic (ou un appui) en donne le sens.
+const NPC_COLOR = { church: '#e2c97e', serpent: '#2fc4a6', immaculate: '#f4e7c1' };
+const occBadges = (o) => {
+  const b = [];
+  if (o.me) b.push(['me', '\u{1F4CD}']);
+  if (o.demon) b.push(['invincible', '\u{1F6E1}\uFE0F']);
+  if (o.npc) b.push([o.npc, { church: '\u271D\uFE0F', serpent: '\u{1F40D}', immaculate: '\u{1F409}' }[o.npc]]);
+  if (o.lord) b.push(['lord', '\u{1F451}']); else if (o.general && !o.demon) b.push(['general', '\u{1F396}\uFE0F']);
+  if (o.firedUp) b.push(['fire', '\u{1F525}']);
+  if (o.ordered) b.push(['ordered', '\u{1F4EF}']);
+  if (o.retreating) b.push(['retreat', '\u{1F3F3}\uFE0F']);
+  if (o.poisoned) b.push(['poison', '\u2620\uFE0F']);
+  return b.length ? `<span class="occ-badges">${b.map(([k, i]) => `<button type="button" class="occ-badge b-${k}" data-badge="${k}" aria-label="${esc(t(`badge.${k}.name`))}">${i}</button>`).join('')}</span>` : '';
+};
+function occCard(o) {
+  const of = faction(o.faction);
+  const demon = !!o.demon;
+  const color = demon ? '#a8f0d0' : NPC_COLOR[o.npc] || of?.color || '#8a8fa3';
+  const name = demon ? t('ashen.name') : o.pseudo;
+  const gear = demon ? `<img class="class-icon tiny" src="assets/weapons/sword-of-the-creator.svg" alt=""><img class="class-icon tiny" src="assets/items/crest-of-flames.svg" alt="">` : occWeapon(o);
+  const cls = ['occ', o.me && 'me', o.general && 'general', demon && 'demon', o.npc && `npc-${o.npc}`, o.firedUp && 'fired-up', o.retreating && 'retreating'].filter(Boolean).join(' ');
+  const link = o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`;
+  return `<span class="${cls}" style="--c:${esc(color)}" ${link} role="button" tabindex="0" aria-label="${esc(name)}">
+        <span class="occ-ava"><img src="${occImg(o)}" alt=""><b class="occ-lvl">${esc(o.level)}</b>${of?.logo && !demon ? `<img class="occ-flag" src="${esc(of.logo)}" alt="">` : ''}</span>
+        <span class="occ-body">
+          <span class="occ-top"><b class="occ-name">${esc(name)}</b>${occBadges(o)}</span>
+          <span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${gear}<span>${esc(className(o.class))}</span></span>
+          ${o.hp != null ? `<span class="occ-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}</span>` : ''}
+        </span></span>`;
+}
+// Bulle d'explication d'une pastille.
+function showBadgeTip(btn) {
+  document.querySelector('.badge-tip')?.remove();
+  const k = btn.dataset.badge;
+  const fire = state.config.generals?.level?.firedUp || {};
+  const tip = document.createElement('div');
+  tip.className = 'badge-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.innerHTML = `<b>${btn.textContent} ${esc(t(`badge.${k}.name`))}</b><span>${esc(t(`badge.${k}.desc`, { pct: fire.powerPct ?? 25, less: fire.strikeLess ?? 2 }))}</span>`;
+  document.body.appendChild(tip);
+  const r = btn.getBoundingClientRect();
+  const w = tip.offsetWidth;
+  tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+  const above = r.top - tip.offsetHeight - 8;
+  tip.style.top = `${above > 8 ? above : r.bottom + 8}px`;
+  const close = (e) => { if (e && e.target.closest?.('[data-badge]') === btn) return; tip.remove(); document.removeEventListener('pointerdown', close, true); window.removeEventListener('scroll', close, true); };
+  setTimeout(() => { document.addEventListener('pointerdown', close, true); window.addEventListener('scroll', close, true); }, 0);
+}
 const occWeapon = (o) => {
   const w = o.weapon ? weaponDef(o.weapon) : null;
   const ty = weaponType(w?.type || o.wtype);

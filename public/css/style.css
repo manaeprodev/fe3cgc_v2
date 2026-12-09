@@ -1241,3 +1241,37 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .faction-card.off { opacity: .45; cursor: not-allowed; }
 .strip.pick-open { --c: #6fb7ff; }
 .strip.pick-open .btn { margin-left: auto; }
+
+/* Cartes des présents : nom toujours lisible, pastilles en icônes */
+.present-list .occ { align-items: flex-start; min-width: 200px; max-width: 260px; }
+.present-list .occ .occ-ava { margin-top: 2px; }
+.occ-top { flex-wrap: wrap; align-items: center; row-gap: 2px; column-gap: 5px; }
+.occ-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.15; }
+.occ-meta { white-space: normal; align-items: flex-start; }
+.occ-meta > span { overflow: visible; text-overflow: clip; line-height: 1.2; }
+.occ-lvl { position: absolute; left: -5px; top: -5px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: #12151f; border: 1px solid color-mix(in srgb, var(--c) 70%, #000); color: #f3e2b3; font-size: .62rem; line-height: 15px; text-align: center; z-index: 2; }
+.occ-badges { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.occ-badge { width: 20px; height: 20px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid rgba(201,162,90,.45); background: rgba(201,162,90,.14); font-size: .7rem; line-height: 1; cursor: help; }
+.occ-badge:hover, .occ-badge:focus-visible { background: rgba(201,162,90,.32); outline: none; }
+.occ-badge.b-fire { border-color: #ff8a1e; background: rgba(255,120,30,.22); }
+.occ-badge.b-me { border-color: color-mix(in srgb, var(--c) 80%, transparent); background: color-mix(in srgb, var(--c) 35%, transparent); }
+.occ-badge.b-invincible { border-color: #a8f0d0; background: rgba(168,240,208,.25); }
+.occ-badge.b-serpent { border-color: #2fc4a6; background: rgba(47,196,166,.2); }
+.occ-badge.b-church, .occ-badge.b-immaculate { border-color: #e2c97e; background: rgba(226,201,126,.2); }
+.occ-badge.b-poison { border-color: #8bd450; background: rgba(139,212,80,.2); }
+.badge-tip { position: fixed; z-index: 80; max-width: 260px; padding: 8px 10px; border-radius: 10px; background: #12151f; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.5); font-size: .78rem; line-height: 1.3; display: grid; gap: 3px; animation: tipIn .12s ease-out; }
+.badge-tip b { color: #f3e2b3; }
+@keyframes tipIn { from { opacity: 0; transform: translateY(3px); } }
+/* Église, Serpents, Immaculée */
+.occ.npc-church { background: linear-gradient(135deg, rgba(226,201,126,.16), var(--panel-2) 75%); }
+.occ.npc-church .occ-name { color: #f1e2b0; }
+.occ.npc-serpent { background: linear-gradient(135deg, rgba(20,60,52,.85), #0e1416 80%); border-color: rgba(47,196,166,.55); box-shadow: 0 0 12px rgba(47,196,166,.35); }
+.occ.npc-serpent .occ-name { color: #8ff0dc; }
+.occ.npc-serpent .occ-ava > img:first-child { filter: saturate(1.15) contrast(1.05); }
+.occ.npc-immaculate { background: linear-gradient(135deg, rgba(244,231,193,.25), rgba(60,52,30,.6) 80%); border-color: #f4e7c1; box-shadow: 0 0 16px rgba(244,231,193,.45); }
+.occ.npc-immaculate .occ-name { color: #fff3d2; }
+.occ.demon .occ-ava > img:first-child { border-radius: 10px; }
+.pf-demon { display: grid; gap: 6px; font-size: .85rem; }
+.pf-demon p { display: block; margin: 0; }
+.pf-demon img { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin: 0 2px 0 0; }
+.demon-pill { background: rgba(168,240,208,.22); border-color: #a8f0d0; color: #c9f7e2; }

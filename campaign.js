@@ -1354,7 +1354,7 @@ module.exports = function createCampaign(ctx) {
     const hunt = relSum(relBonuses(userId), 'woundedStrike');
     const h = genHpOf(g);
     const huntM = hunt && h.cur < h.max ? 1 + hunt / 100 : 1;
-    return Math.max(1, Math.round((base * huntM - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0)) * GSTRIKE().vsGeneral));
+    return Math.max(1, Math.round((base * huntM - (isSturdy(cls) ? HP.sturdy?.strikeLess ?? 2 : 0) - (firedUp(g) ? FIRE().strikeLess : 0)) * GSTRIKE().vsGeneral));
   }
   // Après une bataille : chaque général vainqueur (encore debout) frappe le joueur ennemi en repli le plus blessé de cette bataille.
   function generalStrikes(b, success, t) {
@@ -2601,12 +2601,14 @@ module.exports = function createCampaign(ctx) {
     const l = genLevel(row);
     return l >= lv.all * F.ratio && l - lv.all >= F.minGap;
   }
+  const FIRE = () => ({ ratio: 1.25, minGap: 3, powerPct: 25, strikeLess: 2, ...(G.level.firedUp || {}) });
+  const fireFx = (row) => (firedUp(row) ? [{ kind: 'power', side: 'attack', pct: FIRE().powerPct }, { kind: 'power', side: 'defense', pct: FIRE().powerPct }] : []);
   const genPath = (gid) => GEN.get(gid).path;
   const genClass = (gid) => genPath(gid)[genPath(gid).length - 1];
   const genPower = (row) => (C.tierPower[tierOfClass(genClass(row.gid))] ?? 1) * renownMult(genLevel(row) + (selfKind(row.gid, 'levelUp')?.value || 0)); // Leonie
   const genPerson = (row, territory = row.territory) => {
     const path = genPath(row.gid);
-    return { id: `g:${row.gid}`, faction: row.faction || null, territory: territory || null, classId: genClass(row.gid), path, effects: genEffects(row.gid), level: genLevel(row), general: true, weaponType: genWeaponType(row.gid) };
+    return { id: `g:${row.gid}`, faction: row.faction || null, territory: territory || null, classId: genClass(row.gid), path, effects: [...genEffects(row.gid), ...fireFx(row)], level: genLevel(row), general: true, weaponType: genWeaponType(row.gid) };
   };
   const genReward = (gid) => ({ gold: Math.round(G.reward.gold * GEN.get(gid).coef), xp: Math.round(G.reward.xp * GEN.get(gid).coef) });
 
@@ -2899,7 +2901,8 @@ module.exports = function createCampaign(ctx) {
           if (path) continue;
         }
       }
-      if (!conquered || phase(t) !== 'open' || !row.faction || !PLAYABLE.has(row.faction)) continue; // pas d'offensive avant la première conquête, pendant la clôture, ni pour un indépendant
+      const fired = firedUp(row); // Fired up! : il part à l'offensive seul, sans attendre la première conquête ni compter dans les sorties
+      if ((!conquered && !fired) || phase(t) !== 'open' || !row.faction || !PLAYABLE.has(row.faction)) continue; // pas d'offensive avant la première conquête, pendant la clôture, ni pour un indépendant
       const here = row.territory;
       const hereOwner = owners.get(here) ?? null;
       const hereBattle = q.openBattle.get(here);
@@ -2922,7 +2925,7 @@ module.exports = function createCampaign(ctx) {
       }
       // Sortie : un territoire ennemi voisin, de préférence là où sa faction attaque déjà (jamais trop blessé).
       const despG = warState(owners).desperate.has(row.faction); // faction en perdition : plus de sorties
-      if (sorties >= G.maxSorties + (despG ? CBR.extraSorties : 0)) continue;
+      if (!fired && sorties >= G.maxSorties + (despG ? CBR.extraSorties : 0)) continue;
       if (hpOn() && genHpOf(row).frac * 100 < (HP.generals.sortieMinPct || 0)) continue;
       const targets = neighbors(here).filter((n) => {
         const o = owners.get(n) ?? null;
@@ -2936,7 +2939,7 @@ module.exports = function createCampaign(ctx) {
       const target = pool[Math.floor(genRand() * pool.length) % pool.length];
       genMove(row, cur, t, target);
       q.setGeneralMoveTurn.run(turn, row.gid);
-      sorties += 1;
+      if (!fired) sorties += 1;
     }
   }
 
@@ -4225,10 +4228,24 @@ module.exports = function createCampaign(ctx) {
     }
     // Les généraux se voient comme les joueurs ; ceux des factions cachées sur leur base ne se montrent que s'ils y combattent.
     const genEngaged = new Set(q.generalsEngaged.all().map((r) => `${r.gid}:${r.territory}`));
+    const seatedGens = new Set();
+    const genSeat = (g, territory, fac = null) => {
+      seatedGens.add(g.gid);
+      const f = g.faction || fac || null;
+      seat(territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: f, class: genClass(g.gid), level: genLevel(g), firedUp: firedUp(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g),
+        ...(g.gid === CH.immaculate ? { npc: 'immaculate' } : f === CH.faction ? { npc: 'church' } : f === C.boss.faction ? { npc: 'serpent' } : {}),
+        ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
+    };
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.faction === C.boss.faction) continue;
       if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
-      seat(g.territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: g.faction || null, class: genClass(g.gid), level: genLevel(g), firedUp: firedUp(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g), ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
+      genSeat(g, g.territory);
+    }
+    // Général des Serpents (ou l'Immaculée) qui mène un raid : il se montre sur le territoire attaqué, comme les autres.
+    for (const b of q.openBattles.all()) {
+      if (!b.general || !GEN.has(b.general) || seatedGens.has(b.general)) continue;
+      const g = q.general.get(b.general);
+      if (g && g.status === 'alive') genSeat(g, b.territory, b.attacker);
     }
     const AS = ashenOff() ? {} : ashenState();
     const ashenAt = AS.raid?.territory || q.openBattles.all().find((b) => b.ashen)?.territory || null;
@@ -6304,6 +6321,12 @@ module.exports = function createCampaign(ctx) {
       if (!user) throw new HttpError(401, 'unauthorized');
       const u = new URL(req.url, 'http://x');
       const gid = u.searchParams.get('general');
+      if (gid === 'ashen') {
+        const A = AD();
+        send(res, 200, { type: 'general', demon: true, id: 'ashen', name: 'Ashen Demon', avatar: A.avatar, faction: null, origin: null, class: A.class, level: 99, path: [A.class], status: 'alive', mods: [], hp: null,
+          raid: ashenOff() ? null : (() => { const s = ashenState(); return s.raid ? { territory: s.raid.territory, faction: s.raid.faction || null, until: s.raid.until || null } : null; })() });
+        return;
+      }
       if (gid) {
         const g = q.general.get(gid);
         const cfg = GEN.get(gid);

@@ -299,6 +299,20 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     r = await C.Rouge2('/act', { action: 'heal', target: 'g:ferdinand' });
     const fMax = maxOf(genClass('ferdinand'));
     check('soigner un général allié présent', r.s === 200 && near(genHp('ferdinand').hp, 0.5 + 6 / fMax), JSON.stringify([r.d.error, genHp('ferdinand')]));
+    // Patch 4.5 : 2 soins par campagne au plus pour un général, sauf les seigneurs.
+    giveStaff('Rouge2', 'heal', 10);
+    set('Rouge2', 'UPDATE player_state SET actions = 8 WHERE user_id = ?');
+    r = await C.Rouge2('/act', { action: 'heal', target: 'g:ferdinand' });
+    check('2e soin du général : accepté', r.s === 200, JSON.stringify(r.d.error));
+    setGenHp('ferdinand', 0.5);
+    r = await C.Rouge2('/act', { action: 'heal', target: 'g:ferdinand' });
+    check('3e soin du général : refusé', r.s === 409 && r.d.error === 'gen_heal_limit', JSON.stringify(r.d));
+    run("UPDATE generals SET move_turn = 999999999999 WHERE gid = 'edelgard'");
+    let lordOk = true;
+    for (let k = 0; k < 3; k += 1) { setGenHp('edelgard', 0.5); r = await C.Rouge2('/act', { action: 'heal', target: 'g:edelgard' }); lordOk = lordOk && r.s === 200; }
+    check('un seigneur se soigne sans limite', lordOk, JSON.stringify(r.d.error));
+    run("UPDATE generals SET move_turn = -1 WHERE gid = 'edelgard'"); setGenHp('edelgard', 1);
+    set('Rouge2', 'UPDATE characters SET xp = 0 WHERE user_id = ?');
     run("UPDATE generals SET territory = 'aegir', move_turn = -1 WHERE gid = 'ferdinand'"); setGenHp('ferdinand', 1);
 
     console.log('# Fioles (supprimées : les vulnéraires les remplacent)');
@@ -361,7 +375,7 @@ const setGenHp = (g, frac) => run('UPDATE generals SET hp_pts = ? WHERE gid = ?'
     // Guerrier : +2 PV après une victoire (5 perdus, 2 regagnés).
     setClass('Rouge1', ['fighter', 'warrior']);
     await fight(['Rouge1'], []);
-    check('Guerrier : regagne 2 PV après la victoire', near(hpOf('Rouge1'), 0.5 - 3 / maxOf('warrior')), String(hpOf('Rouge1') * maxOf('warrior')));
+    check('Guerrier : regagne 1 PV après la victoire', near(hpOf('Rouge1'), 0.5 - 4 / maxOf('warrior')), String(hpOf('Rouge1') * maxOf('warrior')));
     // Archer d'élite : les ennemis vaincus perdent 3 PV de plus.
     setClass('Rouge1', ['soldier', 'archer', 'sniper']);
     await fight(['Rouge1'], ['Bleu1'], 1);

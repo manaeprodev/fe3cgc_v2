@@ -180,8 +180,8 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const g = async (n) => { const c = (await me(n)).character; return `${c.gold} or, ${c.xp} xp`; };
     check('Mercenaire : +10 % d\'or (165)', (await g('Rouge1')) === '165 or, 60 xp', await g('Rouge1'));
     check('Cavalier : +10 % de renommée (66)', (await g('Rouge2')) === '150 or, 66 xp', await g('Rouge2'));
-    check('Brigand : +8 % d\'or sur une attaque réussie (162)', (await g('Rouge3')) === '162 or, 60 xp', await g('Rouge3'));
-    check('Guerrier : cumule le Brigand et gagne +8 de renommée (68)', (await g('Rouge4')) === '162 or, 68 xp', await g('Rouge4'));
+    check('Brigand : +5 % d\'or sur une attaque réussie (158)', (await g('Rouge3')) === '158 or, 60 xp', await g('Rouge3'));
+    check('Guerrier : cumule le Brigand et gagne +5 de renommée (65)', (await g('Rouge4')) === '158 or, 65 xp', await g('Rouge4'));
 
     await resolveCase({ Rouge1: P(['myrmidon', 'thief'], { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe', gold: 100 }), Bleu2: P(['soldier'], { at: 'rowe', gold: 20 }) },
       rouge, [['Rouge1', 'attack', 1], ['Bleu1', 'defense', 1]]);
@@ -298,11 +298,11 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     for (const n of ['Rouge2', 'Rouge3', 'Rouge4', 'Rouge5']) lim[n] = (await me(n)).player;
     check('réserve : 8 (Soldat), 9 (Chevalier wyverne), 10 (Lord wyverne par lui), 9 (Lord wyverne par le Guerrier)',
       lim.Rouge4.maxActions === 8 && lim.Rouge2.maxActions === 9 && lim.Rouge3.maxActions === 10 && lim.Rouge5.maxActions === 9, JSON.stringify(Object.values(lim).map((p) => p.maxActions)));
-    check('recharge à 1,7 s : personne (9 min = 1,8 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
+    check('recharge à 1,7 s : personne (9 min 30 = 1,9 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
       JSON.stringify(Object.values(lim).map((p) => p.actions)));
-    await sleep(150);
+    await sleep(240);
     const lim2 = { Rouge2: (await me('Rouge2')).player, Rouge3: (await me('Rouge3')).player, Rouge4: (await me('Rouge4')).player };
-    check('recharge à 1,85 s : Lord wyverne (9 min) oui, Chevalier wyverne et Soldat (10 min) pas encore', lim2.Rouge3.actions === 1 && lim2.Rouge2.actions === 0 && lim2.Rouge4.actions === 0, JSON.stringify([lim2.Rouge3.actions, lim2.Rouge2.actions, lim2.Rouge4.actions]));
+    check('recharge à 1,95 s : Lord wyverne (9 min 30) oui, Chevalier wyverne et Soldat (10 min) pas encore', lim2.Rouge3.actions === 1 && lim2.Rouge2.actions === 0 && lim2.Rouge4.actions === 0, JSON.stringify([lim2.Rouge3.actions, lim2.Rouge2.actions, lim2.Rouge4.actions]));
 
     // ---------- 6. Téléportation (Évêque noir)
     console.log('# Téléportation');
@@ -360,7 +360,7 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const hk = (await me('Bleu1')).character;
     const wr = (await me('Bleu2')).character;
     check('Chevalier sacré : 60 + 200 or et 25 + 80 de renommée en repoussant les Serpents', hk.gold === 260 && hk.xp === 105, `${hk.gold} or, ${hk.xp} xp`);
-    check('Guerrier : +8 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 33, `${wr.gold} or, ${wr.xp} xp`);
+    check('Guerrier : +5 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 30, `${wr.gold} or, ${wr.xp} xp`);
     check('les attaques des Serpents repoussées sont comptées', (await me('Bleu1')).stats.serpents_repelled === 1 && (await me('Bleu2')).stats.serpents_repelled === 1);
 
     // ---------- 8b. Contre-attaque : insaisissable et bonus d'attaque (les attaques échouent toujours ici)
@@ -631,11 +631,11 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
       for (const n of ['Rouge1', 'Rouge2', 'Rouge3', 'Rouge4']) { const x = await clients[n]('/move', { to: 'varley' }); out[n] = x.d.free ? 'gratuit' : 'payant'; }
       return out;
     };
-    let mv = await moves({ TEST_MOVE_ROLL: '0.19' });
-    check('tirage à 19 % : Chevalier pégase (20 %) et Chevalier faucon (35 %) se déplacent gratuitement, pas le Soldat',
+    let mv = await moves({ TEST_MOVE_ROLL: '0.11' });
+    check('tirage à 11 % : Chevalier pégase (12 %) et Chevalier faucon (25 %) se déplacent gratuitement, pas le Soldat',
       mv.Rouge1 === 'payant' && mv.Rouge2 === 'gratuit' && mv.Rouge4 === 'gratuit', JSON.stringify(mv));
-    mv = await moves({ TEST_MOVE_ROLL: '0.59' });
-    check('tirage à 59 % : seul le Chevalier faucon qui a le Chevalier pégase (20 + 35 + 5 = 60 %) est gratuit',
+    mv = await moves({ TEST_MOVE_ROLL: '0.41' });
+    check('tirage à 41 % : seul le Chevalier faucon qui a le Chevalier pégase (12 + 25 + 5 = 42 %) est gratuit',
       mv.Rouge2 === 'payant' && mv.Rouge3 === 'gratuit' && mv.Rouge4 === 'payant', JSON.stringify(mv));
   } catch (e) {
     failures += 1;

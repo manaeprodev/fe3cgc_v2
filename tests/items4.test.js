@@ -99,6 +99,53 @@ function battle(territory, attacker, defender, contribs, endsIn = -1000) {
     const ded = row("SELECT status, territory, retreat_until FROM generals WHERE gid = 'dedue'");
     check('Dedue à 0 PV : il se replie au lieu de mourir', r.s === 200 && r.d.used.strike.ko && ded.status === 'alive' && ded.territory !== 'rowe' && ded.retreat_until > Date.now(), JSON.stringify([r.d.error, r.d.used?.strike?.ko, ded]));
 
+    console.log('# Dé pipé');
+    give('Rouge1', 'lowblow', 6); give('Rouge1', 'die', 2); give('Rouge1', 'strength');
+    place('Rouge1', 'rowe'); place('Bleu1', 'rowe');
+    r = await C.Rouge1('/item/use', { item: 'die' });
+    check('Dé pipé activé', r.s === 200 && r.d.used.die === true, JSON.stringify(r.d));
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('coup critique garanti (×2)', r.s === 200 && r.d.used.strike.crit && r.d.used.strike.loaded && r.d.used.strike.hp === first * 2, JSON.stringify(r.d.used?.strike));
+    place('Bleu1', 'rowe');
+    await C.Rouge1('/item/use', { item: 'die' }); await C.Rouge1('/item/use', { item: 'strength' });
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('Dé pipé + Goutte de force : ×4', r.s === 200 && r.d.used.strike.hp === first * 4, JSON.stringify(r.d.used?.strike));
+    place('Bleu1', 'rowe');
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('… puis plus de critique garanti', r.s === 200 && !r.d.used.strike.crit && r.d.used.strike.hp === first, JSON.stringify(r.d.used?.strike));
+
+    console.log('# Miroir');
+    place('Rouge1', 'rowe'); place('Bleu1', 'rowe');
+    give('Bleu1', 'mirror');
+    r = await C.Bleu1('/item/use', { item: 'mirror' });
+    check('Miroir activé', r.s === 200 && r.d.used.mirror === true, JSON.stringify(r.d));
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('le Strike down! est renvoyé : Bleu1 ne perd rien, Rouge1 encaisse', r.s === 200 && r.d.used.strike.mirrored === first && hpOf('Bleu1') === 30 && hpOf('Rouge1') === 30 - first, JSON.stringify([r.d.used?.strike, hpOf('Bleu1'), hpOf('Rouge1')]));
+    check('… Bleu1 est prévenu', !!row("SELECT 1 FROM notifications WHERE user_id = ? AND type = 'mirror_saved'", uid('Bleu1')));
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('… une seule fois', r.s === 200 && !r.d.used.strike.mirrored && hpOf('Bleu1') === 30 - first, JSON.stringify(r.d.used?.strike));
+
+    console.log('# Fumigène');
+    place('Rouge1', 'rowe'); place('Bleu1', 'rowe');
+    give('Bleu1', 'smoke');
+    r = await C.Bleu1('/item/use', { item: 'smoke' });
+    check('Fumigène activé', r.s === 200 && r.d.used.smokeUntil > Date.now(), JSON.stringify(r.d));
+    inv = (await C.Rouge1('/inventory')).d;
+    check('Bleu1 ne peut plus être ciblé', !inv.targets.lowblow.some((x) => x.value === 'Bleu1'), JSON.stringify(inv.targets.lowblow));
+    r = await C.Rouge1('/item/use', { item: 'lowblow', target: 'Bleu1' });
+    check('… Coup bas refusé', r.s === 409 && r.d.error === 'lowblow_target', JSON.stringify(r.d));
+    run("UPDATE player_events SET count = 0 WHERE event = 'item_smoke_until'");
+
+    console.log('# Pansement');
+    place('Rouge1', 'rowe', 10);
+    run('UPDATE characters SET gold = 1000 WHERE user_id = ?', uid('Rouge1'));
+    inv = (await C.Rouge1('/inventory')).d;
+    check('Pansement en boutique à 150 or', inv.shop.some((x) => x.id === 'bandage' && x.price === 150 && !x.overdrive), JSON.stringify(inv.shop.filter((x) => !x.weapon).map((x) => [x.id, x.price])));
+    r = await C.Rouge1('/shop/buy', { item: 'bandage' });
+    check('… acheté', r.s === 200, JSON.stringify(r.d.error));
+    r = await C.Rouge1('/item/use', { item: 'bandage' });
+    check('… rend 5 PV', r.s === 200 && r.d.used.hp === 5 && hpOf('Rouge1') === 15, JSON.stringify([r.d.used, hpOf('Rouge1')]));
+
     console.log('# Sortie de secours');
     place('Rouge1', 'rowe'); place('Bleu1', 'rowe');
     run("UPDATE territories SET faction = 'rouge' WHERE id = 'rowe'"); battle('rowe', 'bleue', 'rouge', [['Bleu1', 'attack', 'bleue'], ['Rouge1', 'defense', 'rouge']]); // attaque ratée (tirage forcé)

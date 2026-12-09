@@ -1152,7 +1152,20 @@
   "inv.noLowBlow": "No enemy on your territory",
   "error.lowblow_target": "Pick an enemy on your territory.",
   "flash.strikeBoosted": "Strength Drop: double damage!",
-  "journal.low_blow": "{pseudo} lands a low blow on {target} at {territory}!",
+  "journal.low_blow": "{pseudo} lands a sucker punch on {target} at {territory}!",
   "notif.ejected.title": "Emergency Exit",
-  "notif.ejected.body": "Defeat at {territory}: your Emergency Exit pulled you back to {to} at once."
+  "notif.ejected.body": "Defeat at {territory}: your Emergency Exit pulled you back to {to} at once.",
+  "inv.usedMirror": "{name}: the next Strike down! you take will be sent back.",
+  "inv.usedSmoke": "{name}: nobody can Strike you down! for 1 hour.",
+  "inv.usedDie": "{name}: your next Strike down! will be a critical hit.",
+  "flash.strikeMirrored": "{name} had a Mirror: you take {hp} HP!",
+  "notif.mirror_saved.title": "Mirror",
+  "notif.mirror_saved.body": "Your Mirror sent back {pseudo}'s Strike down!: {hp} HP for them, nothing for you.",
+  "perk.revanche": "Revenge: your faction is behind on all-time points. Combat actions ×{n}, and +{hp}% faction points at campaign end.",
+  "perk.hegemony": "Hegemony: your faction leads all-time points. -{n}% power.",
+  "result.part.revanche": "Revenge",
+  "inv.left": "{n}/{max} left this campaign",
+  "error.shop_limit": "Limit reached: this item can only be bought 3 times per campaign.",
+  "error.gen_heal_limit": "This general has already been healed twice this campaign and cannot be healed again (lords excepted).",
+  "error.rest_cooldown": "You already rested less than 2 hours ago: fatigue only goes down once every 2 hours."
 }

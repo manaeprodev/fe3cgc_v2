@@ -27,7 +27,8 @@
     "renownGrowth": 1.1,
     "levelUpGold": 100,
     "levelUpRefill": true,
-    "renameGold": 750
+    "renameGold": 750,
+    "levelUpRefillHours": 6
   },
   "rules": [
     {
@@ -466,12 +467,12 @@
       "effects": [
         {
           "kind": "freeMove",
-          "pct": 20
+          "pct": 12
         }
       ],
       "effectText": {
-        "fr": "20 % de chances de ne pas consommer d'action lors d'un déplacement.",
-        "en": "20% chance not to spend an action when moving."
+        "fr": "12 % de chances de ne pas consommer d'action lors d'un déplacement.",
+        "en": "12% chance not to spend an action when moving."
       },
       "weapons": {
         "primary": "lance",
@@ -564,12 +565,12 @@
       "effects": [
         {
           "kind": "conquestGold",
-          "pct": 8
+          "pct": 5
         }
       ],
       "effectText": {
-        "fr": "Gagne +8 % d'or quand une attaque réussit.",
-        "en": "Earns +8% gold when an attack succeeds."
+        "fr": "Gagne +5 % d'or quand une attaque réussit.",
+        "en": "Earns +5% gold when an attack succeeds."
       },
       "weapons": {
         "primary": "axe",
@@ -875,11 +876,16 @@
         {
           "kind": "actionStock",
           "plus": 1
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": -5
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire.",
-        "en": "Gains one extra action slot."
+        "fr": "Gagne un stock d'action supplémentaire, mais -5 % de puissance en attaque.",
+        "en": "Gains one extra action slot, but -5% attack power."
       },
       "weapons": {
         "primary": "axe",
@@ -940,16 +946,16 @@
       "effects": [
         {
           "kind": "renownPerWin",
-          "xp": 8
+          "xp": 5
         },
         {
           "kind": "hpOnWin",
-          "pts": 2
+          "pts": 1
         }
       ],
       "effectText": {
-        "fr": "Gagne +8 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 2 PV après chaque victoire.",
-        "en": "Earns +8 extra renown for each battle won. Second wind: recovers 2 HP after each victory."
+        "fr": "Gagne +5 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 1 PV après chaque victoire.",
+        "en": "Earns +5 extra renown for each battle won. Second wind: recovers 1 HP after each victory."
       },
       "weapons": {
         "primary": "axe",
@@ -1287,7 +1293,7 @@
       "effects": [
         {
           "kind": "freeMove",
-          "pct": 35,
+          "pct": 25,
           "bonusIfLineage": {
             "class": "pegasus-knight",
             "pct": 5
@@ -1295,8 +1301,8 @@
         }
       ],
       "effectText": {
-        "fr": "35 % de chances de ne pas consommer d'action lors des déplacements. Avec {c:pegasus-knight} dans son arbre de classes, les bonus s'additionnent et gagnent 5 % de plus : 70 % au total.",
-        "en": "35% chance of not spending an action when moving. With {c:pegasus-knight} in its class tree, the bonuses add up and gain 5% more: 70% in total."
+        "fr": "25 % de chances de ne pas consommer d'action lors des déplacements. Avec {c:pegasus-knight} dans son arbre de classes, les bonus s'additionnent et gagnent 5 % de plus : 42 % au total.",
+        "en": "25% chance of not spending an action when moving. With {c:pegasus-knight} in its class tree, the bonuses add up and gain 5% more: 42% in total."
       },
       "weapons": {
         "primary": "lance",
@@ -1327,12 +1333,12 @@
         {
           "kind": "actionStock",
           "plus": 1,
-          "regenMinutes": 9
+          "regenMinutes": 9.5
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 minutes au lieu de 10.",
-        "en": "Gains one extra action slot and actions recharge in 9 minutes instead of 10."
+        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 min 30 au lieu de 10.",
+        "en": "Gains one extra action slot and actions recharge in 9 min 30 instead of 10."
       },
       "weapons": {
         "primary": "axe",
@@ -3023,7 +3029,8 @@
         "strike": {
           "vsGeneral": 1.5,
           "byGeneral": 1
-        }
+        },
+        "maxHeals": 2
       },
       "strikeDown": 6,
       "strikeCrit": {
@@ -3043,10 +3050,11 @@
         "powerPct": 8,
         "powerMax": 40,
         "exhaustLevel": 2,
-        "exhaustAfterHours": 6,
+        "exhaustAfterHours": 3,
         "exhaustedHours": 18,
         "exhaustedPowerPct": 90,
-        "restExhaustHours": 1
+        "restExhaustHours": 1,
+        "restEveryHours": 2
       },
       "winOdds": {
         "points": [
@@ -3105,6 +3113,18 @@
       "share": 0.75,
       "max": 3,
       "activeDays": 3
+    },
+    "revanche": {
+      "powerShare": 0.75,
+      "powerMax": 2,
+      "pointsShare": 0.5,
+      "pointsMax": 0.5,
+      "floorPct": 10,
+      "leadPct": 5,
+      "hegemonyShare": 1,
+      "hegemonyMax": 0.25,
+      "totalMax": 4,
+      "xpMalusFactor": 2
     }
   },
   "daily": {
@@ -6086,7 +6106,11 @@
       "antidote": 6,
       "strength": 5,
       "eject": 5,
-      "lowblow": 1
+      "lowblow": 1,
+      "bandage": 10,
+      "smoke": 4,
+      "die": 4,
+      "mirror": 1
     },
     "shopOverdriveDiscountPct": 50,
     "list": [
@@ -6102,7 +6126,8 @@
         "description": {
           "fr": "Rend 10 PV.",
           "en": "Restores 10 HP."
-        }
+        },
+        "campaignLimit": 3
       },
       {
         "id": "concoction",
@@ -6116,7 +6141,8 @@
         "description": {
           "fr": "Rend 20 PV.",
           "en": "Restores 20 HP."
-        }
+        },
+        "campaignLimit": 3
       },
       {
         "id": "adrenaline",
@@ -6415,7 +6441,8 @@
         "description": {
           "fr": "Guérit le poison.",
           "en": "Cures poison."
-        }
+        },
+        "campaignLimit": 3
       },
       {
         "id": "eau-de-vie",
@@ -6439,7 +6466,7 @@
         "rare": true,
         "name": {
           "fr": "Coup bas",
-          "en": "Low Blow"
+          "en": "Sucker Punch"
         },
         "description": {
           "fr": "Strike down! immédiat sur un joueur ou un général ennemi présent sur ton territoire, même sans bataille gagnée. Tous les bonus et malus de Strike down! comptent.",
@@ -6474,6 +6501,63 @@
           "en": "On your next defeat, you retreat at once to a neighbouring allied territory (or your capital): nobody can Strike you down!"
         },
         "overdrivePrice": 1100
+      },
+      {
+        "id": "mirror",
+        "icon": "assets/items/mirror.svg",
+        "mirror": true,
+        "rare": true,
+        "name": {
+          "fr": "Miroir",
+          "en": "Mirror"
+        },
+        "description": {
+          "fr": "Le prochain Strike down! que tu subis (joueur, Coup bas ou général) est entièrement renvoyé à celui qui frappe : tu ne perds rien.",
+          "en": "The next Strike down! you take (player, Sucker Punch or general) is sent back in full to the striker: you lose nothing."
+        },
+        "overdrivePrice": 2800
+      },
+      {
+        "id": "smoke",
+        "icon": "assets/items/smoke.svg",
+        "smokeHours": 1,
+        "name": {
+          "fr": "Fumigène",
+          "en": "Smoke Bomb"
+        },
+        "description": {
+          "fr": "Pendant 1 h, personne ne peut te Strike down!, ni par Coup bas, ni un général.",
+          "en": "For 1 hour, nobody can Strike you down!, not even with a Sucker Punch, nor a general."
+        },
+        "overdrivePrice": 900
+      },
+      {
+        "id": "die",
+        "icon": "assets/items/die.svg",
+        "loadedDie": true,
+        "name": {
+          "fr": "Dé pipé",
+          "en": "Loaded Die"
+        },
+        "description": {
+          "fr": "Ton prochain Strike down! est un coup critique garanti (sauf contre une classe robuste). Se combine avec la Goutte de force.",
+          "en": "Your next Strike down! is a guaranteed critical hit (except against a sturdy class). Stacks with the Strength Drop."
+        },
+        "overdrivePrice": 800
+      },
+      {
+        "id": "bandage",
+        "icon": "assets/items/bandage.svg",
+        "hp": 5,
+        "price": 150,
+        "name": {
+          "fr": "Pansement",
+          "en": "Bandage"
+        },
+        "description": {
+          "fr": "Rend 5 PV.",
+          "en": "Restores 5 HP."
+        }
       }
     ],
     "treasures": {
@@ -6500,7 +6584,10 @@
           "fertilizer": 8,
           "antidote": 8,
           "strength": 8,
-          "eject": 8
+          "eject": 8,
+          "bandage": 14,
+          "smoke": 6,
+          "die": 6
         }
       },
       "rare": {
@@ -6520,7 +6607,8 @@
           "hammer": 12,
           "flag": 14,
           "poison": 12,
-          "lowblow": 12
+          "lowblow": 12,
+          "mirror": 10
         },
         "pool": {
           "concoction": 20,
@@ -6543,7 +6631,10 @@
           "eau-de-vie": 2,
           "strength": 8,
           "eject": 6,
-          "lowblow": 3
+          "lowblow": 3,
+          "smoke": 6,
+          "die": 6,
+          "mirror": 3
         }
       },
       "perSpawn": 2,
@@ -6653,7 +6744,9 @@
           "antidote": 8,
           "eau-de-vie": 4
         }
-      }
+      },
+      "rarePerGap": 0.5,
+      "rareMax": 0.75
     },
     "pointsBehindPct": 70,
     "campaignEnd": {
@@ -9916,11 +10009,107 @@
   ],
   "patches": [
     {
+      "id": "4.4",
+      "date": "2026-12-08",
+      "title": {
+        "fr": "Patch 4.4 : la revanche",
+        "en": "Patch 4.4: revenge"
+      },
+      "intro": {
+        "fr": "Les factions qui accumulent les victoires campagne après campagne paient leur domination ; celles qui sont derrière au total des points frappent plus fort et marquent plus.",
+        "en": "Factions that pile up wins campaign after campaign now pay for it; those behind on all-time points hit harder and score more."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Revanche et Hégémonie",
+            "en": "Revenge and Hegemony"
+          },
+          "items": [
+            {
+              "fr": "Tout se calcule sur les points cumulés de toutes les campagnes. Écart = points de la faction en tête ÷ tes points − 1.",
+              "en": "Everything uses all-time points from every campaign. Gap = points of the leading faction ÷ your points − 1."
+            },
+            {
+              "fr": "Revanche (factions derrière) : actions de combat ×(1 + 0,75 × écart), jusqu'à ×2, en plus de la Résistance.",
+              "en": "Revenge (factions behind): combat actions ×(1 + 0.75 × gap), up to ×2, on top of Resistance."
+            },
+            {
+              "fr": "Revanche, en fin de campagne : +50 % de l'écart en points de faction, jusqu'à +50 %. Une faction derrière peut ainsi gagner une campagne avec moins de territoires.",
+              "en": "Revenge, at campaign end: +50% of the gap in faction points, up to +50%. A faction behind can now win a campaign with fewer territories."
+            },
+            {
+              "fr": "Hégémonie (la faction en tête au cumul, avec au moins 5 % d'avance sur la deuxième) : -1 % de puissance par point d'avance en %, jusqu'à -25 %.",
+              "en": "Hegemony (the all-time leader, at least 5% ahead of the second): -1% power per % of lead, down to -25%."
+            },
+            {
+              "fr": "Exemple avec les totaux actuels (Lions 894, Aigles 791, Cerfs 580, Loups 119) : Lions -13 % ; Aigles ×1,10 et +7 % de points ; Cerfs ×1,41 et +27 % ; Loups ×2 et +50 %. Le tout se cumule avec la Résistance (×4 au plus).",
+              "en": "Example with current totals (Lions 894, Eagles 791, Deer 580, Wolves 119): Lions -13%; Eagles ×1.10 and +7% points; Deer ×1.41 and +27%; Wolves ×2 and +50%. All of it stacks with Resistance (×4 max)."
+            },
+            {
+              "fr": "Tes bonus et malus apparaissent dans ton profil, et le bonus de points dans le bilan de fin de campagne.",
+              "en": "Your bonuses and maluses show in your profile, and the points bonus in the campaign results."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4.3",
+      "date": "2026-12-08",
+      "title": {
+        "fr": "Patch 4.3 : miroirs et fumée",
+        "en": "Patch 4.3: mirrors and smoke"
+      },
+      "intro": {
+        "fr": "De quoi parer les Strike down!, ou réussir le sien.",
+        "en": "Ways to parry a Strike down!, or land your own."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Nouveaux objets",
+            "en": "New items"
+          },
+          "items": [
+            {
+              "fr": "Miroir (rare) : le prochain Strike down! que tu subis (joueur, Coup bas ou général) est entièrement renvoyé à celui qui frappe, et tu ne perds rien. Boutique de l'Overdrive (2 800 or) et coffres rares.",
+              "en": "Mirror (rare): the next Strike down! you take (player, Sucker Punch or general) is sent back in full to the striker, and you lose nothing. Overdrive shop (2,800 gold) and rare chests."
+            },
+            {
+              "fr": "Fumigène : pendant 1 h, personne ne peut te Strike down!, ni par Coup bas, ni un général. Boutique de l'Overdrive (900 or) et coffres.",
+              "en": "Smoke Bomb: for 1 hour, nobody can Strike you down!, not even with a Sucker Punch, nor a general. Overdrive shop (900 gold) and chests."
+            },
+            {
+              "fr": "Dé pipé : ton prochain Strike down! est un coup critique garanti (sauf contre une classe robuste) ; avec une Goutte de force, ça fait très mal. Boutique de l'Overdrive (800 or) et coffres.",
+              "en": "Loaded Die: your next Strike down! is a guaranteed critical hit (except against a sturdy class); with a Strength Drop, it really hurts. Overdrive shop (800 gold) and chests."
+            },
+            {
+              "fr": "Pansement : rend 5 PV, pour 150 or en boutique (aussi dans les coffres).",
+              "en": "Bandage: restores 5 HP, 150 gold in the shop (also in chests)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Divers",
+            "en": "Misc"
+          },
+          "items": [
+            {
+              "fr": "En anglais, le Coup bas s'appelle désormais « Sucker Punch ».",
+              "en": "The Low Blow is now called \"Sucker Punch\"."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "4.2",
       "date": "2026-12-08",
       "title": {
         "fr": "Patch 4.2 : les coups bas",
-        "en": "Patch 4.2: low blows"
+        "en": "Patch 4.2: sucker punches"
       },
       "intro": {
         "fr": "Trois nouveaux objets pour frapper fort, ou filer à temps.",
@@ -9935,11 +10124,11 @@
           "items": [
             {
               "fr": "Coup bas (rare) : Strike down! immédiat sur un joueur ou un général ennemi présent sur ton territoire, même sans bataille gagnée. Tous les bonus et malus de Strike down! comptent. Un général mis à 0 PV se replie. Boutique de l'Overdrive (2 400 or) et coffres rares.",
-              "en": "Low Blow (rare): an immediate Strike down! on an enemy player or general on your territory, even without a won battle. Every Strike down! bonus and malus applies. A general brought to 0 HP retreats. Overdrive shop (2,400 gold) and rare chests."
+              "en": "Sucker Punch (rare): an immediate Strike down! on an enemy player or general on your territory, even without a won battle. Every Strike down! bonus and malus applies. A general brought to 0 HP retreats. Overdrive shop (2,400 gold) and rare chests."
             },
             {
               "fr": "Goutte de force : ton prochain Strike down! (ou Coup bas) inflige deux fois plus de dégâts. Boutique de l'Overdrive (700 or) et coffres.",
-              "en": "Strength Drop: your next Strike down! (or Low Blow) deals twice the damage. Overdrive shop (700 gold) and chests."
+              "en": "Strength Drop: your next Strike down! (or Sucker Punch) deals twice the damage. Overdrive shop (700 gold) and chests."
             },
             {
               "fr": "Sortie de secours : à ta prochaine défaite, tu te replies tout de suite vers un territoire allié voisin, sans laisser le temps à l'ennemi de te Strike down! Boutique de l'Overdrive (1 100 or) et coffres.",

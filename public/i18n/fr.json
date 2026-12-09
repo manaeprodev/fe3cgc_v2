@@ -1159,5 +1159,18 @@
   "flash.strikeBoosted": "Goutte de force : dégâts doublés !",
   "journal.low_blow": "{pseudo} porte un coup bas à {target} à {territory} !",
   "notif.ejected.title": "Sortie de secours",
-  "notif.ejected.body": "Défaite à {territory} : ta Sortie de secours t'a replié aussitôt à {to}."
+  "notif.ejected.body": "Défaite à {territory} : ta Sortie de secours t'a replié aussitôt à {to}.",
+  "inv.usedMirror": "{name} : le prochain Strike down! que tu subis sera renvoyé.",
+  "inv.usedSmoke": "{name} : personne ne peut te Strike down! pendant 1 h.",
+  "inv.usedDie": "{name} : ton prochain Strike down! sera un coup critique.",
+  "flash.strikeMirrored": "{name} avait un Miroir : tu encaisses {hp} PV !",
+  "notif.mirror_saved.title": "Miroir",
+  "notif.mirror_saved.body": "Ton Miroir a renvoyé le Strike down! de {pseudo} : {hp} PV pour lui, rien pour toi.",
+  "perk.revanche": "Revanche : ta faction est derrière au total des points de toutes les campagnes. Actions de combat ×{n}, et +{hp} % de points de faction en fin de campagne.",
+  "perk.hegemony": "Hégémonie : ta faction domine le total des points de toutes les campagnes. -{n} % de puissance.",
+  "result.part.revanche": "Revanche",
+  "inv.left": "Encore {n}/{max} cette campagne",
+  "error.shop_limit": "Limite atteinte : cet objet ne s'achète que 3 fois par campagne.",
+  "error.gen_heal_limit": "Ce général a déjà été soigné 2 fois cette campagne : il ne peut plus l'être (sauf les seigneurs).",
+  "error.rest_cooldown": "Tu t'es déjà reposé il y a moins de 2 heures : la fatigue ne baisse qu'une fois toutes les 2 heures."
 }

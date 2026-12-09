@@ -266,6 +266,7 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     const exAfter = row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until;
     check(`repos : -${F.restExhaustHours} h d'exténuation`, r.s === 200 && Math.abs(exUntil - exAfter - F.restExhaustHours * H) < 1000 && (r.d.relFx || []).some((x) => x.kind === 'restExhausted'), JSON.stringify([r.s, r.d.error, exUntil - exAfter, r.d.relFx]));
     run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() + H / 2, uid('Bleu1'));
+    run("DELETE FROM player_events WHERE event = 'rest_fatigue_at'"); // patch 4.5 : un repos efficace toutes les 2 h
     r = await C.Bleu1('/act', { action: 'rest' });
     check('repos dans la dernière heure : exténuation terminée', r.s === 200 && !row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until, JSON.stringify([r.s, r.d.error]));
     run('DELETE FROM battles WHERE resolved_at IS NULL');

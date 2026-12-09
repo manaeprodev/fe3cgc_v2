@@ -1144,7 +1144,7 @@ module.exports = function createCampaign(ctx) {
   // Coup bas : joueurs et généraux ennemis présents sur mon territoire, frappables tout de suite.
   function lowBlowTargets(userId, ps, side) {
     if (!hpOn() || !ps || ps.status !== 'alive' || !ps.territory) return [];
-    const players = q.playersHereAny.all(ps.territory).filter((r) => r.user_id !== userId && effFaction(r.user_id) && effFaction(r.user_id) !== side).map((r) => ({ value: r.pseudo, label: r.pseudo }));
+    const players = q.playersHereAny.all(ps.territory).filter((r) => r.user_id !== userId && effFaction(r.user_id) && effFaction(r.user_id) !== side && !smoked(r.user_id)).map((r) => ({ value: r.pseudo, label: r.pseudo }));
     const gens = q.generals.all().filter((g) => g.status === 'alive' && g.territory === ps.territory && GEN.has(g.gid) && g.faction && g.faction !== side).map((g) => ({ value: `g:${g.gid}`, label: GEN.get(g.gid).name, general: true }));
     return [...players, ...gens];
   }
@@ -1152,6 +1152,9 @@ module.exports = function createCampaign(ctx) {
   // Prix en boutique : moitié prix pendant l'Overdrive pour les factions en Overdrive+ (minoritaires, coalition).
   // Engagé dans une bataille : action d'attaque ou de défense en cours sur le territoire où l'on se trouve.
   const inCombat = (userId, t = Date.now()) => { const ps = q.state.get(userId); return !!ps && ps.status === 'alive' && !!ps.territory && q.myEngagements.get(userId, ps.territory, t).n > 0; };
+  // Patch 4.5 : achats limités par campagne (objet.campaignLimit), compteur propre à la campagne en cours.
+  const shopKey = (id) => `shop_${id}_c${currentCampaign().id}`;
+  const shopBought = (userId, id) => (ctx.statOf ? ctx.statOf(userId, shopKey(id)) : 0);
   function shopOf(userId, t = Date.now()) {
     const cut = overdriveOf(userId, t) === 'plus' ? IT.shopOverdriveDiscountPct || 0 : 0;
     const regular = IT.list.filter((x) => x.price > 0).map((x) => ({ id: x.id, base: x.price, price: Math.round(x.price * (1 - cut / 100)), discountPct: cut }));
@@ -1167,7 +1170,12 @@ module.exports = function createCampaign(ctx) {
       ...(config.weapons || []).filter((w) => w.price > 0).map((w) => ({ id: w.id, weapon: true, base: w.price, price: Math.round(w.price * (1 - cut / 100)), discountPct: cut })),
       ...(overdriveOf(userId, t) ? (config.weapons || []).filter((w) => w.overdrivePrice > 0).map((w) => ({ id: w.id, weapon: true, base: w.overdrivePrice, price: Math.round(w.overdrivePrice * (1 - cut / 100)), discountPct: cut, overdrive: true })) : []),
     ];
-    const list = [...regular, ...keepSecret, ...od.filter((x) => !keptIds.has(x.id)), ...weapons];
+    const list = [...regular, ...keepSecret, ...od.filter((x) => !keptIds.has(x.id)), ...weapons].map((x) => {
+      const cap = !x.weapon && ITEM.get(x.id)?.campaignLimit;
+      if (!cap) return x;
+      const left = Math.max(0, cap - shopBought(userId, x.id));
+      return { ...x, limit: cap, left, ...(left ? {} : { locked: 'shop_limit' }) };
+    });
     return inCombat(userId, t) ? list.map((x) => ({ ...x, locked: 'in_combat' })) : list; // engagé dans une bataille : boutique fermée
   }
   // Brouillard actif sur un territoire (et nettoyé s'il a expiré).
@@ -1226,13 +1234,16 @@ module.exports = function createCampaign(ctx) {
     const ws = warState();
     const live = q.treasuresAll.all(t);
     const rnd = () => (process.env.TEST_TREASURE_ROLL !== undefined ? Number(process.env.TEST_TREASURE_ROLL) : Math.random());
+    const H = history();
     for (const f of disadvantaged()) {
+      if (f === H.leader) continue; // patch 4.5 : aucun coffre pour la faction en tête des points cumulés
+      const rareChance = Math.min(TR.rareMax ?? 0.75, TR.rareChance + (TR.rarePerGap ?? 0) * (H.points.get(f) || 0) / (REV().pointsMax || 1));
       for (let k = 0; k < (TR.perSpawn || 1); k += 1) {
         if (live.filter((x) => x.faction === f && !x.weapon).length >= TR.maxPerFaction) break;
         const spots = TERR.filter((x) => !ANNEX.has(x.id) && ws.owners.get(x.id) === f && !live.some((c) => c.territory === x.id));
         if (!spots.length) break;
         const spot = spots[Math.floor(rnd() * spots.length) % spots.length].id;
-        const rarity = rnd() < TR.rareChance ? 'rare' : 'common';
+        const rarity = rnd() < rareChance ? 'rare' : 'common';
         const until = t + (process.env.TREASURE_LIFE_MS !== undefined ? Number(process.env.TREASURE_LIFE_MS) : TR.hours * 3_600_000);
         q.addTreasure.run(spot, f, rarity, t, until);
         live.push({ territory: spot, faction: f });
@@ -1310,7 +1321,7 @@ module.exports = function createCampaign(ctx) {
       if (c.side !== won) continue;
       const g = q.general.get(c.gid);
       if (!g || g.status !== 'alive' || g.retreat_until > t || !GEN.has(g.gid)) continue;
-      const preys = q.retreatingHere.all(b.territory, t).filter((r) => !hit.has(r.user_id) && effFaction(r.user_id) !== g.faction
+      const preys = q.retreatingHere.all(b.territory, t).filter((r) => !hit.has(r.user_id) && !smoked(r.user_id, t) && effFaction(r.user_id) !== g.faction
         && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser));
       if (!preys.length) break;
       preys.sort((x, y) => playerHp(x.user_id).frac - playerHp(y.user_id).frac);
@@ -1319,11 +1330,12 @@ module.exports = function createCampaign(ctx) {
       q.addStrike.run(b.id, `g:${g.gid}`, tg.user_id, t);
       const tch = q.char.get(tg.user_id);
       const dmg = lessDamage(tg.user_id, Math.max(1, Math.round(((HP.strikeDown || 6) - (isSturdy(tch.class) ? HP.sturdy?.strikeLess ?? 2 : 0)) * GSTRIKE().byGeneral)));
+      const name = GEN.get(g.gid).name;
+      if (mirrorUp(tg.user_id)) { const gh = genHpOf(g); storeGenHp(g, Math.max(1, gh.cur - dmg), gh.max); notify(tg.user_id, 'mirror_saved', { pseudo: name, hp: dmg, territory: b.territory }); continue; } // Miroir
       const h = playerHp(tg.user_id);
       let ko = h.cur - dmg <= 0;
       if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
       else if (!ko) storePlayerHp(tg.user_id, h.cur - dmg, h.max);
-      const name = GEN.get(g.gid).name;
       notify(tg.user_id, 'struck_down', { pseudo: name, hp: Math.min(dmg, h.cur), territory: b.territory, ko, crit: false });
       const ripG = relSum(relBonuses(tg.user_id), 'strikeRiposte'); // Bernadetta : riposte aussi contre un général (jamais mortelle)
       if (ripG) { const gh = genHpOf(g); storeGenHp(g, Math.max(1, gh.cur - Math.max(1, hpUp((Math.min(dmg, h.cur) * ripG) / 100))), gh.max); }
@@ -1344,7 +1356,7 @@ module.exports = function createCampaign(ctx) {
     const loser = b.success ? b.defender : b.attacker;
     const mine = effFaction(userId);
     const list = q.retreatingHere.all(ps.territory, t).filter((r) => r.user_id !== userId && effFaction(r.user_id) !== mine
-      && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser) && !q.struck.get(b.id, userId, r.user_id));
+      && (q.onSide.get(b.id, r.user_id, lost) || effFaction(r.user_id) === loser) && !q.struck.get(b.id, userId, r.user_id) && !smoked(r.user_id, t));
     return { battle: b, list, gens: strikeGenTargets(userId, b, t) };
   }
   const strikeDamage = (userId) => (Number(HP.strikeDown) || 0) + fx.sumOf(effectsOfUser(userId), 'strikeDown', 'hp');
@@ -1657,6 +1669,8 @@ module.exports = function createCampaign(ctx) {
     const rb = relBonuses(userId);
     xp += (relSum(rb, 'xpAll') + (source === 'gather' ? relSum(rb, 'gatherXp') : 0)) / 100;
     if (source === 'daily') { const d = relSum(rb, 'dailyBonus') / 100; gold += d; xp += d; }
+    // Hégémonie (patch 4.5) : la faction en tête des points cumulés gagne moins de renommée.
+    { const H = history(); if (H.hegemon && H.hegemon === effFaction(userId) && !isExile(userId)) xp *= 1 - Math.min(1, H.malus * (REV().xpMalusFactor ?? 1)); }
     // Exil : toutes les ressources gagnées sont réduites (missions comprises), sauf la prime d'exil de fin de campagne.
     if (source !== 'exile' && q.state.get(userId)?.exile_faction) { const m = C.exile.rewardMultiplier ?? 1; gold *= m; xp *= m; }
     // Overdrive+ : or et renommée en plus à chaque gain tiré d'une action.
@@ -1731,7 +1745,14 @@ module.exports = function createCampaign(ctx) {
   function onLevelUp(userId, levels, refill) {
     const ps = q.state.get(userId);
     if (ps && ps.hp_pts != null && hpPerLevel()) q.setHpPts.run(ps.hp_pts + levels * hpPerLevel(), userId);
-    return refill ? refillActions(userId) : 0;
+    if (!refill) return 0;
+    // Patch 4.5 : la réserve n'est remplie qu'une fois toutes les levelUpRefillHours heures (fini l'enchaînement des niveaux bas).
+    const every = (Number(config.player?.levelUpRefillHours) || 0) * HOUR;
+    const t = Date.now();
+    if (every && ctx.statOf && t - ctx.statOf(userId, 'levelup_refill_at') < every) return 0;
+    const n = refillActions(userId);
+    if (n && every && ctx.setStat) ctx.setStat(userId, 'levelup_refill_at', t);
+    return n;
   }
   // Remplit la réserve d'actions jusqu'au maximum (une réserve déjà au-delà, par les missions, est gardée).
   function refillActions(userId) {
@@ -1952,10 +1973,20 @@ module.exports = function createCampaign(ctx) {
     storePlayerHp(uid, after, h.max);
     return after - h.cur;
   }
+  // Patch 4.5 : un général (hors seigneurs) ne peut être soigné que generals.maxHeals fois par campagne, toutes sources confondues.
+  const genHealKey = (gid) => `genheal_${currentCampaign().id}_${gid}`;
+  const genHealCapped = (row) => !(isLord(row) || row.gid === CH.lord || row.gid === CH.immaculate);
+  function genHealsLeft(row) {
+    const max = Number(HP.generals.maxHeals) || 0;
+    if (!max || !genHealCapped(row)) return Infinity;
+    return Math.max(0, max - Number(q.meta.get(genHealKey(row.gid))?.value || 0));
+  }
   function healGeneral(row, pts) {
+    if (genHealsLeft(row) <= 0) return 0;
     const h = genHpOf(row);
     const after = Math.min(h.max, h.cur + hpUp(pts));
     storeGenHp(row, after, h.max);
+    if (after > h.cur && Number(HP.generals.maxHeals) && genHealCapped(row)) q.setMeta.run(genHealKey(row.gid), String(Number(q.meta.get(genHealKey(row.gid))?.value || 0) + 1));
     return after - h.cur;
   }
   // Effets de classe sur les PV (combattants qui ont agi dans la bataille, joueurs et généraux) :
@@ -2188,8 +2219,40 @@ module.exports = function createCampaign(ctx) {
     if (!mine || mine >= top) return 1;
     return Math.min(U.max, 1 + U.share * (top / mine - 1));
   }
+  const baseBonus = (faction) => Math.max(underdogMult(faction), outnumberedPerk(faction));
+  // Puissance d'une faction : Résistance (ou Force du petit nombre) × Revanche × Hégémonie, plafonnée à revanche.totalMax.
   function powerBonus(faction) {
-    return Math.max(underdogMult(faction), outnumberedPerk(faction));
+    const H = history();
+    return Math.min(REV().totalMax, baseBonus(faction) * (H.power.get(faction) || 1) * (1 - (H.hegemon === faction ? H.malus : 0)));
+  }
+  // Revanche et Hégémonie : selon les points cumulés de toutes les campagnes (faction_points).
+  // gap = points du meilleur ÷ mes points − 1 (mes points comptés au moins floorPct % du meilleur).
+  // Revanche (factions derrière) : puissance ×(1 + powerShare × gap) jusqu'à powerMax, et points de fin de campagne +pointsShare × gap jusqu'à pointsMax.
+  // Hégémonie (la faction en tête, avec au moins leadPct % d'avance sur la deuxième) : -hegemonyShare × son avance de puissance, jusqu'à hegemonyMax.
+  const REV = () => ({ powerShare: 0.5, powerMax: 2, pointsShare: 0.5, pointsMax: 0.5, floorPct: 10, leadPct: 5, hegemonyShare: 1, hegemonyMax: 0.25, totalMax: 4, ...(C.revanche || {}) });
+  let histCache = null;
+  function history() {
+    if (histCache && Date.now() - histCache.at < 10_000) return histCache;
+    const K = REV();
+    const pts = new Map(q.points.all().map((r) => [r.faction, r.points]));
+    const fs = [...PLAYABLE];
+    const best = Math.max(0, ...fs.map((f) => pts.get(f) || 0));
+    const power = new Map();
+    const points = new Map();
+    if (best > 0 && process.env.TEST_NO_REVANCHE !== '1') {
+      for (const f of fs) {
+        const gap = best / Math.max(pts.get(f) || 0, (best * K.floorPct) / 100) - 1;
+        if (gap <= 0) continue;
+        power.set(f, Math.min(K.powerMax, 1 + K.powerShare * gap));
+        points.set(f, Math.min(K.pointsMax, K.pointsShare * gap));
+      }
+    }
+    const ranked = fs.map((f) => [f, pts.get(f) || 0]).sort((a, b) => b[1] - a[1]);
+    const lead = ranked.length > 1 && ranked[1][1] > 0 ? ranked[0][1] / ranked[1][1] - 1 : 0;
+    const hegemon = best > 0 && lead * 100 >= K.leadPct && process.env.TEST_NO_REVANCHE !== '1' ? ranked[0][0] : null;
+    const leader = best > 0 && process.env.TEST_NO_REVANCHE !== '1' ? ranked[0][0] : null;
+    histCache = { at: Date.now(), pts, power, points, hegemon, leader, malus: hegemon ? Math.min(K.hegemonyMax, K.hegemonyShare * lead) : 0 };
+    return histCache;
   }
   function outnumberedPerk(faction) {
     const max = perks(faction).outnumberedMax;
@@ -2414,7 +2477,7 @@ module.exports = function createCampaign(ctx) {
     const limit = (HP.generals.healBelowPct || 0) / 100;
     const cands = [];
     for (const g of q.generals.all()) {
-      if (g.status === 'alive' && g.territory === row.territory && g.faction === row.faction && GEN.has(g.gid) && genHpOf(g).frac < limit) cands.push({ frac: genHpOf(g).frac, g });
+      if (g.status === 'alive' && g.territory === row.territory && g.faction === row.faction && GEN.has(g.gid) && genHpOf(g).frac < limit && genHealsLeft(g) > 0) cands.push({ frac: genHpOf(g).frac, g });
     }
     for (const p of q.hpHere.all(row.territory, row.faction)) { const f = playerHp(p.user_id)?.frac ?? 1; if (f < limit) cands.push({ frac: f, p }); }
     if (!cands.length) return false;
@@ -3543,6 +3606,8 @@ module.exports = function createCampaign(ctx) {
         const deaths = regulars.reduce((a, r) => a + r.deaths, 0);
         add('lowDeaths', regulars.length ? e.lowDeaths.max * Math.max(0, 1 - deaths / regulars.length / e.lowDeaths.deathsPerPlayer) : 0);
       }
+      const pre = parts.reduce((a, p) => a + p.points, 0);
+      add('revanche', pre * (history().points.get(f) || 0)); // Revanche : points en plus pour les factions derrière au cumul
       const base = parts.reduce((a, p) => a + p.points, 0);
       // Epimenides ou l'Immaculée abattus par cette faction.
       const mult = Math.round((1 + (q.meta.get(`epi:${f}`) ? G.serpents.pointsBonus || 0 : 0) + (q.meta.get(`immac:${f}`) ? CH.awakening.pointsBonus || 0 : 0)) * 100) / 100;
@@ -4266,8 +4331,11 @@ module.exports = function createCampaign(ctx) {
     if (od) out.push({ type: 'overdrive', level: od, ...odCfg(od), tone: 'buff' });
     if (side && !exiled) {
       const pk = perks(side);
-      if (pk.outnumberedMax) out.push({ type: 'perk', perk: 'outnumbered', n: Math.round(powerBonus(side) * 10) / 10, max: pk.outnumberedMax, tone: 'buff' });
+      if (pk.outnumberedMax) out.push({ type: 'perk', perk: 'outnumbered', n: Math.round(baseBonus(side) * 10) / 10, max: pk.outnumberedMax, tone: 'buff' });
       else if (underdogMult(side) > 1) out.push({ type: 'perk', perk: 'underdog', n: Math.round(underdogMult(side) * 100) / 100, tone: 'buff' });
+      const H = history();
+      if (H.power.get(side)) out.push({ type: 'perk', perk: 'revanche', n: Math.round(H.power.get(side) * 100) / 100, hp: Math.round(H.points.get(side) * 100), tone: 'buff' });
+      if (H.hegemon === side) out.push({ type: 'perk', perk: 'hegemony', n: Math.round(H.malus * 100), hp: Math.round(Math.min(1, H.malus * (REV().xpMalusFactor ?? 1)) * 100), tone: 'debuff' });
       for (const k of ['neverOut', 'autoRetreat', 'freeRevive', 'efficiency']) if (pk[k]) out.push({ type: 'perk', perk: k, tone: 'buff' });
       if (pk.rewardMultiplier > 1) out.push({ type: 'perk', perk: 'rewards', n: pk.rewardMultiplier, tone: 'buff' });
       if (pk.pointsMultiplier > 1) out.push({ type: 'perk', perk: 'points', n: pk.pointsMultiplier, tone: 'buff' });
@@ -4633,8 +4701,9 @@ module.exports = function createCampaign(ctx) {
     const gear = strikeGear(user.id);
     let dmg = 0;
     let crit = false;
+    const loaded = loadedDie(user.id, isSturdy(tg.class)); // Dé pipé : premier coup critique
     for (let i = 0; i < gear.hits; i += 1) {
-      const c = !isSturdy(tg.class) && strikeCrit(gear, tg.user_id);
+      const c = !isSturdy(tg.class) && ((loaded && i === 0) || strikeCrit(gear, tg.user_id));
       crit = crit || c;
       dmg += strikeOn(user.id, tg.user_id, c, gear);
     }
@@ -4642,6 +4711,12 @@ module.exports = function createCampaign(ctx) {
     const boosted = strengthDrop(user.id); // Goutte de force : dégâts doublés
     if (boosted) dmg *= 2;
     if (crit) st(user.id, 'strike_crits');
+    if (mirrorUp(tg.user_id)) { // Miroir : la cible ne perd rien, le frappeur encaisse tout
+      hurtPlayer(user.id, dmg, t);
+      wearWeapon(user.id);
+      notify(tg.user_id, 'mirror_saved', { pseudo: ch.pseudo, hp: dmg, territory: ps.territory });
+      return { target: tg.pseudo, hp: 0, ko: false, crit, hits: gear.hits, poisoned: false, anim: null, mirrored: dmg, boosted, loaded };
+    }
     const h = playerHp(tg.user_id);
     let ko = h.cur - dmg <= 0;
     if (ko && saveFromKo(tg.user_id, h.max, t)) ko = false;
@@ -4673,8 +4748,22 @@ module.exports = function createCampaign(ctx) {
     st(user.id, 'strikes'); // distinction Coupe-gorge
     const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: tg.pseudo, avatar: tg.avatar, faction: effFaction(tg.user_id) }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned, weapon: gear.eq?.weapon.id || null };
     q.addStrikeAnim.run(tg.user_id, JSON.stringify(anim), t); // la victime la verra en direct ou à sa prochaine connexion
-    return { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim, riposte, stolen, reaped, boosted };
+    return { target: tg.pseudo, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned, anim, riposte, stolen, reaped, boosted, loaded };
   }
+  // Dé pipé : le prochain Strike down! (hors classe robuste) est un coup critique ; consommé seulement s'il sert.
+  function loadedDie(uid, sturdy) {
+    if (sturdy || !ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_die')) return false;
+    ctx.setStat(uid, 'item_die', 0);
+    return true;
+  }
+  // Miroir : le prochain Strike down! subi est renvoyé entier à celui qui frappe.
+  function mirrorUp(uid) {
+    if (typeof uid !== 'number' || !ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_mirror')) return false;
+    ctx.setStat(uid, 'item_mirror', 0);
+    return true;
+  }
+  // Fumigène : personne ne peut frapper ce joueur (Strike down!, Coup bas, frappe de général) jusqu'à la fin de l'effet.
+  const smoked = (uid, t = Date.now()) => !!(ctx.statOf && ctx.statOf(uid, 'item_smoke_until') > t);
   // Goutte de force : consommée au prochain Strike down!, qui fait double dégâts.
   function strengthDrop(uid) {
     if (!ctx.statOf || !ctx.setStat || !ctx.statOf(uid, 'item_strength')) return false;
@@ -4709,8 +4798,9 @@ module.exports = function createCampaign(ctx) {
     const gear = strikeGear(user.id);
     let dmg = 0;
     let crit = false;
+    const loaded = loadedDie(user.id, isSturdy(genClass(gid))); // Dé pipé
     for (let i = 0; i < gear.hits; i += 1) {
-      const c = !isSturdy(genClass(gid)) && strikeCrit(gear, `g:${gid}`);
+      const c = !isSturdy(genClass(gid)) && ((loaded && i === 0) || strikeCrit(gear, `g:${gid}`));
       crit = crit || c;
       dmg += strikeOnGeneral(user.id, g, c, gear);
     }
@@ -4735,7 +4825,7 @@ module.exports = function createCampaign(ctx) {
     metric('strikes', 1);
     st(user.id, 'strikes');
     const anim = { attacker: { pseudo: ch.pseudo, avatar: q.profileOf.get(ch.pseudo)?.avatar || null, faction: effFaction(user.id) }, victim: { pseudo: name, avatar: GEN.get(gid).avatar, faction: g.faction, general: true }, hp: Math.min(dmg, h.cur), crit, ko, territory: ps.territory, hits: gear.hits, poisoned: false, weapon: gear.eq?.weapon.id || null };
-    const strike = { target: name, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned: false, anim, general: true, reaped, boosted };
+    const strike = { target: name, hp: Math.min(dmg, h.cur), ko, crit, hits: gear.hits, poisoned: false, anim, general: true, reaped, boosted, loaded };
     if (direct) return strike;
     reply(res, user, { strike });
     return strike;
@@ -5024,14 +5114,19 @@ module.exports = function createCampaign(ctx) {
         const counted = fatigueTimes(user.id, t - FAT().windowHours * HOUR);
         const exUntil = exhaustedUntil(user.id, t);
         if (h.cur >= h.max && !counted.length && !exUntil) throw new HttpError(409, 'rest_useless');
+        // Patch 4.5 : le repos ne retire fatigue et exténuation qu'une fois toutes les restEveryHours heures (fini l'alternance attaque/repos).
+        const restEvery = (Number(FAT().restEveryHours) || 0) * HOUR;
+        const rested = restEvery && ctx.statOf && t - ctx.statOf(user.id, 'rest_fatigue_at') < restEvery;
+        if (rested && h.cur >= h.max) throw new HttpError(409, 'rest_cooldown');
         bonus = spend(ps, t);
         const before = fatigueLevel(user.id, t);
-        if (counted.length) q.setFatigueSince.run(counted[0], user.id); // l'attaque la plus ancienne ne compte plus
+        if ((counted.length || exUntil) && !rested && restEvery && ctx.setStat) ctx.setStat(user.id, 'rest_fatigue_at', t);
+        if (counted.length && !rested) q.setFatigueSince.run(counted[0], user.id); // l'attaque la plus ancienne ne compte plus
         // Linhardt (Sieste) : le repos rend en plus un pourcentage des PV max.
         const restPts = (Number(HP.restHp) || 1) + hpUp(h.max * relSum(relBonuses(user.id), 'restHealPct') / 100);
         const healed = h.cur < h.max ? healPlayer(user.id, restPts) : null;
         relFx.push({ kind: 'rest', hp: healed || 0, from: before, to: fatigueLevel(user.id, t) });
-        if (exUntil) { // exténué : le repos raccourcit l'exténuation
+        if (exUntil && !rested) { // exténué : le repos raccourcit l'exténuation
           const left = exUntil - FAT().restExhaustHours * HOUR;
           q.setExhaustedOnly.run(left > t ? left : 0, user.id);
           relFx.push({ kind: 'restExhausted', h: FAT().restExhaustHours, done: left <= t });
@@ -5059,6 +5154,7 @@ module.exports = function createCampaign(ctx) {
           if (!g || g.status !== 'alive' || g.territory !== here || g.faction !== side || !GEN.has(g.gid)) throw new HttpError(409, 'heal_target');
           const gh = genHpOf(g);
           if (gh.cur >= gh.max) throw new HttpError(409, 'hp_full');
+          if (genHealsLeft(g) <= 0) throw new HttpError(409, 'gen_heal_limit');
           const amount = amountFor(gh.max - gh.cur);
           bonus = spend(ps, t);
           heal = { name: GEN.get(g.gid).name, hp: healGeneral(g, amount), low: gh.cur / gh.max <= 0.25 };
@@ -5286,6 +5382,7 @@ module.exports = function createCampaign(ctx) {
       if (!offer) throw new HttpError(400, 'invalid_item');
       if (offer.locked) throw new HttpError(409, offer.locked);
       if (!pay(user.id, offer.price, 'shop')) throw new HttpError(409, 'not_enough_gold');
+      if (offer.limit && ctx.setStat) ctx.setStat(user.id, shopKey(item), shopBought(user.id, item) + 1);
       if (offer.weapon) { q.addWeapon.run(user.id, item, WEAP.get(item).uses ?? null); ensureWeapons(user.id); } else giveItem(user.id, item);
       reply(res, user, { items: inventoryOf(user.id), shop: shopOf(user.id, t), targets: itemTargets(user.id, t), armory: armoryOf(user.id) });
     },
@@ -5448,6 +5545,27 @@ module.exports = function createCampaign(ctx) {
           : strikePlayerNow({ user, ps, ch, t, tg: q.playersHereAny.all(here).find((r) => r.pseudo === target), exMult });
         journal('low_blow', { pseudo: ch.pseudo, target: strike.target, territory: here, faction: side }, t);
         effect = { strike };
+      } else if (it.mirror) {
+        // Miroir : le prochain Strike down! subi est renvoyé entier.
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        if (ctx.statOf && ctx.statOf(user.id, 'item_mirror')) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_mirror', 1);
+        effect = { mirror: true };
+      } else if (it.smokeHours) {
+        // Fumigène : intouchable au Strike down! pendant un temps.
+        if (!hpOn()) throw new HttpError(409, 'invalid_action');
+        if (smoked(user.id, t)) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        const until = t + hours(it.smokeHours, 'ITEM_SMOKE_MS');
+        if (ctx.setStat) ctx.setStat(user.id, 'item_smoke_until', until);
+        effect = { smokeUntil: until };
+      } else if (it.loadedDie) {
+        // Dé pipé : le prochain Strike down! est un coup critique.
+        if (ctx.statOf && ctx.statOf(user.id, 'item_die')) throw new HttpError(409, 'item_already');
+        q.invTake.run(user.id, item);
+        if (ctx.setStat) ctx.setStat(user.id, 'item_die', 1);
+        effect = { die: true };
       } else if (it.strengthDrop) {
         // Goutte de force : le prochain Strike down! fait double dégâts.
         if (ctx.statOf && ctx.statOf(user.id, 'item_strength')) throw new HttpError(409, 'item_already');
@@ -5559,7 +5677,8 @@ module.exports = function createCampaign(ctx) {
         effect = { endsAt: target };
         if (it.cooldownHours && ctx.setStat) ctx.setStat(user.id, `item_${item}_at`, t);
         // Contrecoup : exténué tout de suite (-90 % de puissance totale), la fatigue repart de zéro.
-        if (it.exhausts && hpOn()) {
+        const leader = history().leader;
+        if (it.exhausts && hpOn() && (!leader || leader === side)) {
           const until = Math.max(Number(q.state.get(user.id)?.exhausted_until || 0), t + FAT().exhaustedHours * HOUR);
           q.setExhausted.run(until, t, user.id);
           effect.exhaustedUntil = until;

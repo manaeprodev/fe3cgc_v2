@@ -1204,6 +1204,7 @@ async function renderMap() {
         setMe(res);
         setMap(res.map);
         if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
+        if (res.strike.mirrored) { flash(t('flash.strikeMirrored', { name: res.strike.target, hp: res.strike.mirrored })); } else
         flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.hits > 1 ? t('flash.strikeTwice') : '', res.strike.poisoned ? t('flash.strikePoison', { name: res.strike.target }) : '', res.strike.riposte ? t('flash.strikeRiposte', { name: res.strike.target, hp: res.strike.riposte }) : '', res.strike.stolen ? t('flash.strikeStolen', { gold: res.strike.stolen }) : '', res.strike.reaped ? t('flash.strikeReaped', res.strike.reaped) : '', res.strike.boosted ? t('flash.strikeBoosted') : ''].filter(Boolean).join(' '));
       } catch (err) {
         if (err.status === 401) return sessionLost();
@@ -2557,7 +2558,7 @@ async function renderInventory() {
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button></div>`)).join('')
       : `<p class="muted small">${esc(t('inv.empty'))}</p>`;
-    const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price || x.locked ? 'disabled' : ''}>${esc(t('inv.buy'))}</button></div>`;
+    const buyBtn = (x) => `<div class="item-side"><b class="item-price">${x.discountPct ? `<s>${fmtNum(x.base)}</s> ` : ''}${fmtNum(x.price)} or</b><button type="button" class="btn compact ghost" data-buy="${esc(x.id)}" ${x.weapon ? 'data-weapon="1"' : ''} ${(state.me.character.gold || 0) < x.price || x.locked ? 'disabled' : ''}>${esc(t('inv.buy'))}</button>${x.limit ? `<small class="muted">${esc(t('inv.left', { n: x.left, max: x.limit }))}</small>` : ''}</div>`;
     // Armes en boutique : icône du type, rareté, et si ta classe la manie.
     const usableNow = new Set(arm.usableTypes || []);
     const weaponCard = (x) => { const w = weaponDef(x.id); if (!w) return ''; return `<div class="item-card weapon-card ${w.rarity !== 'common' ? 'rare' : ''}">${weaponImg(w, 'item-icon')}<div class="item-text"><strong>${esc(loc(w.name))} <span class="pill rar-${w.rarity}">${esc(t(`weap.rarity.${w.rarity}`))}</span>${w.gear || usableNow.has(w.type) ? '' : ` <span class="pill muted">${esc(t('weap.notYours'))}</span>`}</strong><small>${esc(loc(weaponType(w.type)?.name))} · ${esc(loc(w.description))}</small></div>${buyBtn(x)}</div>`; };
@@ -2601,7 +2602,7 @@ async function renderInventory() {
       if (d) detail = `<div class="inv-detail-head"><img class="inv-detail-img" src="${esc(d.icon)}" alt=""><div><strong>${esc(itemName(x.id))}</strong><div>${d.rare ? `<span class="pill rare-pill">${esc(t('inv.rare'))}</span> ` : ''}<span class="pill">×${x.qty}</span></div></div></div><p class="small">${esc(loc(d.description))}</p>${x.readyAt ? `<p class="muted small">${withTimer('inv.readyIn', {}, x.readyAt)}</p>` : ''}<div class="row">${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button>${x.sell != null ? `<button type="button" class="btn compact ghost" data-sell-item="${esc(x.id)}">${esc(t('inv.sell', { gold: fmtNum(x.sell) }))}</button>` : ''}</div>`;
       if (d) hasDetail = true;
     }
-    view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}${data.shop.some((x) => x.locked) ? `<p class="note">\u{2694}\uFE0F ${esc(t('inv.shopLocked'))}</p>` : ''}
+    view.innerHTML = panelHead(`\u{1F392} ${t('inv.title')}`) + `${note ? `<p class="note">${esc(note)}</p>` : ''}${data.shop.some((x) => x.locked === 'in_combat') ? `<p class="note">\u{2694}\uFE0F ${esc(t('inv.shopLocked'))}</p>` : ''}
       ${data.shop.some((x) => x.secret) ? `<section class="card secret-shop"><h2>\u{1F319} ${esc(t('inv.secretShop'))}</h2><p class="small muted">${esc(t('inv.secretHint'))}</p><div class="item-list">${data.shop.filter((x) => x.secret).map(shopRow).join('')}</div></section>` : ''}
       ${odShop.length ? `<details class="card od-shop"><summary><h2>\u{26A1} ${esc(t('inv.odShop'))} <small class="muted">(${odShop.length})</small></h2></summary><p class="small muted">${esc(t('inv.odHint'))}</p>${odShop.some((x) => x.discountPct) ? `<p class="small note">${esc(t('inv.discount', { n: odShop[0].discountPct }))}</p>` : ''}<div class="item-list">${odShop.map(shopRow).join('')}</div></details>` : ''}
       <section class="card eq-card"><h2>${esc(t('weap.equipment'))}</h2>
@@ -2637,8 +2638,12 @@ async function renderInventory() {
     view.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => act('/item/use', { item: b.dataset.use, target: view.querySelector(`[data-target-for="${b.dataset.use}"]`)?.value }, (res) => {
       const u = res.used;
       const n = itemName(u.item);
+      if (u.strike?.mirrored) return t('flash.strikeMirrored', { name: u.strike.target, hp: u.strike.mirrored });
       if (u.strike) { if (u.strike.anim) playStrikeAnim(u.strike.anim, false); return [t(u.strike.ko ? 'inv.usedLowBlowKo' : 'inv.usedLowBlow', { name: n, target: u.strike.target, hp: u.strike.hp }), u.strike.crit ? t('flash.strikeCrit', { name: u.strike.target, hp: u.strike.hp }) : '', u.strike.boosted ? t('flash.strikeBoosted') : '', u.strike.riposte ? t('flash.strikeRiposte', { name: u.strike.target, hp: u.strike.riposte }) : ''].filter(Boolean).join(' '); }
       if (u.strength) return t('inv.usedStrength', { name: n });
+      if (u.mirror) return t('inv.usedMirror', { name: n });
+      if (u.smokeUntil) return t('inv.usedSmoke', { name: n });
+      if (u.die) return t('inv.usedDie', { name: n });
       if (u.eject) return t('inv.usedEject', { name: n });
       if (u.poisoned != null) return t('inv.usedPoison', { name: n, n: u.poisoned });
       if (u.cured) return t('inv.usedAntidote', { name: n });

@@ -166,6 +166,22 @@ const freeOf = (f, skip = []) => MAP.territories.filter((t) => t.faction === f &
     const tg = (await C.Rouge1('/inventory')).d.targets.letter;
     r = await use('Rouge1', 'letter', 'Rouge2');
     check('Rouge2 tombé revient gratuitement', tg.includes('Rouge2') && r.s === 200 && row('SELECT status FROM player_state WHERE user_id = ?', uid('Rouge2')).status === 'alive', JSON.stringify([tg, r.d.error]));
+    // Un général mort de sa faction : capitale, territoire d'origine ou territoire du joueur.
+    run("UPDATE generals SET status = 'dead', hp_pts = 3 WHERE gid = 'ferdinand'");
+    run("UPDATE generals SET status = 'dead' WHERE gid = 'dimitri'");
+    give('Rouge1', 'letter');
+    const tgG = (await C.Rouge1('/inventory')).d.targets.letter.filter((x) => typeof x === 'object');
+    const places = tgG.filter((x) => x.gid === 'ferdinand').map((x) => x.place);
+    check('Ferdinand mort : capitale, origine et territoire du joueur proposés', places.includes('capital') && places.includes('home') && places.includes('here'), JSON.stringify(tgG));
+    check('pas un général mort d\'une autre faction', !tgG.some((x) => x.gid === 'dimitri'));
+    run("UPDATE generals SET status = 'alive' WHERE gid = 'dimitri'");
+    r = await use('Rouge1', 'letter', 'g:ferdinand:here');
+    const ferd = row("SELECT status, territory, hp_pts FROM generals WHERE gid = 'ferdinand'");
+    check('Ferdinand revient sur le territoire du joueur, à pleine santé', r.s === 200 && ferd.status === 'alive' && ferd.territory === R[0] && ferd.hp_pts === null, JSON.stringify([r.d.error, ferd]));
+    check('journal : général ramené', (await C.Rouge1('/journal')).d.events.some((e) => e.type === 'general_revived' && e.params.general === 'ferdinand'));
+    give('Rouge1', 'letter');
+    r = await use('Rouge1', 'letter', 'g:ferdinand:capital');
+    check('un général vivant ne se ramène pas', r.s === 409 && r.d.error === 'item_no_target', JSON.stringify(r.d));
 
     console.log('# Faux ordres');
     place('Rouge1', 'blaiddyd');

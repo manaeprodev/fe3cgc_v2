@@ -1224,7 +1224,7 @@ async function renderMap() {
     const odHtml = od ? `<div class="strip overdrive ${od.level === 'plus' ? 'plus' : ''}"><span class="od-bolt" aria-hidden="true">\u26A1</span>
         <div><strong>${esc(t(od.level === 'plus' ? 'overdrive.stripPlus' : 'overdrive.strip'))}</strong>
         <small>${esc(modText({ type: 'overdrive', ...od }).replace(/^Overdrive\+?\s?!\s?/, ''))}</small>
-        ${od.until ? `<small class="live">${withTimer('overdrive.left', {}, od.until)}</small>` : ''}</div></div>` : '';
+        ${od.until ? `<small class="live">${withTimer('overdrive.left', {}, od.until)}</small>` : od.crush ? `<small>${esc(t('overdrive.crush', { faction: loc(faction(od.crush)?.name) || od.crush, pct: od.crushEnd }))}</small>` : ''}</div></div>` : '';
     const phaseHtml = phase === 'closing' ? `<p class="banner">${esc(t('camp.closing'))}</p>`
       : phase === 'break' ? `<p class="banner">${withTimer('camp.break', {}, state.map.campaign.resetAt)}</p>` : '';
     const pingHtml = (state.map?.pings || []).length ? `<div class="chips pings">${state.map.pings.map((x) => `<button type="button" class="chip ping-chip" data-goto="${esc(x.territory)}">${PING_ICON[x.kind] || ''} ${esc(x.pseudo)} · ${esc(loc(shape(x.territory)?.name))}</button>`).join('')}</div>` : '';
@@ -2502,6 +2502,7 @@ function confirmBox({ title, body, ok, cancel }) {
 // Bonus et malus actifs : icône et phrase de chaque entrée renvoyée par le serveur.
 function modIcon(m) {
   if (m.type === 'class') return classIcon(klass(m.class));
+  if (m.type === 'self') return `<img class="mod-face" src="${esc((state.config.generals?.roster || []).find((x) => x.id === m.general)?.avatar || '')}" alt="">`;
   if (m.type === 'support') return `<img class="mod-face" src="${esc((state.config.generals?.roster || []).find((x) => x.id === m.general)?.avatar || '')}" alt="">`;
   const icons = { overdrive: '\u26A1', perk: '\u{1F43A}', lord: '\u{1F451}', lordGen: '\u{1F451}', capitalLost: '\u{1F3DA}\uFE0F', exile: '\u{1F3F3}\uFE0F', rewardDebuff: '\u{1FA79}', retreating: '\u{1F3C3}', wounded: '\u{1F915}', hpLow: '\u{1F494}', fatigue: '\u{1F4A6}', exhausted: '\u{1F635}', playerSupport: '\u{1F91D}' };
   return `<span class="mod-ico" aria-hidden="true">${icons[m.type] || '\u2728'}</span>`;
@@ -2511,6 +2512,10 @@ function modText(m) {
   switch (m.type) {
     case 'class': return `${className(m.class)} : ${effectText(klass(m.class))}`;
     case 'support': return `${generalName(m.general)} (${m.level}) : ${t(`relb.${m.kind}`, { v: fmtNum(m.base ?? m.value), w: fmtNum(m.extra || 0), hp: fmtNum(m.hp || 0), p: fmtNum(m.power || 0), g: fmtNum(m.gold || 0), x: fmtNum(m.xp || 0), d: fmtNum(m.guard || 0), name: generalName(m.general), partner: m.partner ? generalName(m.partner) : '', level: m.partnerLevel || '', territory: m.territory ? terrName(m.territory) : '' })}`;
+    case 'self': {
+      const key = m.kind === 'attackPower' && m.koHeal ? 'attackPowerKo' : m.kind;
+      return `${t('mods.selfS')} : ${t(`self.${key}`, { v: fmtNum(m.value), hp: fmtNum(m.hpValue || 0), p: fmtNum(m.powerValue || 0), d: fmtNum(m.guardValue || 0), w: fmtNum(m.partnerValue || 0), k: fmtNum(m.koHeal || 0), f: fmtNum(m.factor || 2), b: fmtNum(m.below || 25), partner: m.partner ? generalName(m.partner) : '', territory: m.territory ? terrName(m.territory) : '', factions: (m.factions || ['eglise']).map((id) => loc(faction(id)?.name) || id).join(' / ') })}`;
+    }
     case 'perk': return t(`perk.${m.perk}`, { n: m.n, max: m.max, hp: m.hp, faction: m.faction ? loc(faction(m.faction)?.name) : '', place: m.place ? terrName(m.place) : '' });
     case 'lord': { const ab = state.config.campaign?.lords?.[m.faction]?.ability; return t('mods.lordActive', { title: loc(ab?.title), effect: loc(ab?.description) }); }
     case 'overdrive': return t(m.level === 'plus' ? 'mods.overdrivePlus' : 'mods.overdrive', m);
@@ -2737,7 +2742,7 @@ async function renderInventory() {
     const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
     const pick = (x) => {
       const d = itemDef(x.id);
-      const opts = d?.revive ? (data.targets?.letter || []).map((p) => [p, p]) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : d?.lowBlow ? (data.targets?.lowblow || []).map((o) => [o.value, o.general ? `\u{1F6E1}\uFE0F ${o.label}` : o.label]) : null;
+      const opts = d?.revive ? (data.targets?.letter || []).map((p) => (typeof p === 'string' ? [p, p] : [p.value, `\u{1F6E1}\uFE0F ${generalName(p.gid)} \u2192 ${terrName(p.territory)}`])) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : d?.lowBlow ? (data.targets?.lowblow || []).map((o) => [o.value, o.general ? `\u{1F6E1}\uFE0F ${o.label}` : o.label]) : null;
       if (!opts) return '';
       return opts.length ? `<select class="item-target" data-target-for="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : `<small class="muted">${esc(t(d.revive ? 'inv.noFallen' : d.lowBlow ? 'inv.noLowBlow' : 'inv.noFog'))}</small>`;
     };
@@ -2843,6 +2848,7 @@ async function renderInventory() {
       if (u.factor) return t('inv.usedFertilizer', { name: n, n: u.factor });
       if (u.pct) return t('inv.usedBanner', { name: n, n: u.pct });
       if (u.revived) return t('inv.usedLetter', { name: n, pseudo: u.revived });
+      if (u.revivedGeneral) return t('inv.usedLetterGen', { name: n, general: generalName(u.revivedGeneral), territory: terrName(u.territory) });
       if (u.actions && itemDef(u.item)?.refillActions) return t('inv.usedEnergy', { name: n, n: u.actions });
       if (u.actions) return t('inv.usedRations', { name: n, n: u.actions });
       if (u.building) return t('inv.usedPowder', { name: n });

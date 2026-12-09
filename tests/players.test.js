@@ -166,7 +166,7 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Da
     const nb = terrs.find((x) => x.id === 'aegir').neighbors;
     const ownerOf = (id) => terrs.find((x) => x.id === id).faction;
     const moveTo = nb.find((id) => ownerOf(id) === 'rouge');
-    run("UPDATE generals SET move_turn = 999999999999 WHERE gid = 'ferdinand'"); // il attend le temps des vérifications
+    run("UPDATE generals SET retreat_until = 9e12 WHERE gid = 'ferdinand'"); // il attend le temps des vérifications
     r = await C.Rouge1('/general/order', { general: 'ferdinand', kind: 'move', target: moveTo });
     check('ordre donné : se déplacer', r.s === 200 && r.d.general.order?.kind === 'move' && r.d.general.order.mine, JSON.stringify([r.s, r.d.error, r.d.general]));
     run("INSERT INTO relations (user_id, gid, points) VALUES (?, 'ferdinand', 300) ON CONFLICT (user_id, gid) DO UPDATE SET points = excluded.points", uid('Rouge2'));
@@ -175,14 +175,14 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Da
     pr = await C.Rouge2('/profile?general=ferdinand');
     check('l\'ordre en cours est visible des autres', pr.d.order && pr.d.order.by === 'Rouge1' && !pr.d.order.mine, JSON.stringify(pr.d.order));
     check('sur la carte : général sous ordre', (await C.Rouge1('/map')).d.territories.flatMap((x) => x.occupants).some((o) => o.gid === 'ferdinand' && o.ordered));
-    run("UPDATE generals SET move_turn = -1, actions = 4 WHERE gid = 'ferdinand'");
+    run("UPDATE generals SET retreat_until = 0, move_turn = -1, actions = 0, actions_at = ? WHERE gid = 'ferdinand'", Date.now()); // sous ordre : plus de limite d'actions
     let done = await until(async () => { await C.Rouge1('/map'); return !row("SELECT 1 FROM general_orders WHERE gid = 'ferdinand'"); });
     const moved = row("SELECT territory FROM generals WHERE gid = 'ferdinand'").territory;
     const nOrd = row("SELECT params FROM notifications WHERE user_id = ? AND type = 'general_order' ORDER BY id DESC", uid('Rouge1'));
     check('le général se déplace et l\'ordre se termine', done && JSON.parse(nOrd?.params || '{}').outcome === 'done', JSON.stringify([done, moved, nOrd]));
     check('journal : ordre donné', (await C.Rouge1('/journal')).d.events.some((e) => e.type === 'general_order' && e.params.kind === 'move'));
     // Annuler son ordre.
-    run("UPDATE generals SET territory = 'aegir', actions = 0, actions_at = ?, move_turn = 999999999999 WHERE gid = 'ferdinand'", Date.now());
+    run("UPDATE generals SET territory = 'aegir', actions = 0, actions_at = ?, retreat_until = 9e12 WHERE gid = 'ferdinand'", Date.now());
     r = await C.Rouge1('/general/order', { general: 'ferdinand', kind: 'move', target: moveTo });
     r = await C.Rouge2('/general/order', { general: 'ferdinand', cancel: true });
     check('un autre joueur ne peut pas annuler', r.s === 409, JSON.stringify(r.d));
@@ -190,7 +190,7 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Da
     check('annuler son ordre', r.s === 200 && r.d.general.order === null, JSON.stringify(r.d.general));
     // Attaquer : il marche vers la cible et lance (ou rejoint) l'attaque.
     resetMap();
-    run("UPDATE generals SET territory = 'aegir', actions = 4, move_turn = -1, status = 'alive' WHERE gid = 'ferdinand'");
+    run("UPDATE generals SET territory = 'aegir', actions = 0, actions_at = ?, retreat_until = 0, move_turn = -1, status = 'alive' WHERE gid = 'ferdinand'", Date.now());
     run("INSERT INTO campaign_meta (key, value) VALUES ('conquest', '1') ON CONFLICT (key) DO UPDATE SET value = '1'");
     pr = await C.Rouge1('/profile?general=ferdinand');
     const atk = pr.d.command.targets.attack.find((id) => nb.includes(id)) || pr.d.command.targets.attack[0];

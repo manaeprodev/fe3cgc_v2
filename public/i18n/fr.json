@@ -936,7 +936,7 @@
   "notif.general_order.expired": "{general} n'a pas pu finir ton ordre à temps : {order} ({territory}).",
   "notif.general_order.failed": "{general} a dû abandonner ton ordre : {order} ({territory}).",
   "order.title": "Commandes",
-  "order.hint": "Il y va avec ses propres actions et fait ce que tu lui demandes, puis reprend sa route. Un seul ordre à la fois.",
+  "order.hint": "Il n'a plus de limite d'actions : il agit toutes les 5 minutes jusqu'à avoir exécuté ton ordre, puis reprend sa route. Un seul ordre à la fois.",
   "order.kind.attack": "Attaquer",
   "order.kind.defend": "Défendre",
   "order.kind.move": "Se déplacer",

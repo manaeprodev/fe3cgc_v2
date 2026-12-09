@@ -2616,8 +2616,12 @@ module.exports = function createCampaign(ctx) {
   // Dès le niveau de soutien `orders.minLevel` avec un général de son camp, un joueur peut lui ordonner d'attaquer, de défendre ou de
   // se déplacer vers un territoire. Le général y va avec ses actions, fait ce qu'on lui demande, puis reprend sa vie. Un seul ordre à
   // la fois : les autres joueurs attendent qu'il ait fini. Les seigneurs (et l'Église, qui suit sa propre stratégie) ne se commandent pas.
-  const GO = { minLevel: 'C', maxHours: 6, ...(G.orders || {}) };
+  const GO = { minLevel: 'C', maxHours: 6, stepMinutes: 5, ...(G.orders || {}) };
   const orderMs = () => GO.maxHours * 3_600_000 * (TURN_MS / (C.turnMinutes * 60_000));
+  // Sous ordre, un général n'a plus de limite d'actions : il agit (déplacement, attaque) toutes les `stepMinutes` minutes.
+  const orderStepMs = () => GO.stepMinutes * 60_000 * (TURN_MS / (C.turnMinutes * 60_000));
+  const orderStepAt = new Map();
+  const orderStepReady = (gid, t) => t - (orderStepAt.get(gid) ?? -Infinity) >= orderStepMs();
   function finishOrder(ord, outcome, t) {
     q.dropOrder.run(ord.gid);
     notify(ord.user_id, 'general_order', { general: ord.gid, kind: ord.kind, territory: ord.target, outcome });
@@ -2638,7 +2642,7 @@ module.exports = function createCampaign(ctx) {
       if (engagedHere) return; // il finit d'abord le combat en cours
       const path = pathTo(row.territory, ord.target, row.faction, owners);
       if (!path) return finishOrder(ord, 'failed', t);
-      if (row.move_turn < turn && cur.actions >= 1 && path.length) { spendGen(row, cur, t); moveGeneral(row, path[0]); q.setGeneralMoveTurn.run(turn, row.gid); }
+      if (orderStepReady(row.gid, t) && path.length) { orderStepAt.set(row.gid, t); spendGen(row, cur, t); moveGeneral(row, path[0]); q.setGeneralMoveTurn.run(turn, row.gid); }
       return;
     }
     if (ord.kind === 'move') return finishOrder(ord, 'done', t);
@@ -2647,7 +2651,7 @@ module.exports = function createCampaign(ctx) {
       if (!orderValid(row, ord, owners)) return finishOrder(ord, 'failed', t);
       if (shieldUntil(ord.target, owners, t)) return finishOrder(ord, 'failed', t);
       if (phase(t) !== 'open') return finishOrder(ord, 'failed', t);
-      if (cur.actions >= 1 && genAttack(row, cur, ord.target, owners, t)) finishOrder(ord, 'done', t);
+      if (orderStepReady(row.gid, t) && genAttack(row, cur, ord.target, owners, t)) { orderStepAt.set(row.gid, t); finishOrder(ord, 'done', t); }
       return;
     }
     // Défendre : il tient le territoire jusqu'à la fin de l'ordre, et le défend s'il est attaqué.
@@ -2727,7 +2731,7 @@ module.exports = function createCampaign(ctx) {
       }
       // Ordre d'un joueur : le général le suit jusqu'au bout (ou jusqu'à ce qu'il devienne impossible).
       const ord = q.orderOf.get(row.gid);
-      if (ord) { runOrder(row, cur, ord, owners, t, turn); continue; }
+      if (ord) { cur.actions = G.actions; cur.at = t; runOrder(row, cur, ord, owners, t, turn); continue; } // pas de limite d'actions sous ordre
       // Soigneur : une fois par tour, soigne l'allié le plus blessé sur son territoire (général ou joueur), lui compris.
       if (hpOn() && genHeal(row, cur, t, turn)) continue;
       // Seigneur dans sa capitale : il n'en bouge pas.

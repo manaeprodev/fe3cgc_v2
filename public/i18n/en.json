@@ -931,7 +931,7 @@
   "notif.general_order.expired": "{general} could not finish your order in time: {order} ({territory}).",
   "notif.general_order.failed": "{general} had to give up your order: {order} ({territory}).",
   "order.title": "Orders",
-  "order.hint": "They go with their own actions, do what you ask, then carry on. One order at a time.",
+  "order.hint": "No action limit: they act every 5 minutes until your order is carried out, then carry on. One order at a time.",
   "order.kind.attack": "Attack",
   "order.kind.defend": "Defend",
   "order.kind.move": "Move",

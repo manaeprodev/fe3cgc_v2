@@ -206,6 +206,7 @@ function featPill(x) {
   const f = featDef(x.id);
   return f ? `<button type="button" class="pill feat-pill t${f.tiers.length > 1 ? x.tier : 3}" data-feat="${esc(x.id)}">${f.icon || ''} ${esc(featLabel(x.id, x.tier))}</button>` : '';
 }
+const titleOf = (id) => { const d = distDef(id); return d?.title ? loc(d.title) : ''; }; // titre d'une distinction (patch 4.7)
 const distPill = (x) => { const d = distDef(x.id); return d ? `<button type="button" class="pill feat-pill dist" data-dist="${esc(x.id)}">${esc(loc(d.name))}${x.count > 1 ? ` \u00D7${x.count}` : ''}</button>` : ''; };
 // owner : paliers connus du joueur affiché ; progress : valeur actuelle (seulement pour soi).
 function showFeat({ feat, dist, tier = 0, progress = null }) {
@@ -584,6 +585,63 @@ function renderFaction() {
   });
 }
 
+// Patch 4.7 : choix de faction en début de campagne, sur le modèle de l'écran d'inscription. Les factions non jouables
+// ne sont pas proposées ; la faction secrète n'apparaît qu'après le bouton caché (ou si c'est déjà la sienne).
+function showFactionPick(after = () => {}) {
+  document.getElementById('pick-overlay')?.remove();
+  const fp = state.me?.player?.factionPick;
+  if (!fp?.open) return;
+  let sel = fp.current;
+  let secret = state.secretShown || fp.options.some((o) => o.secret && o.faction === fp.current);
+  const tierName = (x) => (x ? t(`pick.tier.${x}`) : t('pick.tier.none'));
+  const el = document.createElement('div');
+  el.id = 'pick-overlay';
+  el.className = 'overlay pick-overlay';
+  const draw = () => {
+    const opts = fp.options.filter((o) => !o.secret || secret);
+    el.innerHTML = `<div class="modal pick-modal" role="dialog" aria-modal="true" aria-label="${esc(t('pick.title'))}">
+      <p class="steps">${esc(t('pick.step'))}</p><h1 class="page-title">${esc(t('pick.title'))}</h1>
+      <p class="small">${withTimer('pick.intro', {}, fp.until)}</p>${fp.canSwitch ? '' : `<p class="small muted">${esc(t('pick.locked'))}</p>`}
+      <div class="factions">${opts.map((o) => { const f = faction(o.faction); const mine = o.faction === fp.current; const off = !mine && !fp.canSwitch;
+    return `<button type="button" class="faction-card ${sel === o.faction ? 'selected' : ''} ${off ? 'off' : ''}" style="--c:${esc(f.color)}" data-pick-f="${esc(o.faction)}" aria-pressed="${sel === o.faction}" ${off ? 'disabled' : ''}>
+          ${factionHero(f, `<strong class="faction-name">${esc(loc(f.name))}${mine ? ` <small class="pill">${esc(t('pick.yours'))}</small>` : ''}</strong><span class="faction-desc">${esc(loc(f.description))}</span>
+          <span class="faction-bonus tier-${o.tier || 'none'}">${esc(t('pick.rank', { n: o.rank }))} · ${esc(tierName(o.tier))}${o.tier ? ` · +${fmtNum(o.gold)} or, +${fmtNum(o.xp)} ${esc(t('pick.renown'))}` : ''}</span>`)}
+        </button>`; }).join('')}</div>
+      <div class="row">
+        <button class="btn ghost" type="button" data-pick-later>${esc(t('pick.later'))}</button>
+        <button class="btn" type="button" data-pick-confirm>${esc(t(sel === fp.current ? 'pick.stay' : 'pick.join'))}</button>
+      </div>
+      <p class="muted small">${esc(t('pick.final'))}</p>
+      ${secret ? '' : '<button type="button" class="secret-btn" data-pick-secret aria-label="?" tabindex="-1">·</button>'}
+    </div>`;
+    el.querySelectorAll('[data-pick-f]').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.pickF; draw(); }));
+    el.querySelector('[data-pick-secret]')?.addEventListener('click', () => { secret = true; state.secretShown = true; draw(); });
+    el.querySelector('[data-pick-later]').addEventListener('click', () => el.remove());
+    el.querySelector('[data-pick-confirm]').addEventListener('click', async (ev) => {
+      const opt = fp.options.find((o) => o.faction === sel);
+      if (sel !== fp.current && !(await confirmBox({ title: t('pick.confirmTitle'), body: t('pick.confirmBody', { faction: loc(faction(sel)?.name), tier: tierName(opt?.tier) }), ok: t('pick.join'), cancel: t('common.cancel') }))) return;
+      ev.target.disabled = true;
+      try {
+        const res = await api('/faction/pick', { faction: sel });
+        sfx('buy');
+        el.remove();
+        setMe(res);
+        if (res.map) setMap(res.map);
+        const rw = res.picked.reward;
+        const rn = rw?.weapon ? loc(weaponDef(rw.weapon)?.name) : rw?.buff ? loc(state.config.campaign?.factionChange?.buffs?.[rw.buff]?.name) : '';
+        flash(rw ? t('pick.got', { gold: fmtNum(rw.gold || 0), xp: fmtNum(rw.xp || 0), reward: rn || '—' }) : t('pick.noBonus'));
+        after();
+      } catch (err) {
+        if (err.status === 401) return sessionLost();
+        ev.target.disabled = false;
+        flash(err.message, 'error');
+      }
+    });
+  };
+  draw();
+  document.body.appendChild(el);
+}
+
 // ------------------------------------------------------------ Jeu
 // Une mise à jour est-elle sortie sans que le joueur l'ait lue ?
 const patchUnread = () => { const p = state.me?.patch; return !!(p && p.latest && p.latest !== p.seen); };
@@ -783,13 +841,16 @@ function drawTopbar() {
 function fatigueChip(pl) {
   const fat = pl?.hp && pl.status !== 'dead' ? pl.hp.fatigue : null;
   if (!fat) return '';
-  if (fat.exhaustedUntil) {
-    const tip = t('top.exhaustedTip', { n: fat.exhaustedPct || 90, time: fmtLeft(fat.exhaustedUntil - serverNow()) });
-    return `<button type="button" class="res res-btn exhausted" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/exhausted.svg" alt=""><small class="timer" data-until="${fat.exhaustedUntil}">${fmtLeft(fat.exhaustedUntil - serverNow())}</small></button>`;
-  }
   const lvl = fat.level || 0; // toujours visible, même à 0 (grisé)
-  const tip = t('top.fatigueTip', { level: lvl, pct: fat.pct ?? fat.powerPct ?? 0, hp: fat.hpCost ?? 0 }) + (fat.exhaustAt ? ' ' + t('top.fatigueWarn', { time: fmtLeft(fat.exhaustAt - serverNow()) }) : '');
-  return `<button type="button" class="res res-btn fatigue ${fat.exhaustAt ? 'warn' : lvl ? '' : 'idle'}" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/fatigue.svg" alt=""><strong>${lvl}</strong></button>`;
+  const pct = fat.pct ?? fat.powerPct ?? 0;
+  // Niveau maximal : même icône que l'ancien état exténué, avec le niveau (le repos ou le temps le font redescendre).
+  if (fat.maxed) {
+    const tip = t('top.fatigueMaxTip', { level: lvl, pct, hp: fat.hpCost ?? 0 });
+    return `<button type="button" class="res res-btn exhausted" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/exhausted.svg" alt=""><strong>${lvl}</strong></button>`;
+  }
+  const warn = fat.maxLevel && lvl >= fat.maxLevel - 2;
+  const tip = t('top.fatigueTip', { level: lvl, pct, hp: fat.hpCost ?? 0, max: fat.maxLevel || 9 });
+  return `<button type="button" class="res res-btn fatigue ${warn ? 'warn' : lvl ? '' : 'idle'}" data-fatigue title="${esc(tip)}" aria-label="${esc(tip)}"><img src="assets/ui/fatigue.svg" alt=""><strong>${lvl}</strong></button>`;
 }
 
 // Met à jour le joueur (ressources, pastilles) à partir d'une réponse de l'API.
@@ -1163,11 +1224,11 @@ async function renderMap() {
       if (isHome(tr.id)) actions = btn('retreat', t('camp.retreat'), false);
     } else if (p.status === 'alive') {
       const fat = p.hp?.fatigue;
-      const restless = !p.hp || (p.hp.pct >= 100 && !fat?.counted && !fat?.exhaustedUntil);
+      const restless = !p.hp || (p.hp.pct >= 100 && !fat?.counted && !fat?.forcedUntil);
       if (here && st.faction === myFaction()) actions = btn('defend', t('camp.defend'), noAct) + btn('gather', t('camp.gather'), noAct || !!b) + (p.hp ? btn('rest', t('camp.rest'), noAct || !!b || restless) : '');
       else if (here && guarding) actions = btn('defend', t('camp.defend'), noAct);
       else if (here) actions = btn('attack', t('camp.attack'), noAct || (b && b.attacker !== myFaction()) || shielded || phase === 'closing')
-        + (fat?.exhaustedUntil ? `<p class="muted small">${withTimer('camp.exhausted', { n: fat.exhaustedPct || 90 }, fat.exhaustedUntil)}</p>` : '');
+        + (fat?.maxed ? `<p class="muted small">${esc(t('camp.exhausted', { n: fat.pct ?? fat.powerPct ?? 90 }))}</p>` : '');
       else if (near.includes(p.territory)) {
         actions = canEnter(tr.id) ? btn('move', t('camp.move'), noAct) : `<p class="muted small">${esc(t('camp.cantEnter'))}</p>`;
       }
@@ -1321,7 +1382,13 @@ async function renderMap() {
         <div><strong>${esc(sd.pseudo)}</strong> <small>${flag(sd.faction)}${esc(className(sd.class))} · ${esc(t('menu.playerRenown', { level: sd.level }))}</small>
           <p class="small">${withTimer('camp.strikeHint', { hp: sd.hp }, sd.until)}</p>
           <div class="row"><button type="button" class="btn compact danger" data-strike="${esc(sd.target || sd.pseudo)}">${esc(t('camp.strike', { n: sd.damage }))}</button></div></div></div>`).join('');
-    box.innerHTML = `${banner}${phaseHtml}<div class="strips">${odHtml}${churchHtml}${lordHtml}${objHtml}</div>${pingHtml}${strikes ? `<section class="verdicts strikes"><h3>${esc(t('camp.strikeTitle'))}</h3>${strikes}</section>` : ''}${verdicts ? `<section class="verdicts"><h3>${esc(t('camp.verdictTitle'))}</h3>${verdicts}</section>` : ''}
+    // Patch 4.7 : choix de faction (24 premières heures de la campagne), puis rappel du bonus obtenu.
+    const fp = state.me.player?.factionPick;
+    const tierName = (x) => (x ? t(`pick.tier.${x}`) : t('pick.tier.none'));
+    const rewardName = (rw) => (rw?.weapon ? loc(weaponDef(rw.weapon)?.name) : rw?.buff ? loc(state.config.campaign?.factionChange?.buffs?.[rw.buff]?.name) : '');
+    const pickHtml = fp?.open ? `<div class="strip pick-open"><span aria-hidden="true">\u{1F504}</span><div><strong>${esc(t('pick.title'))}</strong> <small>${withTimer('pick.stripLeft', {}, fp.until)}</small></div><button type="button" class="btn compact" data-pick-open>${esc(t('pick.open'))}</button></div>`
+      : fp?.done && fp.until && fp.reward ? `<div class="strip pick-done"><span aria-hidden="true">\u{1F381}</span><div><strong>${esc(t('pick.doneTitle', { tier: tierName(fp.tier) }))}</strong> <small>${esc(rewardName(fp.reward))}${fp.reward.weapon ? ' · ' + esc(t('pick.keepHint')) : ''}</small></div></div>` : '';
+    box.innerHTML = `${banner}${phaseHtml}${pickHtml}<div class="strips">${odHtml}${churchHtml}${lordHtml}${objHtml}</div>${pingHtml}${strikes ? `<section class="verdicts strikes"><h3>${esc(t('camp.strikeTitle'))}</h3>${strikes}</section>` : ''}${verdicts ? `<section class="verdicts"><h3>${esc(t('camp.verdictTitle'))}</h3>${verdicts}</section>` : ''}
       <div class="terr-head"><h3>${esc(loc(tr.name))}</h3>${here ? `<span class="pill">${esc(t('camp.you'))}</span>` : ''}</div>
       <p class="muted small">${owner
     ? `${esc(t('map.owned'))} ${flag(owner.id)}<span style="color:${esc(owner.color)}">${esc(loc(owner.name))}</span>`
@@ -1331,10 +1398,10 @@ async function renderMap() {
     // Carte d'un présent : bande et halo à la couleur de sa faction, badge Général / Toi, PV en bas.
     if (o.demon) return `<span class="occ general demon" style="--c:#a8f0d0"><span class="occ-ava"><img src="${esc(o.avatar)}" alt=""></span><span class="occ-body"><span class="occ-top"><b class="occ-name">${esc(t('ashen.name'))}</b><span class="occ-tag">${esc(t('ashen.tag'))}</span></span><span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt=""><img class="class-icon tiny" src="assets/weapons/sword-of-the-creator.svg" alt="" title="${esc(t('ashen.sword'))}"><img class="class-icon tiny" src="assets/items/crest-of-flames.svg" alt="" title="${esc(t('ashen.crest'))}"><span>${esc(className(o.class))} · ${esc(t('ashen.meta'))}</span></span></span></span>`;
     const tag = o.me ? `<span class="occ-tag me">${esc(t('camp.meTag'))}</span>` : o.general ? `<span class="occ-tag">${esc(t(o.lord ? 'profile.lord' : 'camp.general'))}</span>` : '';
-    return `<span class="occ ${o.me ? 'me' : ''} ${o.general ? 'general' : ''} ${o.retreating ? 'retreating' : ''}" style="--c:${esc(of?.color || '#8a8fa3')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
+    return `<span class="occ ${o.me ? 'me' : ''} ${o.general ? 'general' : ''} ${o.firedUp ? 'fired-up' : ''} ${o.retreating ? 'retreating' : ''}" style="--c:${esc(of?.color || '#8a8fa3')}" title="${esc(of ? loc(of.name) : '')}" ${o.general ? `data-gprofile="${esc(o.gid)}"` : `data-profile="${esc(o.pseudo)}"`} role="button" tabindex="0">
         <span class="occ-ava"><img src="${occImg(o)}" alt="">${of?.logo ? `<img class="occ-flag" src="${esc(of.logo)}" alt="">` : ''}</span>
         <span class="occ-body">
-          <span class="occ-top"><b class="occ-name">${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>${tag}</span>
+          <span class="occ-top"><b class="occ-name">${esc(o.pseudo)}${o.lord ? ' \u{1F451}' : ''}${o.ordered ? ' \u{1F4EF}' : ''}</b>${tag}${o.firedUp ? `<span class="occ-tag fire">\u{1F525} ${esc(t('fired.tag'))}</span>` : ''}</span>
           <span class="occ-meta"><img class="class-icon tiny" src="${esc(klass(o.class)?.icon || '')}" alt="">${occWeapon(o)}<span>${esc(className(o.class))} · ${esc(t('menu.playerRenown', { level: o.level }))}${o.retreating ? ' · ' + esc(t('camp.retreatingTag')) : ''}</span></span>
           ${o.hp != null ? `<span class="occ-hp"><i class="hpbar ${o.hp < 25 ? 'crit' : o.hp < 50 ? 'low' : ''}" title="${esc(t('hp.pct', { pct: o.hp }))}"><b style="width:${o.hp}%"></b></i>${o.hpMax ? `<small>${heartImg(o.poisoned, 'tiny')} ${o.hpCur}/${o.hpMax}</small>` : ''}${o.poisoned ? `<em class="poison-tag">${esc(t('hp.poisoned'))}</em>` : ''}</span>` : ''}
         </span></span>`;
@@ -1362,6 +1429,12 @@ async function renderMap() {
     box.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => select(el.dataset.goto, true)));
     box.querySelector('.build-box')?.addEventListener('toggle', (e) => { buildOpen = e.currentTarget.open ? tr.id : null; });
     box.querySelector('[data-build-menu]')?.addEventListener('click', showBuildMenu);
+    box.querySelector('[data-pick-open]')?.addEventListener('click', () => showFactionPick(() => { if (state.tab === 'map' && inner.isConnected) refresh(); }));
+    // Ouverture automatique une fois par campagne.
+    if (fp?.open && localStorage.getItem('pickSeen') !== String(state.me.player.campaignId)) {
+      localStorage.setItem('pickSeen', String(state.me.player.campaignId));
+      showFactionPick(() => { if (state.tab === 'map' && inner.isConnected) refresh(); });
+    }
     box.querySelector('[data-treasure]')?.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       try {
@@ -1574,6 +1647,8 @@ async function renderMenu() {
       <details class="menu-fold" data-fold="feats" data-feats-mine ${state.menuFold?.feats ? 'open' : ''}><summary><span>\u{1F3C6} ${esc(t('feats.title', { got: myFeats.length, total: featsTotal }))}</span></summary>
         <div class="fold-body">
           ${dist.length ? `<div class="pf-dists">${dist.join('')}</div>` : ''}
+          ${(() => { const opts = (state.me.distinctions || []).filter((x) => distDef(x.id)?.title); const cur = state.me.player?.title || '';
+    return opts.length ? `<label class="title-pick small">${esc(t('title.label'))} <select data-title-pick><option value="">${esc(t('title.none'))}</option>${opts.map((x) => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''}>${esc(titleOf(x.id))} (${esc(loc(distDef(x.id).name))})</option>`).join('')}</select></label>` : ''; })()}
           <div class="feat-grid" data-feat-grid><p class="muted small">${esc(t('common.loading'))}</p></div>
         </div></details>
 
@@ -1652,6 +1727,9 @@ async function renderMenu() {
     view.querySelector('[data-logout]').addEventListener('click', logout);
     view.querySelectorAll('.menu-fold').forEach((d) => d.addEventListener('toggle', () => { state.menuFold = { ...state.menuFold, [d.dataset.fold]: d.open }; }));
     // Distinctions : toutes, avec mon palier et ma progression vers le suivant (chargées à l'ouverture du dépliant).
+    view.querySelector('[data-title-pick]')?.addEventListener('change', async (e) => {
+      try { setMe(await api('/title', { title: e.currentTarget.value })); flash(t('title.saved')); } catch (err) { if (err.status === 401) return sessionLost(); flash(err.message, 'error'); }
+    });
     const featFold = view.querySelector('[data-fold="feats"]');
     const fillFeats = async () => {
       const grid = featFold.querySelector('[data-feat-grid]');
@@ -2504,7 +2582,7 @@ function modIcon(m) {
   if (m.type === 'class') return classIcon(klass(m.class));
   if (m.type === 'self') return `<img class="mod-face" src="${esc((state.config.generals?.roster || []).find((x) => x.id === m.general)?.avatar || '')}" alt="">`;
   if (m.type === 'support') return `<img class="mod-face" src="${esc((state.config.generals?.roster || []).find((x) => x.id === m.general)?.avatar || '')}" alt="">`;
-  const icons = { overdrive: '\u26A1', perk: '\u{1F43A}', lord: '\u{1F451}', lordGen: '\u{1F451}', capitalLost: '\u{1F3DA}\uFE0F', exile: '\u{1F3F3}\uFE0F', rewardDebuff: '\u{1FA79}', retreating: '\u{1F3C3}', wounded: '\u{1F915}', hpLow: '\u{1F494}', fatigue: '\u{1F4A6}', exhausted: '\u{1F635}', playerSupport: '\u{1F91D}' };
+  const icons = { overdrive: '\u26A1', perk: '\u{1F43A}', lord: '\u{1F451}', lordGen: '\u{1F451}', capitalLost: '\u{1F3DA}\uFE0F', exile: '\u{1F3F3}\uFE0F', rewardDebuff: '\u{1FA79}', retreating: '\u{1F3C3}', wounded: '\u{1F915}', hpLow: '\u{1F494}', fatigue: '\u{1F4A6}', exhausted: '\u{1F635}', perkBuff: '\u{1F381}', frozen: '\u{2744}\u{FE0F}', firedUp: '\u{1F525}', playerSupport: '\u{1F91D}' };
   return `<span class="mod-ico" aria-hidden="true">${icons[m.type] || '\u2728'}</span>`;
 }
 function modText(m) {
@@ -2520,7 +2598,8 @@ function modText(m) {
     case 'lord': { const ab = state.config.campaign?.lords?.[m.faction]?.ability; return t('mods.lordActive', { title: loc(ab?.title), effect: loc(ab?.description) }); }
     case 'overdrive': return t(m.level === 'plus' ? 'mods.overdrivePlus' : 'mods.overdrive', m);
     case 'exhausted': return t('mods.exhausted', { time: fmtLeft(m.until - serverNow()) });
-    case 'fatigue': return t(m.level ? 'mods.fatigue' : 'mods.fatigueNext', m) + (m.exhaustAt ? ` ${t('mods.fatigueWarn', { time: fmtLeft(m.exhaustAt - serverNow()) })}` : '');
+    case 'fatigue': return t(m.maxed ? 'mods.fatigueMax' : m.level ? 'mods.fatigue' : 'mods.fatigueNext', m);
+    case 'perkBuff': { const b = state.config.campaign?.factionChange?.buffs?.[m.buff]; return `${t('mods.perkBuff')} ${loc(b?.name)} : ${loc(b?.description)}`; }
     default: return t(`mods.${m.type}`, m);
   }
 }
@@ -2574,8 +2653,10 @@ async function showProfile(target) {
     <div class="pf-head">
       ${home?.nation ? `<img class="pf-nation" src="${esc(home.nation)}" alt="">` : ''}
       ${home?.lord ? `<img class="pf-lord" src="${esc(home.lord)}" alt="">` : ''}
-      <img class="pf-avatar" src="${img}" alt="">
+      <span class="pf-ava-wrap ${d.firedUp ? 'fired-up' : ''}"><img class="pf-avatar" src="${img}" alt=""></span>
       <div class="pf-id"><h2>${esc(d.type === 'general' ? d.name : d.pseudo)}${d.lord ? ' \u{1F451}' : ''}</h2>
+        ${d.title && titleOf(d.title) ? `<p class="pf-title">${esc(titleOf(d.title))}</p>` : ''}
+        ${d.firedUp ? `<span class="pill fire-pill">\u{1F525} ${esc(t('fired.tag'))}</span>` : ''}
         ${d.formerPseudo ? `<p class="pf-aka">${esc(t('profile.aka', { name: d.formerPseudo }))}</p>` : ''}
         <p>${home?.logo ? `<img class="pf-flag" src="${esc(home.logo)}" alt="">` : ''}<span style="color:${esc(home?.color || 'inherit')}">${esc(home ? loc(home.name) : t('profile.independent'))}</span></p>
         ${d.type === 'general' ? `<span class="pill">${esc(t(d.lord ? 'profile.lord' : 'camp.general'))}</span>` : ''}
@@ -2742,8 +2823,9 @@ async function renderInventory() {
     const terrName = (id) => loc(state.config.map.territories.find((x) => x.id === id)?.name) || id;
     const pick = (x) => {
       const d = itemDef(x.id);
-      const opts = d?.revive ? (data.targets?.letter || []).map((p) => (typeof p === 'string' ? [p, p] : [p.value, `\u{1F6E1}\uFE0F ${generalName(p.gid)} \u2192 ${terrName(p.territory)}`])) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : d?.lowBlow ? (data.targets?.lowblow || []).map((o) => [o.value, o.general ? `\u{1F6E1}\uFE0F ${o.label}` : o.label]) : null;
+      const opts = d?.revive ? (data.targets?.letter || []).map((p) => (typeof p === 'string' ? [p, p] : [p.value, `\u{1F6E1}\uFE0F ${generalName(p.gid)} \u2192 ${terrName(p.territory)}`])) : d?.dispelFog ? (data.targets?.torch || []).map((id) => [id, terrName(id)]) : d?.lowBlow ? (data.targets?.lowblow || []).map((o) => [o.value, o.general ? `\u{1F6E1}\uFE0F ${o.label}` : o.label]) : d?.keepItem ? (data.targets?.['owl-feather'] || []).map((o) => [o.value, loc(weaponDef(o.weapon)?.name) || o.weapon]) : null;
       if (!opts) return '';
+      if (d?.keepItem && !opts.length) return `<small class="muted">${esc(t('inv.noPerkItem'))}</small>`;
       return opts.length ? `<select class="item-target" data-target-for="${esc(x.id)}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : `<small class="muted">${esc(t(d.revive ? 'inv.noFallen' : d.lowBlow ? 'inv.noLowBlow' : 'inv.noFog'))}</small>`;
     };
     const inv = data.items.length ? data.items.map((x) => card(x.id, `<div class="item-side"><b class="item-qty">×${x.qty}</b>${pick(x)}<button type="button" class="btn compact" data-use="${esc(x.id)}"${x.readyAt ? ' disabled' : ''}>${esc(t('inv.use'))}</button></div>`)).join('')
@@ -2761,7 +2843,7 @@ async function renderInventory() {
     const eqG = arm.weapons.find((x) => x.id === arm.equipped.gear);
     const isEq = (x) => x.id === arm.equipped.weapon || x.id === arm.equipped.gear;
     const slot = (label, inner) => `<div class="eq-slot ${inner ? 'full' : ''}"><span class="eq-label">${esc(label)}</span>${inner || '<span class="eq-empty">—</span>'}</div>`;
-    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${isEq(x) ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' || w.rarity === 'uncommon' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${isEq(x) ? '<i class="inv-eq">E</i>' : ''}${x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
+    const wTile = (x) => { const w = weaponDef(x.weapon); return `<button type="button" class="inv-tile ${x.usable ? '' : 'locked'} ${x.broken ? 'broken' : ''} ${isEq(x) ? 'equipped' : ''} ${w.rarity === 'legendary' || w.rarity === 'mythic' ? 'legendary' : w.rarity === 'rare' || w.rarity === 'uncommon' ? 'rare' : ''} ${selected?.kind === 'weapon' && selected.id === x.id ? 'sel' : ''}" data-pick-weapon="${x.id}" title="${esc(loc(w.name))}">${weaponImg(w)}${x.uses != null ? `<b class="inv-qty">${x.uses}</b>` : ''}${isEq(x) ? '<i class="inv-eq">E</i>' : ''}${x.perk ? '<i class="inv-trophy">\u{1F381}</i>' : x.trophy ? '<i class="inv-trophy">\u{1F3C6}</i>' : ''}</button>`; };
     const iTile = (x) => { const d = itemDef(x.id); return `<button type="button" class="inv-tile ${d?.rare ? 'rare' : ''} ${selected?.kind === 'item' && selected.id === x.id ? 'sel' : ''}" data-pick-item="${esc(x.id)}" title="${esc(itemName(x.id))}"><img class="inv-img" src="${esc(d?.icon || '')}" alt="">${x.qty > 1 ? `<b class="inv-qty">${x.qty}</b>` : ''}</button>`; };
     let detail = '';
     let hasDetail = false;
@@ -2832,6 +2914,7 @@ async function renderInventory() {
       const n = itemName(u.item);
       if (u.strike?.mirrored) return t('flash.strikeMirrored', { name: u.strike.target, hp: u.strike.mirrored });
       if (u.strike) { if (u.strike.anim) playStrikeAnim(u.strike.anim, false); return [t(u.strike.ko ? 'inv.usedLowBlowKo' : 'inv.usedLowBlow', { name: n, target: u.strike.target, hp: u.strike.hp }), u.strike.crit ? t('flash.strikeCrit', { name: u.strike.target, hp: u.strike.hp }) : '', u.strike.boosted ? t('flash.strikeBoosted') : '', u.strike.riposte ? t('flash.strikeRiposte', { name: u.strike.target, hp: u.strike.riposte }) : ''].filter(Boolean).join(' '); }
+      if (u.kept) return t('inv.usedFeather', { name: n, item: loc(weaponDef(u.kept)?.name) || u.kept });
       if (u.strength) return t('inv.usedStrength', { name: n });
       if (u.mirror) return t('inv.usedMirror', { name: n });
       if (u.smokeUntil) return t('inv.usedSmoke', { name: n });

@@ -197,7 +197,7 @@ const notifsOf = async (c) => (await c('/notifications')).d.notifications;
     check('carte remise à zéro', terrOf(after, 'rowe').faction === 'bleue' && terrOf(after, 'blaiddyd').faction === 'bleue');
     check('points attribués, vainqueur en tête', after.points.rouge > 100 && after.points.rouge > (after.points.bleue || 0), JSON.stringify(after.points));
     me = (await red('/me')).d;
-    check('le 1er du classement reçoit 1000 or', me.character.gold === gold + 1000, `or ${gold} -> ${me.character.gold}`);
+    check('le 1er du classement reçoit 1000 or (+ 1 500 or pour la 1re faction, patch 4.7)', me.character.gold === gold + 1000 + 1500, `or ${gold} -> ${me.character.gold}`);
     check('nouveau classement vide', after.ranking.top.length === 0);
     me = (await blue('/me')).d;
     check('les joueurs reviennent à la nouvelle campagne', me.player.status === 'alive' && me.player.territory === 'blaiddyd' && !me.player.factionOut);

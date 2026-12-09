@@ -198,7 +198,7 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     pastAttacks('Bleu2', [2000]);
     ms = await mods('Bleu2');
     check(`niveau 2 : -${2 * F.powerPct} %`, fat(ms)?.level === 2 && fat(ms).pct === 2 * F.powerPct, JSON.stringify(fat(ms)));
-    check('… avertissement : exténué bientôt s\'il continue', fat(ms)?.exhaustAt > Date.now() && fat(ms).exhaustAt <= Date.now() + F.exhaustAfterHours * H, JSON.stringify(fat(ms)));
+    check('… pas encore épuisé (patch 4.7 : plus d\'état exténué)', fat(ms)?.maxed === false && !ms.some((x) => x.type === 'exhausted'), JSON.stringify(fat(ms)));
 
     console.log('# Se reposer');
     const home = MAP.territories.find((t) => t.faction === 'bleue' && !ANNEX.has(t.id) && !GAME.generals.roster.some((g) => g.home === t.id)).id;
@@ -207,7 +207,7 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     const hpBefore = hpPts('Bleu2');
     r = await C.Bleu2('/act', { action: 'rest' });
     ms = await mods('Bleu2');
-    check('repos : +1 PV et un niveau de fatigue en moins', r.s === 200 && hpPts('Bleu2') === hpBefore + 1 && fat(ms)?.level === 1 && (r.d.relFx || []).some((x) => x.kind === 'rest' && x.from === 2 && x.to === 1), JSON.stringify([r.s, r.d.error, r.d.relFx, hpPts('Bleu2'), fat(ms)]));
+    check('repos : +1 PV et trois niveaux de fatigue en moins (patch 4.7)', r.s === 200 && hpPts('Bleu2') === hpBefore + 1 && !fat(ms) && (r.d.relFx || []).some((x) => x.kind === 'rest' && x.from === 2 && x.to === 0), JSON.stringify([r.s, r.d.error, r.d.relFx, hpPts('Bleu2'), fat(ms)]));
     place('Rouge2', GAME.campaign.capitals.rouge);
     r = await C.Rouge2('/act', { action: 'rest' });
     check('PV pleins et aucune fatigue : inutile', r.s === 409 && r.d.error === 'rest_useless', JSON.stringify([r.s, r.d.error]));
@@ -227,6 +227,7 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
 
     console.log('# Eau-de-vie');
     run("INSERT INTO inventory (user_id, item, qty) VALUES (?, 'eau-de-vie', 2)", uid('Bleu2'));
+    pastAttacks('Bleu2', [200, 100]);
     r = await C.Bleu2('/item/use', { item: 'eau-de-vie' });
     ms = await mods('Bleu2');
     check('Eau-de-vie : plus aucune fatigue', r.s === 200 && r.d.used?.fatigue === 0 && !fat(ms), JSON.stringify([r.s, r.d.error, fat(ms)]));
@@ -234,41 +235,39 @@ const terrOf = (map, id) => map.territories.find((t) => t.id === id);
     check('… inutile sans fatigue', r.s === 409 && r.d.error === 'no_fatigue', JSON.stringify([r.s, r.d.error]));
     check('l\'Eau-de-vie peut sortir d\'un coffre rare', GAME.items.treasures.rare.pool['eau-de-vie'] > 0 && !GAME.items.treasures.common.pool['eau-de-vie']);
 
-    console.log('# Exténué');
-    // Niveau 2 ou plus sans interruption depuis 6 heures.
-    pastAttacks('Bleu1', [7, 6.5, 6, 4, 2, 1].map((h) => h * H));
+    console.log('# Épuisé (patch 4.7) : fatigue au maximum, sans blocage');
+    // 10 attaques en 6 heures : niveau 9 (au-delà de la première), -90 % en attaque.
+    pastAttacks('Bleu1', [5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map((h) => h * H));
     ms = await mods('Bleu1');
-    const ex = ms.find((x) => x.type === 'exhausted');
-    check(`exténué pour ${F.exhaustedHours} heures`, ex && Math.abs(ex.until - Date.now() - F.exhaustedHours * H) < 60000, JSON.stringify(ms.filter((x) => x.tone === 'debuff')));
+    check('niveau 9 : épuisé, -90 % de puissance en attaque', fat(ms)?.level === 9 && fat(ms).maxed === true && fat(ms).pct === 90 && !ms.some((x) => x.type === 'exhausted'), JSON.stringify(ms.filter((x) => x.tone === 'debuff')));
     place('Bleu1', t3);
     r = await C.Bleu1('/act', { action: 'attack' });
-    check('exténué : l\'attaque reste possible', r.d.error !== 'exhausted', JSON.stringify([r.s, r.d.error]));
-    run("INSERT INTO inventory (user_id, item, qty) VALUES (?, 'eau-de-vie', 1)", uid('Bleu1'));
-    pastAttacks('Bleu1', [1000, 2000]);
-    r = await C.Bleu1('/item/use', { item: 'eau-de-vie' });
-    check('l\'Eau-de-vie ne guérit pas l\'exténuation', !!(await mods('Bleu1')).find((x) => x.type === 'exhausted'), JSON.stringify([r.s, r.d.error]));
-    // Puissance totale : -X % sur tout ce que le joueur apporte, appliqué en dernier.
+    check('épuisé : l\'attaque reste possible', r.d.error !== 'exhausted', JSON.stringify([r.s, r.d.error]));
     run('DELETE FROM battles WHERE resolved_at IS NULL');
-    run('DELETE FROM contributions');
+    run('DELETE FROM contributions WHERE battle_id NOT IN (SELECT id FROM battles)');
     battle(t3, 'bleue', 'rouge', [['Bleu1', 'attack', 'bleue', 500]], 600000);
     const atkPow = async () => (await C.Bleu1('/map')).d.territories.find((x) => x.id === t3).battle?.power?.attack;
     const pEx = await atkPow();
-    const exUntil = row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until;
-    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() - 1000, uid('Bleu1'));
+    const since = row('SELECT fatigue_since FROM player_state WHERE user_id = ?', uid('Bleu1')).fatigue_since;
+    run('UPDATE player_state SET fatigue_since = ? WHERE user_id = ?', Date.now(), uid('Bleu1'));
     const pOk = await atkPow();
-    check(`exténué : puissance totale -${F.exhaustedPowerPct} %`, pOk > 0 && Math.abs(pEx - pOk * (1 - F.exhaustedPowerPct / 100)) < 0.05, JSON.stringify([pEx, pOk]));
-    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', exUntil, uid('Bleu1'));
+    check('épuisé : -90 % sur sa puissance d\'attaque', pOk > 0 && Math.abs(pEx - pOk * 0.1) < 0.05, JSON.stringify([pEx, pOk]));
+    run('UPDATE player_state SET fatigue_since = ? WHERE user_id = ?', since, uid('Bleu1'));
     run('DELETE FROM battles WHERE resolved_at IS NULL');
-    run('DELETE FROM contributions');
-    // Se reposer : une heure d'exténuation en moins, même PV pleins et sans fatigue.
+    // Se reposer : trois niveaux en moins.
     place('Bleu1', home);
+    run("DELETE FROM player_events WHERE event = 'rest_fatigue_at'");
     r = await C.Bleu1('/act', { action: 'rest' });
-    const exAfter = row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until;
-    check(`repos : -${F.restExhaustHours} h d'exténuation`, r.s === 200 && Math.abs(exUntil - exAfter - F.restExhaustHours * H) < 1000 && (r.d.relFx || []).some((x) => x.kind === 'restExhausted'), JSON.stringify([r.s, r.d.error, exUntil - exAfter, r.d.relFx]));
-    run('UPDATE player_state SET exhausted_until = ? WHERE user_id = ?', Date.now() + H / 2, uid('Bleu1'));
-    run("DELETE FROM player_events WHERE event = 'rest_fatigue_at'"); // patch 4.5 : un repos efficace toutes les 2 h
+    ms = await mods('Bleu1');
+    check('repos : du niveau 9 au niveau 6', r.s === 200 && fat(ms)?.level === 6 && !fat(ms).maxed, JSON.stringify([r.s, r.d.error, fat(ms)]));
+    // Contrecoup de l'Adrénaline : fatigue forcée au maximum, effacée par un repos.
+    run('UPDATE player_state SET fatigue_since = ?, exhausted_until = ? WHERE user_id = ?', Date.now(), Date.now() + H, uid('Bleu1'));
+    ms = await mods('Bleu1');
+    check('fatigue forcée : épuisé sans attaque récente', fat(ms)?.maxed === true && fat(ms).pct === 90, JSON.stringify(fat(ms)));
+    run("DELETE FROM player_events WHERE event = 'rest_fatigue_at'");
     r = await C.Bleu1('/act', { action: 'rest' });
-    check('repos dans la dernière heure : exténuation terminée', r.s === 200 && !row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until, JSON.stringify([r.s, r.d.error]));
+    ms = await mods('Bleu1');
+    check('repos : la fatigue forcée disparaît', r.s === 200 && !fat(ms) && !row('SELECT exhausted_until FROM player_state WHERE user_id = ?', uid('Bleu1')).exhausted_until, JSON.stringify([r.s, r.d.error, fat(ms)]));
     run('DELETE FROM battles WHERE resolved_at IS NULL');
 
     console.log('# Yuri dans une autre faction');

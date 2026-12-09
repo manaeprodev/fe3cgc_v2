@@ -121,25 +121,25 @@ const pastAttack = (n, T, ago) => withDb((d) => {
     place('Bleu1', landR); battle(landR, 'bleue', 'rouge');
     r = await C.Bleu1('/item/use', { item: 'adrenaline' });
     const exB = row('SELECT exhausted_until AS e FROM player_state WHERE user_id = ?', uid('Bleu1')).e;
-    check('Lions (en tête) : exténués', r.s === 200 && exB > Date.now(), JSON.stringify([r.d.error, exB]));
+    check('Lions (en tête) : épuisés (fatigue au maximum, patch 4.7)', r.s === 200 && exB > Date.now(), JSON.stringify([r.d.error, exB]));
 
     console.log('# Repos : la fatigue ne baisse qu\'une fois toutes les 2 h');
     await restart({ TEST_NO_FATIGUE: '0' });
     run('UPDATE player_state SET exhausted_until = NULL WHERE user_id = ?', uid('Rouge1'));
-    pastAttack('Rouge1', landB, 30 * 60_000); pastAttack('Rouge1', landB, 20 * 60_000); pastAttack('Rouge1', landB, 10 * 60_000);
+    pastAttack('Rouge1', landB, 50 * 60_000); pastAttack('Rouge1', landB, 40 * 60_000); pastAttack('Rouge1', landB, 30 * 60_000); pastAttack('Rouge1', landB, 20 * 60_000); pastAttack('Rouge1', landB, 10 * 60_000);
     place('Rouge1', capR);
     let me = (await C.Rouge1('/me')).d;
     const lv0 = me.player.hp.fatigue.level;
     r = await C.Rouge1('/act', { action: 'rest' });
     me = (await C.Rouge1('/me')).d;
-    check('1er repos : un niveau en moins', r.s === 200 && me.player.hp.fatigue.level === lv0 - 1, JSON.stringify([r.d.error, lv0, me.player.hp.fatigue.level]));
+    check('1er repos : trois niveaux en moins (patch 4.7)', r.s === 200 && lv0 === 4 && me.player.hp.fatigue.level === lv0 - 3, JSON.stringify([r.d.error, lv0, me.player.hp.fatigue.level]));
     run('UPDATE player_state SET hp_pts = NULL WHERE user_id = ?', uid('Rouge1'));
     r = await C.Rouge1('/act', { action: 'rest' });
     check('2e repos aussitôt, PV pleins : refusé', r.s === 409 && r.d.error === 'rest_cooldown', JSON.stringify(r.d));
     run('UPDATE player_state SET hp_pts = 10 WHERE user_id = ?', uid('Rouge1'));
     r = await C.Rouge1('/act', { action: 'rest' });
     me = (await C.Rouge1('/me')).d;
-    check('2e repos blessé : des PV, mais la fatigue reste', r.s === 200 && me.player.hp.fatigue.level === lv0 - 1 && me.player.hp.hp > 10, JSON.stringify([r.d.error, me.player.hp]));
+    check('2e repos blessé : des PV, mais la fatigue reste', r.s === 200 && me.player.hp.fatigue.level === lv0 - 3 && me.player.hp.hp > 10, JSON.stringify([r.d.error, me.player.hp]));
 
     console.log('# Activité : rester connecté compte comme actif');
     run("UPDATE users SET last_login_at = '2020-01-01T00:00:00.000Z' WHERE id = ?", uid('Jaune1'));

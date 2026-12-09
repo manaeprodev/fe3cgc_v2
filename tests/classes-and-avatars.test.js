@@ -180,8 +180,8 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const g = async (n) => { const c = (await me(n)).character; return `${c.gold} or, ${c.xp} xp`; };
     check('Mercenaire : +10 % d\'or (165)', (await g('Rouge1')) === '165 or, 60 xp', await g('Rouge1'));
     check('Cavalier : +10 % de renommée (66)', (await g('Rouge2')) === '150 or, 66 xp', await g('Rouge2'));
-    check('Brigand : +5 % d\'or sur une attaque réussie (158)', (await g('Rouge3')) === '158 or, 60 xp', await g('Rouge3'));
-    check('Guerrier : cumule le Brigand et gagne +5 de renommée (65)', (await g('Rouge4')) === '158 or, 65 xp', await g('Rouge4'));
+    check('Brigand : +6 % d\'or sur une attaque réussie (159)', (await g('Rouge3')) === '159 or, 60 xp', await g('Rouge3'));
+    check('Guerrier : cumule le Brigand et gagne +6 de renommée (66)', (await g('Rouge4')) === '159 or, 66 xp', await g('Rouge4'));
 
     await resolveCase({ Rouge1: P(['myrmidon', 'thief'], { at: 'rowe' }), Bleu1: P(['soldier'], { at: 'rowe', gold: 100 }), Bleu2: P(['soldier'], { at: 'rowe', gold: 20 }) },
       rouge, [['Rouge1', 'attack', 1], ['Bleu1', 'defense', 1]]);
@@ -298,11 +298,11 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     for (const n of ['Rouge2', 'Rouge3', 'Rouge4', 'Rouge5']) lim[n] = (await me(n)).player;
     check('réserve : 8 (Soldat), 9 (Chevalier wyverne), 10 (Lord wyverne par lui), 9 (Lord wyverne par le Guerrier)',
       lim.Rouge4.maxActions === 8 && lim.Rouge2.maxActions === 9 && lim.Rouge3.maxActions === 10 && lim.Rouge5.maxActions === 9, JSON.stringify(Object.values(lim).map((p) => p.maxActions)));
-    check('recharge à 1,7 s : personne (9 min 30 = 1,9 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
+    check('recharge à 1,7 s : personne (9 min 15 = 1,85 s, 10 min = 2 s)', lim.Rouge3.actions === 0 && lim.Rouge5.actions === 0 && lim.Rouge2.actions === 0 && lim.Rouge4.actions === 0,
       JSON.stringify(Object.values(lim).map((p) => p.actions)));
-    // Recharge : la prochaine action arrive après 9 min 30 (1,9 s) pour le Lord wyverne, 10 min (2 s) pour les autres.
+    // Recharge : la prochaine action arrive après 9 min 15 (1,85 s) pour le Lord wyverne, 10 min (2 s) pour les autres.
     const gap = (n) => lim[n].nextActionAt - lim.Rouge4.nextActionAt;
-    check('recharge : Lord wyverne en 9 min 30, Chevalier wyverne et Soldat en 10 min', Math.abs(gap('Rouge3') + 100) < 60 && Math.abs(gap('Rouge2')) < 60, JSON.stringify([gap('Rouge3'), gap('Rouge2')]));
+    check('recharge : Lord wyverne en 9 min 15, Chevalier wyverne et Soldat en 10 min', Math.abs(gap('Rouge3') + 150) < 60 && Math.abs(gap('Rouge2')) < 60, JSON.stringify([gap('Rouge3'), gap('Rouge2')]));
 
     // ---------- 6. Téléportation (Évêque noir)
     console.log('# Téléportation');
@@ -360,7 +360,7 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
     const hk = (await me('Bleu1')).character;
     const wr = (await me('Bleu2')).character;
     check('Chevalier sacré : 60 + 200 or et 25 + 80 de renommée en repoussant les Serpents', hk.gold === 260 && hk.xp === 105, `${hk.gold} or, ${hk.xp} xp`);
-    check('Guerrier : +5 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 30, `${wr.gold} or, ${wr.xp} xp`);
+    check('Guerrier : +6 de renommée même en défense (le bonus du Brigand ne vaut que pour une conquête)', wr.gold === 60 && wr.xp === 31, `${wr.gold} or, ${wr.xp} xp`);
     check('les attaques des Serpents repoussées sont comptées', (await me('Bleu1')).stats.serpents_repelled === 1 && (await me('Bleu2')).stats.serpents_repelled === 1);
 
     // ---------- 8b. Contre-attaque : insaisissable et bonus d'attaque (les attaques échouent toujours ici)
@@ -632,10 +632,10 @@ const me = async (n) => { const r = await clients[n]('/me'); if (r.s !== 200) co
       return out;
     };
     let mv = await moves({ TEST_MOVE_ROLL: '0.11' });
-    check('tirage à 11 % : Chevalier pégase (12 %) et Chevalier faucon (25 %) se déplacent gratuitement, pas le Soldat',
+    check('tirage à 11 % : Chevalier pégase (15 %) et Chevalier faucon (30 %) se déplacent gratuitement, pas le Soldat',
       mv.Rouge1 === 'payant' && mv.Rouge2 === 'gratuit' && mv.Rouge4 === 'gratuit', JSON.stringify(mv));
-    mv = await moves({ TEST_MOVE_ROLL: '0.41' });
-    check('tirage à 41 % : seul le Chevalier faucon qui a le Chevalier pégase (12 + 25 + 5 = 42 %) est gratuit',
+    mv = await moves({ TEST_MOVE_ROLL: '0.49' });
+    check('tirage à 49 % : seul le Chevalier faucon qui a le Chevalier pégase (15 + 30 + 5 = 50 %) est gratuit',
       mv.Rouge2 === 'payant' && mv.Rouge3 === 'gratuit' && mv.Rouge4 === 'payant', JSON.stringify(mv));
   } catch (e) {
     failures += 1;

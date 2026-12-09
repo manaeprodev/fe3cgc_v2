@@ -67,8 +67,8 @@
         "en": "Campaign"
       },
       "text": {
-        "fr": "Tu gagnes 1 action toutes les 10 minutes, jusqu'à 8 en réserve.\n\nSe déplacer vers un territoire voisin coûte 1 action. Tu ne peux entrer sur un territoire qui n'est pas à ta faction que s'il touche un territoire de ta faction.\n\nSur un territoire allié : Défendre renforce sa défense, Récolter rapporte de l'or et de l'expérience.\n\nSur un territoire ennemi ou neutre : Attaquer lance une bataille de 6 tours (1 heure). Pendant ce temps, chaque action Attaquer ou Défendre dépensée sur place fait pencher la balance. Pour combattre, il faut rester sur place : quitter le territoire annule tes actions d'attaque ou de défense en cours, sans rembourser ton énergie (l'app te demande confirmation). Impossible donc de peser sur plusieurs batailles à la fois.\n\nÀ la fin, les chances de l'attaque dépendent du nombre de combattants, de leur classe, de leur renommée et de l'importance du territoire, puis le sort décide. Quand une force écrase l'autre (4 contre 1 ou plus), il n'y a pas de tirage : victoire ou défaite certaine. L'écran de bataille affiche tes chances, ton camp et la force des deux côtés.\n\nSi l'attaque réussit, le territoire change de camp et les attaquants sont récompensés. Les défenseurs présents ont 6 heures pour se replier gratuitement sur un territoire allié, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue, les attaquants restés sur place doivent eux aussi se replier dans les 6 heures, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue contre une autre faction jouable, le territoire devient insaisissable pendant 4 heures et sa faction gagne +25 % de puissance d'attaque sur les territoires ennemis voisins (contre-attaque). Les Serpents des Ténèbres et l'Église de Seiros ne déclenchent pas cet effet.\n\nMis hors de combat, tu n'es pas privé de jeu mais puni : tu es renvoyé à ta capitale (ou sur un de tes territoires si elle est tombée), tu perds 100 or (le double après une attaque ratée), ton stock d'actions est vidé et tes gains sont réduits pendant tes 10 prochaines actions.\n\nSans action, tu peux encore peser sur une bataille avec ton or : engager un bataillon en attaque ou fortifier en défense (300 or, 2 fois par bataille). Tu peux aussi appeler ta faction à l'aide une fois par bataille.\n\nSur ton territoire, hors bataille, tu peux construire (1 action et de l'or) : forteresse (+20 % de défense par niveau), marché (+30 % d'or récolté) ou académie (+30 % d'expérience récoltée). Une spécialité par territoire, 3 niveaux (800, 1 600 puis 3 200 or) ; la conquête détruit les constructions.\n\nLa première action de chaque tranche de 10 minutes rapporte 10 or de bonus.\n\nUne faction qui perd son dernier territoire est hors jeu jusqu'à la fin de la campagne.\n\nHors jeu, tu peux prendre les armes comme Exilé sous la bannière d'une autre faction jusqu'à la fin de la campagne, mais avec 50 % de ressources en moins sur tous tes gains (or, renommée et énergie, missions comprises), et sans aucun des avantages de ta faction d'adoption (capacité du seigneur, bonus de faction). Les factions qui dominent la carte refusent les exilés, sauf les Loups de cendre ; l'Église de Seiros en accueille tant qu'elle tient Garreg-Mach. Un exilé ne rapporte aucun point à une faction, ni à l'ancienne ni à celle qu'il rejoint : il garde ses gains personnels, plus une prime d'or en fin de campagne s'il s'est battu. Si ta faction est déjà tombée quand tu rejoins la campagne, tu peux t'exiler tout de suite. Ta série de missions du jour est gelée, et des missions d'exil te sont réservées. Ceux qui ont combattu avant la chute de leur faction reçoivent une prime d'or et la distinction Vétéran ; le dernier défenseur gagne le titre de Dernier rempart.\n\nRetour en force. Une faction qui perd la guerre n'est pas condamnée :\n- Force du désespoir : une faction à capitale qui tient moins de 60 % des territoires de la moyenne gagne +2 % de puissance par territoire sous la moyenne (maximum +25 %), et ses combattants perdent 3 PV de moins en défaite.\n- Faction en tête : celle qui tient le plus de territoires, au moins 20 % de plus que la moyenne.\n- Lignes de ravitaillement : les territoires de la faction en tête situés à plus de 3 cases de tout territoire où elle a un joueur ont -15 % de défense.\n- Prime sur le leader : battre la faction en tête (prendre un de ses territoires ou repousser son attaque) rapporte +50 % d'or et de renommée, et chaque territoire qui lui est pris vaut 20 points de faction en fin de campagne.\n- Coalition : contre une faction qui tient plus de la moitié de la carte, toutes les autres peuvent entrer sur les territoires les unes des autres et les défendre, et profitent de l'Overdrive+.\n- Renforts : les généraux d'une faction en perdition sortent plus souvent et vont défendre les territoires voisins attaqués. Un général venu en renfort qui perd ce combat se replie aussitôt sur son territoire d'origine, PV restaurés.\n\nFatigue : chaque attaque menée dans les 6 dernières heures, au-delà de la première, ajoute un niveau de fatigue. Chaque niveau coûte 4 PV de plus à la fin de chaque attaque (jusqu'à +20) et retire 8 % de puissance en attaque (jusqu'à -40 %). Rester au niveau 2 ou plus pendant 3 heures d'affilée rend exténué pendant 18 heures : tu peux toujours attaquer, mais ta puissance totale (après tous les bonus et malus) et ton Strike down! perdent 90 %. Se reposer (1 action, sur un territoire de ta faction sans bataille) rend 1 PV ; une fois toutes les 2 heures, il retire aussi un niveau de fatigue et une heure d'exténuation. L'Eau-de-vie (coffres, très rare) supprime toute la fatigue, mais pas l'exténuation.\n\nInventaire et boutique (menu) : des objets à utiliser sans action, là où tu te trouves. Vulnéraire (+10 PV, 500 or) et Concoction (+20 PV, 850 or) s'achètent en boutique (3 de chaque par campagne, comme l'Antidote et le Pansement), à moitié prix pendant l'Overdrive pour les factions en Overdrive+. Adrenaline Rush fait se terminer la bataille de ton territoire dans 1 minute et ne resert qu'au bout de 24 heures ; la faction en tête des points cumulés en sort aussitôt exténuée (-90 % de puissance totale pendant 18 heures). Fog in a bottle voile ton territoire aux autres factions pendant une heure (ou jusqu'à la fin de la bataille en cours) : elles n'en voient plus le détail et n'en reçoivent plus les nouvelles, sauf en s'y rendant. Toutes les 12 heures, les joueurs actifs d'une faction en perdition reçoivent un objet. Des trésors apparaissent aussi sur ses territoires (coffres classiques, parfois rares) : ses joueurs les ouvrent sur place, sans action, et y trouvent plusieurs objets ; un coffre disparaît au bout de 24 heures. Autres objets, surtout dans les coffres et le ravitaillement : Élixir (tous les PV), Bannière de ralliement (+15 % pour ta faction dans la bataille), Corne de guerre (nouvel appel à l'aide), Poudre noire (un niveau de bâtiment ennemi détruit), Torche (dissipe un brouillard ennemi), Plume d'ange (retour à la capitale), Rations (+3 actions, une fois par jour), Bouclier sacré (évite une mise hors de combat), Lettre de Sothis (un allié tombé revient gratuitement, ou un général mort de ta faction revient à la capitale, sur son territoire d'origine ou sur le tien), Longue-vue (voir les voisins sous le brouillard), Faux ordres (les généraux ennemis ne sortent plus une heure), Sceau de trêve (territoire insaisissable 30 minutes) et Energy drink (réserve d'actions remplie au maximum).\n\nFactions désavantagées : celles qui perdent la guerre sur la carte, et celles dont les points cumulés de toutes les campagnes sont sous 70 % de la meilleure (Aigles, Lions, Cerfs). Elles reçoivent le ravitaillement, les coffres (jusqu'à deux par passage, toutes les 2 heures, 5 au plus), et seules elles peuvent utiliser le Marteau (actions ennemies de la bataille annulées, ces joueurs ne peuvent plus y attaquer ni défendre pendant 1 heure). Drapeau : +10 % au total de ton camp dans la bataille ; victoire = territoire insaisissable 24 heures. Engrais : récolte triplée pendant 1 heure sur ton territoire. En fin de campagne, les joueurs des factions qui n'ont pas gagné reçoivent 2 objets (un rare de plus pour la dernière). Pendant l'Overdrive, l'Overdrive+ ouvre une boutique secrète : Marteau 1 500 or, Drapeau 1 000 or, Engrais 600 or.",
-        "en": "You gain 1 action every 10 minutes, up to 8 in reserve.\n\nMoving to a neighbouring territory costs 1 action. You can only enter a territory that is not your faction's if it touches one of your faction's territories.\n\nOn an allied territory: Defend strengthens its defence, Gather earns gold and experience.\n\nOn an enemy or neutral territory: Attack starts a 6-turn battle (1 hour). Meanwhile, every Attack or Defend action spent there tips the balance. To fight you must stay on site: leaving the territory cancels your ongoing attack or defence actions, with no energy refund (the app asks you to confirm). So you cannot weigh on several battles at once.\n\nAt the end, the attack's odds depend on the number of fighters, their class, their renown and the territory's importance, then fate decides. When one force crushes the other (4 to 1 or more), there is no draw: certain victory or defeat. The battle screen shows your odds, your side and both sides' strength.\n\nIf the attack succeeds, the territory changes sides and the attackers are rewarded. Defenders on site have 6 hours to retreat for free to an allied territory, otherwise they are knocked out.\n\nIf the attack fails, the attackers who stayed on site must also retreat within 6 hours, otherwise they are knocked out.\n\nIf the attack fails against another playable faction, the territory becomes untouchable for 4 hours and its faction gets +25% attack power against neighbouring enemy territories (counter-attack). Those Who Slither In The Dark and The Church of Seiros do not trigger this effect.\n\nKnocked out, you are not barred from playing but you are punished: you are sent back to your capital (or to one of your territories if it has fallen), you lose 100 gold (double after a failed attack), your action stock is emptied and your gains are reduced for your next 10 actions.\n\nWith no action left, you can still weigh on a battle with your gold: hire a battalion when attacking or fortify when defending (300 gold, twice per battle). You can also call your faction for help once per battle.\n\nOn your territory, outside battle, you can build (1 action and gold): fortress (+20% defence per level), market (+30% gold gathered) or academy (+30% experience gathered). One speciality per territory, 3 levels (800, 1,600 then 3,200 gold); conquest destroys constructions.\n\nThe first action of each 10-minute slot earns a 10 gold bonus.\n\nA faction that loses its last territory is out until the end of the campaign.\n\nWhen out, you can take up arms as an Exile under another faction's banner until the end of the campaign, but with 50% fewer resources on all your gains (gold, renown and energy, missions included), and without any of your adopted faction's advantages (lord's ability, faction bonuses). Factions that dominate the map refuse exiles, except the Ashen Wolves; the Church of Seiros takes them in as long as it holds Garreg-Mach. An Exile earns no points for any faction, neither the old one nor the one joined: they keep their personal gains, plus a gold bonus at the end of the campaign if they fought. If your faction has already fallen when you join the campaign, you can go into exile right away. Your daily mission streak is frozen, and exile missions are reserved for you. Those who fought before their faction fell receive a gold bonus and the Battle-Scarred distinction; the last defender earns the Last Stand title.\n\nComeback. A faction losing the war is not doomed:\n- Strength of despair: a capital faction holding less than 60% of the average number of territories gains +2% power per territory below the average (maximum +25%), and its fighters lose 3 fewer HP in defeat.\n- Leading faction: the one holding the most territories, at least 20% above the average.\n- Supply lines: territories of the leading faction more than 3 steps from any territory where it has a player have -15% defence.\n- Bounty on the leader: beating the leading faction (taking one of its territories or repelling its attack) earns +50% gold and renown, and each territory taken from it is worth 20 faction points at the end of the campaign.\n- Coalition: against a faction holding more than half the map, all the others can enter and defend each other's territories, and get Overdrive+.\n- Reinforcements: generals of a losing faction sortie more often and defend neighbouring territories under attack. A general who came as reinforcement and loses that fight falls back to their home at once, HP restored.\n\nFatigue: every attack you led in the last 6 hours, beyond the first, adds a fatigue level. Each level costs 4 more HP at the end of every attack (up to +20) and removes 8% attack power (up to -40%). Staying at level 2 or more for 3 hours in a row exhausts you for 18 hours: you can still attack, but your total power (after every bonus and malus) and your Strike down! lose 90%. Resting (1 action, on a territory of your faction with no battle) restores 1 HP; once every 2 hours, it also removes one fatigue level and one hour of exhaustion. Water of Life (chests, very rare) removes all fatigue, but not exhaustion.\n\nInventory and shop (menu): items you use without an action, where you are. Vulnerary (+10 HP, 500 gold) and Concoction (+20 HP, 850 gold) are sold in the shop (3 of each per campaign, like the Antidote and the Bandage), half price during Overdrive for factions in Overdrive+. Adrenaline Rush makes the battle on your territory end in 1 minute and can only be used again after 24 hours; the all-time points leader is exhausted at once (-90% total power for 18 hours). Fog in a bottle veils your territory from other factions for an hour (or until the end of the current battle): they no longer see its details nor get its news, unless they go there. Every 12 hours, active players of a losing faction receive an item. Treasures also appear on its territories (common chests, sometimes rare): its players open them on the spot, without an action, and find several items; a chest vanishes after 24 hours. Other items, mostly from chests and supplies: Elixir (all HP), Rallying Banner (+15% for your faction in the battle), War Horn (new call for help), Black Powder (one enemy building level destroyed), Torch (clears an enemy fog), Angel Feather (back to the capital), Rations (+3 actions, once a day), Holy Shield (avoids a knockout), Letter from Sothis (a fallen ally returns for free, or a dead general of your faction returns to the capital, their home territory or yours), Spyglass (see neighbours under fog), False Orders (enemy generals make no sorties for an hour), Seal of Truce (territory untouchable for 30 minutes) and Energy drink (action reserve filled to the maximum).\n\nDisadvantaged factions: those losing the war on the map, and those whose points across all campaigns are below 70% of the best (Black Eagles, Blue Lions, Golden Deer). They receive supplies, chests (up to two per round, every 2 hours, 5 at most), and only they can use the Hammer (enemy actions in the battle cancelled, those players cannot attack or defend there for 1 hour). Flag: +10% to your side's total in the battle; victory = territory untouchable for 24 hours. Fertilizer: gathering tripled for 1 hour on your territory. At the end of a campaign, players of factions that did not win receive 2 items (one more rare for the last). During Overdrive, Overdrive+ opens a secret shop: Hammer 1,500 gold, Flag 1,000 gold, Fertilizer 600 gold."
+        "fr": "Tu gagnes 1 action toutes les 10 minutes, jusqu'à 8 en réserve.\n\nSe déplacer vers un territoire voisin coûte 1 action. Tu ne peux entrer sur un territoire qui n'est pas à ta faction que s'il touche un territoire de ta faction.\n\nSur un territoire allié : Défendre renforce sa défense, Récolter rapporte de l'or et de l'expérience.\n\nSur un territoire ennemi ou neutre : Attaquer lance une bataille de 6 tours (1 heure). Pendant ce temps, chaque action Attaquer ou Défendre dépensée sur place fait pencher la balance. Pour combattre, il faut rester sur place : quitter le territoire annule tes actions d'attaque ou de défense en cours, sans rembourser ton énergie (l'app te demande confirmation). Impossible donc de peser sur plusieurs batailles à la fois.\n\nÀ la fin, les chances de l'attaque dépendent du nombre de combattants, de leur classe, de leur renommée et de l'importance du territoire, puis le sort décide. Quand une force écrase l'autre (4 contre 1 ou plus), il n'y a pas de tirage : victoire ou défaite certaine. L'écran de bataille affiche tes chances, ton camp et la force des deux côtés.\n\nSi l'attaque réussit, le territoire change de camp et les attaquants sont récompensés. Les défenseurs présents ont 6 heures pour se replier gratuitement sur un territoire allié, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue, les attaquants restés sur place doivent eux aussi se replier dans les 6 heures, sinon ils sont mis hors de combat.\n\nSi l'attaque échoue contre une autre faction jouable, le territoire devient insaisissable pendant 4 heures et sa faction gagne +25 % de puissance d'attaque sur les territoires ennemis voisins (contre-attaque). Les Serpents des Ténèbres et l'Église de Seiros ne déclenchent pas cet effet.\n\nMis hors de combat, tu n'es pas privé de jeu mais puni : tu es renvoyé à ta capitale (ou sur un de tes territoires si elle est tombée), tu perds 100 or (le double après une attaque ratée), ton stock d'actions est vidé et tes gains sont réduits pendant tes 10 prochaines actions.\n\nSans action, tu peux encore peser sur une bataille avec ton or : engager un bataillon en attaque ou fortifier en défense (300 or, 2 fois par bataille). Tu peux aussi appeler ta faction à l'aide une fois par bataille.\n\nSur ton territoire, hors bataille, tu peux construire (1 action et de l'or) : forteresse (+20 % de défense par niveau), marché (+30 % d'or récolté) ou académie (+30 % d'expérience récoltée). Une spécialité par territoire, 3 niveaux (800, 1 600 puis 3 200 or) ; la conquête détruit les constructions.\n\nLa première action de chaque tranche de 10 minutes rapporte 10 or de bonus.\n\nUne faction qui perd son dernier territoire est hors jeu jusqu'à la fin de la campagne.\n\nHors jeu, tu peux prendre les armes comme Exilé sous la bannière d'une autre faction jusqu'à la fin de la campagne, mais avec 50 % de ressources en moins sur tous tes gains (or, renommée et énergie, missions comprises), et sans aucun des avantages de ta faction d'adoption (capacité du seigneur, bonus de faction). Les factions qui dominent la carte refusent les exilés, sauf les Loups de cendre ; l'Église de Seiros en accueille tant qu'elle tient Garreg-Mach. Un exilé ne rapporte aucun point à une faction, ni à l'ancienne ni à celle qu'il rejoint : il garde ses gains personnels, plus une prime d'or en fin de campagne s'il s'est battu. Si ta faction est déjà tombée quand tu rejoins la campagne, tu peux t'exiler tout de suite. Ta série de missions du jour est gelée, et des missions d'exil te sont réservées. Ceux qui ont combattu avant la chute de leur faction reçoivent une prime d'or et la distinction Vétéran ; le dernier défenseur gagne le titre de Dernier rempart.\n\nRetour en force. Une faction qui perd la guerre n'est pas condamnée :\n- Force du désespoir : une faction à capitale qui tient moins de 60 % des territoires de la moyenne gagne +2 % de puissance par territoire sous la moyenne (maximum +25 %), et ses combattants perdent 3 PV de moins en défaite.\n- Faction en tête : celle qui tient le plus de territoires, au moins 20 % de plus que la moyenne.\n- Lignes de ravitaillement : les territoires de la faction en tête situés à plus de 3 cases de tout territoire où elle a un joueur ont -15 % de défense.\n- Prime sur le leader : battre la faction en tête (prendre un de ses territoires ou repousser son attaque) rapporte +50 % d'or et de renommée, et chaque territoire qui lui est pris vaut 20 points de faction en fin de campagne.\n- Coalition : contre une faction qui tient plus de la moitié de la carte, toutes les autres peuvent entrer sur les territoires les unes des autres et les défendre, et profitent de l'Overdrive+.\n- Renforts : les généraux d'une faction en perdition sortent plus souvent et vont défendre les territoires voisins attaqués. Un général venu en renfort qui perd ce combat se replie aussitôt sur son territoire d'origine, PV restaurés.\n\nFatigue : chaque attaque menée dans les 6 dernières heures, au-delà de la première, ajoute un niveau de fatigue. Chaque niveau coûte 4 PV de plus à la fin de chaque attaque (jusqu'à +20) et retire 10 % de puissance en attaque et au Strike down! (jusqu'à -90 % au niveau 9 : tu es alors épuisé). Il n'y a plus d'état exténué qui bloque : se reposer (1 action, sur un territoire de ta faction sans bataille) rend 1 PV et, une fois toutes les 2 heures, retire 3 niveaux de fatigue ; chaque attaque de plus de 6 heures ne compte plus. L'Eau-de-vie (coffres, très rare) retire toute la fatigue.\n\nInventaire et boutique (menu) : des objets à utiliser sans action, là où tu te trouves. Vulnéraire (+10 PV, 500 or) et Concoction (+20 PV, 850 or) s'achètent en boutique (3 de chaque par campagne, comme l'Antidote et le Pansement), à moitié prix pendant l'Overdrive pour les factions en Overdrive+. Adrenaline Rush fait se terminer la bataille de ton territoire dans 1 minute et ne resert qu'au bout de 24 heures ; le leader aux points cumulés en sort aussitôt épuisé (fatigue au maximum pendant 3 heures ou jusqu'à son prochain repos). Fog in a bottle voile ton territoire aux autres factions pendant une heure (ou jusqu'à la fin de la bataille en cours) : elles n'en voient plus le détail et n'en reçoivent plus les nouvelles, sauf en s'y rendant. Toutes les 12 heures, les joueurs actifs d'une faction en perdition reçoivent un objet. Des trésors apparaissent aussi sur ses territoires (coffres classiques, parfois rares) : ses joueurs les ouvrent sur place, sans action, et y trouvent plusieurs objets ; un coffre disparaît au bout de 24 heures. Autres objets, surtout dans les coffres et le ravitaillement : Élixir (tous les PV), Bannière de ralliement (+15 % pour ta faction dans la bataille), Corne de guerre (nouvel appel à l'aide), Poudre noire (un niveau de bâtiment ennemi détruit), Torche (dissipe un brouillard ennemi), Plume d'ange (retour à la capitale), Rations (+3 actions, une fois par jour), Bouclier sacré (évite une mise hors de combat), Lettre de Sothis (un allié tombé revient gratuitement, ou un général mort de ta faction revient à la capitale, sur son territoire d'origine ou sur le tien), Longue-vue (voir les voisins sous le brouillard), Faux ordres (les généraux ennemis ne sortent plus une heure), Sceau de trêve (territoire insaisissable 30 minutes) et Energy drink (réserve d'actions remplie au maximum).\n\nFactions désavantagées : celles qui perdent la guerre sur la carte, et celles dont les points cumulés de toutes les campagnes sont sous 70 % de la meilleure (Aigles, Lions, Cerfs). Elles reçoivent le ravitaillement, les coffres (jusqu'à deux par passage, toutes les 2 heures, 5 au plus), et seules elles peuvent utiliser le Marteau (actions ennemies de la bataille annulées, ces joueurs ne peuvent plus y attaquer ni défendre pendant 1 heure). Drapeau : +10 % au total de ton camp dans la bataille ; victoire = territoire insaisissable 24 heures. Engrais : récolte triplée pendant 1 heure sur ton territoire. En fin de campagne, les joueurs des factions qui n'ont pas gagné reçoivent 2 objets (un rare de plus pour la dernière). Pendant l'Overdrive, l'Overdrive+ ouvre une boutique secrète : Marteau 1 500 or, Drapeau 1 000 or, Engrais 600 or.",
+        "en": "You gain 1 action every 10 minutes, up to 8 in reserve.\n\nMoving to a neighbouring territory costs 1 action. You can only enter a territory that is not your faction's if it touches one of your faction's territories.\n\nOn an allied territory: Defend strengthens its defence, Gather earns gold and experience.\n\nOn an enemy or neutral territory: Attack starts a 6-turn battle (1 hour). Meanwhile, every Attack or Defend action spent there tips the balance. To fight you must stay on site: leaving the territory cancels your ongoing attack or defence actions, with no energy refund (the app asks you to confirm). So you cannot weigh on several battles at once.\n\nAt the end, the attack's odds depend on the number of fighters, their class, their renown and the territory's importance, then fate decides. When one force crushes the other (4 to 1 or more), there is no draw: certain victory or defeat. The battle screen shows your odds, your side and both sides' strength.\n\nIf the attack succeeds, the territory changes sides and the attackers are rewarded. Defenders on site have 6 hours to retreat for free to an allied territory, otherwise they are knocked out.\n\nIf the attack fails, the attackers who stayed on site must also retreat within 6 hours, otherwise they are knocked out.\n\nIf the attack fails against another playable faction, the territory becomes untouchable for 4 hours and its faction gets +25% attack power against neighbouring enemy territories (counter-attack). Those Who Slither In The Dark and The Church of Seiros do not trigger this effect.\n\nKnocked out, you are not barred from playing but you are punished: you are sent back to your capital (or to one of your territories if it has fallen), you lose 100 gold (double after a failed attack), your action stock is emptied and your gains are reduced for your next 10 actions.\n\nWith no action left, you can still weigh on a battle with your gold: hire a battalion when attacking or fortify when defending (300 gold, twice per battle). You can also call your faction for help once per battle.\n\nOn your territory, outside battle, you can build (1 action and gold): fortress (+20% defence per level), market (+30% gold gathered) or academy (+30% experience gathered). One speciality per territory, 3 levels (800, 1,600 then 3,200 gold); conquest destroys constructions.\n\nThe first action of each 10-minute slot earns a 10 gold bonus.\n\nA faction that loses its last territory is out until the end of the campaign.\n\nWhen out, you can take up arms as an Exile under another faction's banner until the end of the campaign, but with 50% fewer resources on all your gains (gold, renown and energy, missions included), and without any of your adopted faction's advantages (lord's ability, faction bonuses). Factions that dominate the map refuse exiles, except the Ashen Wolves; the Church of Seiros takes them in as long as it holds Garreg-Mach. An Exile earns no points for any faction, neither the old one nor the one joined: they keep their personal gains, plus a gold bonus at the end of the campaign if they fought. If your faction has already fallen when you join the campaign, you can go into exile right away. Your daily mission streak is frozen, and exile missions are reserved for you. Those who fought before their faction fell receive a gold bonus and the Battle-Scarred distinction; the last defender earns the Last Stand title.\n\nComeback. A faction losing the war is not doomed:\n- Strength of despair: a capital faction holding less than 60% of the average number of territories gains +2% power per territory below the average (maximum +25%), and its fighters lose 3 fewer HP in defeat.\n- Leading faction: the one holding the most territories, at least 20% above the average.\n- Supply lines: territories of the leading faction more than 3 steps from any territory where it has a player have -15% defence.\n- Bounty on the leader: beating the leading faction (taking one of its territories or repelling its attack) earns +50% gold and renown, and each territory taken from it is worth 20 faction points at the end of the campaign.\n- Coalition: against a faction holding more than half the map, all the others can enter and defend each other's territories, and get Overdrive+.\n- Reinforcements: generals of a losing faction sortie more often and defend neighbouring territories under attack. A general who came as reinforcement and loses that fight falls back to their home at once, HP restored.\n\nFatigue: every attack you led in the last 6 hours, beyond the first, adds a fatigue level. Each level costs 4 more HP at the end of every attack (up to +20) and removes 10% attack power and Strike down! (up to -90% at level 9: you are then exhausted). There is no more blocking exhausted state: resting (1 action, on a territory of your faction with no battle) restores 1 HP and, once every 2 hours, removes 3 fatigue levels; attacks older than 6 hours no longer count. Water of Life (chests, very rare) removes all fatigue.\n\nInventory and shop (menu): items you use without an action, where you are. Vulnerary (+10 HP, 500 gold) and Concoction (+20 HP, 850 gold) are sold in the shop (3 of each per campaign, like the Antidote and the Bandage), half price during Overdrive for factions in Overdrive+. Adrenaline Rush makes the battle on your territory end in 1 minute and can only be used again after 24 hours; the all-time points leader is exhausted at once (maximum fatigue for 3 hours or until their next rest). Fog in a bottle veils your territory from other factions for an hour (or until the end of the current battle): they no longer see its details nor get its news, unless they go there. Every 12 hours, active players of a losing faction receive an item. Treasures also appear on its territories (common chests, sometimes rare): its players open them on the spot, without an action, and find several items; a chest vanishes after 24 hours. Other items, mostly from chests and supplies: Elixir (all HP), Rallying Banner (+15% for your faction in the battle), War Horn (new call for help), Black Powder (one enemy building level destroyed), Torch (clears an enemy fog), Angel Feather (back to the capital), Rations (+3 actions, once a day), Holy Shield (avoids a knockout), Letter from Sothis (a fallen ally returns for free, or a dead general of your faction returns to the capital, their home territory or yours), Spyglass (see neighbours under fog), False Orders (enemy generals make no sorties for an hour), Seal of Truce (territory untouchable for 30 minutes) and Energy drink (action reserve filled to the maximum).\n\nDisadvantaged factions: those losing the war on the map, and those whose points across all campaigns are below 70% of the best (Black Eagles, Blue Lions, Golden Deer). They receive supplies, chests (up to two per round, every 2 hours, 5 at most), and only they can use the Hammer (enemy actions in the battle cancelled, those players cannot attack or defend there for 1 hour). Flag: +10% to your side's total in the battle; victory = territory untouchable for 24 hours. Fertilizer: gathering tripled for 1 hour on your territory. At the end of a campaign, players of factions that did not win receive 2 items (one more rare for the last). During Overdrive, Overdrive+ opens a secret shop: Hammer 1,500 gold, Flag 1,000 gold, Fertilizer 600 gold."
       }
     },
     {
@@ -107,8 +107,8 @@
         "en": "End of campaign"
       },
       "text": {
-        "fr": "Dans la nuit du lundi au mardi, à minuit (heure de Paris), la campagne se clôt : plus aucune attaque (ni des joueurs, ni des généraux, ni des Serpents), mais on peut encore se déplacer et récolter. Les combats en cours se terminent, puis la fin de campagne est calculée. Une pause suit, et la nouvelle campagne commence le mardi à 4 h : carte, généraux et Serpents sont remis à zéro. Elle peut aussi finir plus tôt : si une faction tient toute la carte (hors annexes) ou est la dernière en jeu.\n\nLa faction qui a le plus de points l'emporte, avec un bonus de victoire. Ses points viennent des territoires tenus, de la part de la carte conquise (par paliers : 25, 50, 75 et 100 %), des survivants, de l'efficacité de ses joueurs (leur score, hors exil), des capitales (la sienne tenue, celles des autres prises) et de son objectif de la semaine. Les Loups de cendre, qui tiennent rarement des territoires, comptent aussi leurs attaques remportées, leurs défenses réussies et leur faible nombre de morts.\n\nAbattre Epimenides donne +15 % de points à la faction qui y parvient. À l'inverse, chaque attaque des Serpents des Ténèbres non repoussée retire 3 % des points de faction.\n\nTous les participants voient le résultat dans une fenêtre, dès la fin de la campagne ou à leur prochaine connexion. Les trois meilleurs joueurs reçoivent une récompense (et le meilleur le titre de MVP), les exilés qui se sont battus une prime d'or.\n\nToutes les 4 campagnes, une saison se termine : le Panthéon (menu) garde les podiums, la faction victorieuse de la saison et ses champions reçoivent des titres.\n\nOverdrive ! Les 24 dernières heures avant la clôture, chaque joueur encore en jeu (pas les exilés) reçoit Overdrive : +10 % de puissance d'attaque totale, +2 actions au maximum, +20 % de puissance d'attaque contre Garreg-Mach, et +50 % de points de faction sur ses actions. Les factions minoritaires (moins de territoires que la moyenne des factions en jeu) reçoivent Overdrive+ : +15 % de puissance d'attaque, +3 actions au maximum, +25 % contre Garreg-Mach, +50 % de points de faction, et +20 or et +2 de renommée à chaque gain tiré d'une action. Et à tout moment de la campagne, dès qu'une faction tient plus de 75 % de la carte, toutes les autres passent en Overdrive+ jusqu'à ce qu'elle redescende à 45 %. Tout peut basculer : c'est le moment d'attaquer.",
-        "en": "On the night from Monday to Tuesday, at midnight (Paris time), the campaign closes: no more attacks (from players, generals or the Serpents), but you can still move and gather. Ongoing battles finish, then the end of the campaign is computed. A pause follows, and the new campaign starts on Tuesday at 4 am: map, generals and Serpents are reset. It can also end sooner: if a faction holds the whole map (annexes aside) or is the last one in play.\n\nThe faction with the most points wins, with a victory bonus. Its points come from territories held, the share of the map conquered (in steps: 25, 50, 75 and 100%), survivors, the efficiency of its players (their score, exile excluded), capitals (its own held, others' taken) and its objective of the week. The Ashen Wolves, who rarely hold territories, also count their attacks won, successful defences and low number of deaths.\n\nSlaying Epimenides gives +15% points to the faction that does it. Conversely, every Serpent attack not repelled takes away 3% of faction points.\n\nEvery participant sees the result in a window, as soon as the campaign ends or at their next login. The top three players receive a reward (and the best one the MVP title), and exiles who fought a gold bonus.\n\nEvery 4 campaigns a season ends: the Pantheon (menu) keeps the podiums, and the season-winning faction and its champions receive titles.\n\nOverdrive! In the last 24 hours before closing, every player still in play (not exiles) gets Overdrive: +10% total attack power, +2 maximum actions, +20% attack power against Garreg-Mach, and +50% faction points on their actions. Minority factions (fewer territories than the average of factions in play) get Overdrive+: +15% attack power, +3 maximum actions, +25% against Garreg-Mach, +50% faction points, and +20 gold and +2 renown on every gain from an action. And at any time in the campaign, as soon as a faction holds more than 75% of the map, every other faction enters Overdrive+ until it falls back to 45%. Everything can turn: time to attack."
+        "fr": "Dans la nuit du lundi au mardi, à minuit (heure de Paris), la campagne se clôt : plus aucune attaque (ni des joueurs, ni des généraux, ni des Serpents), mais on peut encore se déplacer et récolter. Les combats en cours se terminent, puis la fin de campagne est calculée. Une pause suit, et la nouvelle campagne commence le mardi à 4 h : carte, généraux et Serpents sont remis à zéro. Elle peut aussi finir plus tôt : si une faction tient toute la carte (hors annexes) ou est la dernière en jeu.\n\nLa faction qui a le plus de points l'emporte, avec un bonus de victoire. Ses points viennent des territoires tenus, de la part de la carte conquise (par paliers : 25, 50, 75 et 100 %), des survivants, de l'efficacité de ses joueurs (leur score, hors exil), des capitales (la sienne tenue, celles des autres prises) et de son objectif de la semaine. Les Loups de cendre, qui tiennent rarement des territoires, comptent aussi leurs attaques remportées, leurs défenses réussies et leur faible nombre de morts.\n\nAbattre Epimenides donne +15 % de points à la faction qui y parvient. À l'inverse, chaque attaque des Serpents des Ténèbres non repoussée retire 3 % des points de faction.\n\nTous les participants voient le résultat dans une fenêtre, dès la fin de la campagne ou à leur prochaine connexion. Les trois meilleurs joueurs reçoivent une récompense (et le meilleur le titre de MVP), les exilés qui se sont battus une prime d'or.\n\nToutes les 4 campagnes, une saison se termine : le Panthéon (menu) garde les podiums, la faction victorieuse de la saison et ses champions reçoivent des titres.\n\nOverdrive ! Les 24 dernières heures avant la clôture, chaque joueur encore en jeu (pas les exilés) reçoit Overdrive : +10 % de puissance d'attaque totale, +2 actions au maximum, +20 % de puissance d'attaque contre Garreg-Mach, et +50 % de points de faction sur ses actions. Les factions minoritaires (moins de territoires que la moyenne des factions en jeu) reçoivent Overdrive+ : +15 % de puissance d'attaque, +3 actions au maximum, +25 % contre Garreg-Mach, +50 % de points de faction, et +20 or et +2 de renommée à chaque gain tiré d'une action. Et à tout moment de la campagne, dès qu'une faction tient plus de 75 % de la carte, toutes les autres passent en Overdrive+ jusqu'à ce qu'elle redescende à 45 %. Tout peut basculer : c'est le moment d'attaquer.\n\nRécompenses de place (pour tous les participants de la faction) : 1re, la distinction Couronne de campagne (titre « le Conquérant ») et 1 500 or ; 2e, Lauriers d'argent (« le Stratège »), 1 000 or et une Plume de hibou ; 3e, Lauriers de bronze (« l'Indomptable »), 500 or et une Plume de hibou ; dernière, une Plume de hibou.\n\nNouvelle campagne : pendant les 24 premières heures, chacun peut changer de faction (ou confirmer la sienne), une fois. Choisir la 2e faction aux points cumulés donne de l'or, de la renommée et un objet ou un buff Faible ; la 3e, Fort ; la 4e, Légendaire ; la 1re, rien. Les objets durent toute la campagne : une Plume de hibou permet d'en garder un pour toujours (pas les buffs). On ne peut plus changer de faction après avoir marqué des points dans la campagne.\n\nUn territoire tout juste conquis est intouchable pendant 2 heures.",
+        "en": "On the night from Monday to Tuesday, at midnight (Paris time), the campaign closes: no more attacks (from players, generals or the Serpents), but you can still move and gather. Ongoing battles finish, then the end of the campaign is computed. A pause follows, and the new campaign starts on Tuesday at 4 am: map, generals and Serpents are reset. It can also end sooner: if a faction holds the whole map (annexes aside) or is the last one in play.\n\nThe faction with the most points wins, with a victory bonus. Its points come from territories held, the share of the map conquered (in steps: 25, 50, 75 and 100%), survivors, the efficiency of its players (their score, exile excluded), capitals (its own held, others' taken) and its objective of the week. The Ashen Wolves, who rarely hold territories, also count their attacks won, successful defences and low number of deaths.\n\nSlaying Epimenides gives +15% points to the faction that does it. Conversely, every Serpent attack not repelled takes away 3% of faction points.\n\nEvery participant sees the result in a window, as soon as the campaign ends or at their next login. The top three players receive a reward (and the best one the MVP title), and exiles who fought a gold bonus.\n\nEvery 4 campaigns a season ends: the Pantheon (menu) keeps the podiums, and the season-winning faction and its champions receive titles.\n\nOverdrive! In the last 24 hours before closing, every player still in play (not exiles) gets Overdrive: +10% total attack power, +2 maximum actions, +20% attack power against Garreg-Mach, and +50% faction points on their actions. Minority factions (fewer territories than the average of factions in play) get Overdrive+: +15% attack power, +3 maximum actions, +25% against Garreg-Mach, +50% faction points, and +20 gold and +2 renown on every gain from an action. And at any time in the campaign, as soon as a faction holds more than 75% of the map, every other faction enters Overdrive+ until it falls back to 45%. Everything can turn: time to attack.\n\nPlace rewards (for every participant of the faction): 1st, the Campaign Crown distinction (title \"the Conqueror\") and 1,500 gold; 2nd, Silver Laurels (\"the Strategist\"), 1,000 gold and an Owl Feather; 3rd, Bronze Laurels (\"the Indomitable\"), 500 gold and an Owl Feather; last, an Owl Feather.\n\nNew campaign: during the first 24 hours, everyone can change faction (or confirm theirs), once. Picking the 2nd faction in all-time points gives gold, renown and a Weak item or buff; the 3rd, Strong; the 4th, Legendary; the 1st, nothing. Items last the whole campaign: an Owl Feather lets you keep one forever (not buffs). You can no longer change faction once you have scored points in the campaign.\n\nA freshly conquered territory is untouchable for 2 hours."
       }
     },
     {
@@ -467,12 +467,12 @@
       "effects": [
         {
           "kind": "freeMove",
-          "pct": 12
+          "pct": 15
         }
       ],
       "effectText": {
-        "fr": "12 % de chances de ne pas consommer d'action lors d'un déplacement.",
-        "en": "12% chance not to spend an action when moving."
+        "fr": "15 % de chances de ne pas consommer d'action lors d'un déplacement.",
+        "en": "15% chance not to spend an action when moving."
       },
       "weapons": {
         "primary": "lance",
@@ -565,12 +565,12 @@
       "effects": [
         {
           "kind": "conquestGold",
-          "pct": 5
+          "pct": 6
         }
       ],
       "effectText": {
-        "fr": "Gagne +5 % d'or quand une attaque réussit.",
-        "en": "Earns +5% gold when an attack succeeds."
+        "fr": "Gagne +6 % d'or quand une attaque réussit.",
+        "en": "Earns +6% gold when an attack succeeds."
       },
       "weapons": {
         "primary": "axe",
@@ -876,16 +876,11 @@
         {
           "kind": "actionStock",
           "plus": 1
-        },
-        {
-          "kind": "power",
-          "side": "attack",
-          "pct": -5
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire, mais -5 % de puissance en attaque.",
-        "en": "Gains one extra action slot, but -5% attack power."
+        "fr": "Gagne un stock d'action supplémentaire.",
+        "en": "Gains one extra action slot."
       },
       "weapons": {
         "primary": "axe",
@@ -946,7 +941,7 @@
       "effects": [
         {
           "kind": "renownPerWin",
-          "xp": 5
+          "xp": 6
         },
         {
           "kind": "hpOnWin",
@@ -954,8 +949,8 @@
         }
       ],
       "effectText": {
-        "fr": "Gagne +5 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 1 PV après chaque victoire.",
-        "en": "Earns +5 extra renown for each battle won. Second wind: recovers 1 HP after each victory."
+        "fr": "Gagne +6 de renommée supplémentaire à chaque bataille remportée. Second souffle : regagne 1 PV après chaque victoire.",
+        "en": "Earns +6 extra renown for each battle won. Second wind: recovers 1 HP after each victory."
       },
       "weapons": {
         "primary": "axe",
@@ -1293,7 +1288,7 @@
       "effects": [
         {
           "kind": "freeMove",
-          "pct": 25,
+          "pct": 30,
           "bonusIfLineage": {
             "class": "pegasus-knight",
             "pct": 5
@@ -1301,8 +1296,8 @@
         }
       ],
       "effectText": {
-        "fr": "25 % de chances de ne pas consommer d'action lors des déplacements. Avec {c:pegasus-knight} dans son arbre de classes, les bonus s'additionnent et gagnent 5 % de plus : 42 % au total.",
-        "en": "25% chance of not spending an action when moving. With {c:pegasus-knight} in its class tree, the bonuses add up and gain 5% more: 42% in total."
+        "fr": "30 % de chances de ne pas consommer d'action lors des déplacements. Avec {c:pegasus-knight} dans son arbre de classes, les bonus s'additionnent et gagnent 5 % de plus : 50 % au total.",
+        "en": "30% chance of not spending an action when moving. With {c:pegasus-knight} in its class tree, the bonuses add up and gain 5% more: 50% in total."
       },
       "weapons": {
         "primary": "lance",
@@ -1333,12 +1328,12 @@
         {
           "kind": "actionStock",
           "plus": 1,
-          "regenMinutes": 9.5
+          "regenMinutes": 9.25
         }
       ],
       "effectText": {
-        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 min 30 au lieu de 10.",
-        "en": "Gains one extra action slot and actions recharge in 9 min 30 instead of 10."
+        "fr": "Gagne un stock d'action supplémentaire et les actions se rechargent en 9 min 15 au lieu de 10.",
+        "en": "Gains one extra action slot and actions recharge in 9 min 15 instead of 10."
       },
       "weapons": {
         "primary": "axe",
@@ -2487,7 +2482,26 @@
         "gold": 150
       },
       "capitalOwn": 40,
-      "capitalEnemy": 60
+      "capitalEnemy": 60,
+      "placeRewards": [
+        {
+          "distinction": "campaign_first",
+          "gold": 1500
+        },
+        {
+          "distinction": "campaign_second",
+          "gold": 1000,
+          "feathers": 1
+        },
+        {
+          "distinction": "campaign_third",
+          "gold": 500,
+          "feathers": 1
+        },
+        {
+          "feathers": 1
+        }
+      ]
     },
     "keyTerritory": "garreg-mach",
     "reactions": {
@@ -3053,13 +3067,10 @@
         "free": 1,
         "perBattle": 4,
         "max": 20,
-        "powerPct": 8,
-        "powerMax": 40,
-        "exhaustLevel": 2,
-        "exhaustAfterHours": 3,
-        "exhaustedHours": 18,
-        "exhaustedPowerPct": 90,
-        "restExhaustHours": 1,
+        "powerPct": 10,
+        "powerMax": 90,
+        "restLevels": 3,
+        "maxedHours": 3,
         "restEveryHours": 2
       },
       "winOdds": {
@@ -3145,6 +3156,316 @@
       "weapon": "sword-of-the-creator",
       "crest": "crest-of-flames",
       "markHealPct": 50
+    },
+    "conquestShieldHours": 2,
+    "factionChange": {
+      "windowHours": 24,
+      "tiers": [
+        null,
+        "weak",
+        "strong",
+        "legendary"
+      ],
+      "gold": {
+        "weak": 300,
+        "strong": 600,
+        "legendary": 1000
+      },
+      "xp": {
+        "weak": 40,
+        "strong": 80,
+        "legendary": 150
+      },
+      "pools": {
+        "weak": {
+          "items": [
+            "steel-shield",
+            "iron-shield",
+            "power-ring",
+            "defense-ring",
+            "luck-ring",
+            "critical-ring",
+            "youth-ring"
+          ],
+          "buffs": [
+            "coffers",
+            "scholar",
+            "scout",
+            "hardy",
+            "mender"
+          ]
+        },
+        "strong": {
+          "items": [
+            "ragnarok",
+            "excalibur",
+            "bolting",
+            "fimbulvetr",
+            "silver-shield"
+          ],
+          "buffs": [
+            "plunder",
+            "vigor",
+            "might",
+            "mentor"
+          ]
+        },
+        "legendary": {
+          "items": [
+            "starlight",
+            "sothis-shield",
+            "seiros-crest"
+          ],
+          "buffs": [
+            "warlord",
+            "wings",
+            "bulwark",
+            "fortune"
+          ]
+        }
+      },
+      "buffs": {
+        "coffers": {
+          "name": {
+            "fr": "Bourse garnie",
+            "en": "Full Purse"
+          },
+          "description": {
+            "fr": "+10 % d'or sur tous tes gains.",
+            "en": "+10% gold on all your gains."
+          },
+          "effects": [
+            {
+              "kind": "goldBonus",
+              "pct": 10
+            }
+          ]
+        },
+        "scholar": {
+          "name": {
+            "fr": "Studieux",
+            "en": "Studious"
+          },
+          "description": {
+            "fr": "+10 % de renommée sur tous tes gains.",
+            "en": "+10% renown on all your gains."
+          },
+          "effects": [
+            {
+              "kind": "xpBonus",
+              "pct": 10
+            }
+          ]
+        },
+        "scout": {
+          "name": {
+            "fr": "Éclaireur",
+            "en": "Scout"
+          },
+          "description": {
+            "fr": "10 % de chances de ne pas consommer d'action en te déplaçant.",
+            "en": "10% chance not to spend an action when moving."
+          },
+          "effects": [
+            {
+              "kind": "freeMove",
+              "pct": 10
+            }
+          ]
+        },
+        "hardy": {
+          "name": {
+            "fr": "Robuste",
+            "en": "Hardy"
+          },
+          "description": {
+            "fr": "+6 PV max.",
+            "en": "+6 max HP."
+          },
+          "effects": [
+            {
+              "kind": "hpMax",
+              "pts": 6
+            }
+          ]
+        },
+        "mender": {
+          "name": {
+            "fr": "Bonne constitution",
+            "en": "Sound Constitution"
+          },
+          "description": {
+            "fr": "Rend 1 PV par heure.",
+            "en": "Restores 1 HP per hour."
+          },
+          "effects": [
+            {
+              "kind": "hpRegenHour",
+              "pts": 1
+            }
+          ]
+        },
+        "plunder": {
+          "name": {
+            "fr": "Pillard",
+            "en": "Plunderer"
+          },
+          "description": {
+            "fr": "+15 % d'or sur tous tes gains, et +15 % d'or quand une attaque réussit.",
+            "en": "+15% gold on all your gains, and +15% gold when an attack succeeds."
+          },
+          "effects": [
+            {
+              "kind": "goldBonus",
+              "pct": 15
+            },
+            {
+              "kind": "conquestGold",
+              "pct": 15
+            }
+          ]
+        },
+        "vigor": {
+          "name": {
+            "fr": "Vigueur",
+            "en": "Vigor"
+          },
+          "description": {
+            "fr": "+1 stock d'action.",
+            "en": "+1 action slot."
+          },
+          "effects": [
+            {
+              "kind": "actionStock",
+              "plus": 1
+            }
+          ]
+        },
+        "might": {
+          "name": {
+            "fr": "Force brute",
+            "en": "Brute Force"
+          },
+          "description": {
+            "fr": "+10 % de pouvoir (attaque et défense).",
+            "en": "+10% power (attack and defence)."
+          },
+          "effects": [
+            {
+              "kind": "power",
+              "side": "both",
+              "pct": 10
+            }
+          ]
+        },
+        "mentor": {
+          "name": {
+            "fr": "Mentor",
+            "en": "Mentor"
+          },
+          "description": {
+            "fr": "+25 % de renommée sur tous tes gains, et +5 de renommée par bataille gagnée.",
+            "en": "+25% renown on all your gains, and +5 renown per battle won."
+          },
+          "effects": [
+            {
+              "kind": "xpBonus",
+              "pct": 25
+            },
+            {
+              "kind": "renownPerWin",
+              "xp": 5
+            }
+          ]
+        },
+        "warlord": {
+          "name": {
+            "fr": "Seigneur de guerre",
+            "en": "Warlord"
+          },
+          "description": {
+            "fr": "+20 % de pouvoir d'attaque, +20 % d'or quand une attaque réussit, et +1 PV après chaque victoire.",
+            "en": "+20% attack power, +20% gold when an attack succeeds, and +1 HP after each victory."
+          },
+          "effects": [
+            {
+              "kind": "power",
+              "side": "attack",
+              "pct": 20
+            },
+            {
+              "kind": "conquestGold",
+              "pct": 20
+            },
+            {
+              "kind": "hpOnWin",
+              "pts": 1
+            }
+          ]
+        },
+        "wings": {
+          "name": {
+            "fr": "Ailes de la déesse",
+            "en": "Wings of the Goddess"
+          },
+          "description": {
+            "fr": "+2 stocks d'action, recharge en 9 min au lieu de 10, et 15 % de déplacements gratuits.",
+            "en": "+2 action slots, recharge in 9 min instead of 10, and 15% free moves."
+          },
+          "effects": [
+            {
+              "kind": "actionStock",
+              "plus": 2,
+              "regenMinutes": 9
+            },
+            {
+              "kind": "freeMove",
+              "pct": 15
+            }
+          ]
+        },
+        "bulwark": {
+          "name": {
+            "fr": "Rempart",
+            "en": "Bulwark"
+          },
+          "description": {
+            "fr": "+25 % de défense, +10 PV max.",
+            "en": "+25% defence, +10 max HP."
+          },
+          "effects": [
+            {
+              "kind": "power",
+              "side": "defense",
+              "pct": 25
+            },
+            {
+              "kind": "hpMax",
+              "pts": 10
+            }
+          ]
+        },
+        "fortune": {
+          "name": {
+            "fr": "Fortune",
+            "en": "Fortune"
+          },
+          "description": {
+            "fr": "+35 % d'or et +35 % de renommée sur tous tes gains.",
+            "en": "+35% gold and +35% renown on all your gains."
+          },
+          "effects": [
+            {
+              "kind": "goldBonus",
+              "pct": 35
+            },
+            {
+              "kind": "xpBonus",
+              "pct": 35
+            }
+          ]
+        }
+      }
     }
   },
   "daily": {
@@ -3329,6 +3650,51 @@
         "fr": "A fait partie de la faction qui a remporté une saison.",
         "en": "Was part of the faction that won a season."
       }
+    },
+    {
+      "id": "campaign_first",
+      "name": {
+        "fr": "Couronne de campagne",
+        "en": "Campaign Crown"
+      },
+      "title": {
+        "fr": "le Conquérant",
+        "en": "the Conqueror"
+      },
+      "description": {
+        "fr": "Sa faction a fini première d'une campagne.",
+        "en": "Their faction finished first in a campaign."
+      }
+    },
+    {
+      "id": "campaign_second",
+      "name": {
+        "fr": "Lauriers d'argent",
+        "en": "Silver Laurels"
+      },
+      "title": {
+        "fr": "le Stratège",
+        "en": "the Strategist"
+      },
+      "description": {
+        "fr": "Sa faction a fini deuxième d'une campagne.",
+        "en": "Their faction finished second in a campaign."
+      }
+    },
+    {
+      "id": "campaign_third",
+      "name": {
+        "fr": "Lauriers de bronze",
+        "en": "Bronze Laurels"
+      },
+      "title": {
+        "fr": "l'Indomptable",
+        "en": "the Indomitable"
+      },
+      "description": {
+        "fr": "Sa faction a fini troisième d'une campagne.",
+        "en": "Their faction finished third in a campaign."
+      }
     }
   ],
   "generals": {
@@ -3358,6 +3724,10 @@
       "compensate": {
         "share": 0.9,
         "maxPerGeneral": 30
+      },
+      "firedUp": {
+        "ratio": 1.25,
+        "minGap": 3
       }
     },
     "reward": {
@@ -6257,8 +6627,8 @@
           "en": "Adrenaline Rush"
         },
         "description": {
-          "fr": "La bataille du territoire où tu te trouves se termine dans 1 minute (tu dois être dans un des deux camps). Contrecoup : tu es aussitôt exténué (-90 % de puissance totale pendant 18 heures), et l'objet ne peut plus servir pendant 24 heures.",
-          "en": "The battle on your territory ends in 1 minute (you must be on one of the two sides). Backlash: you are exhausted at once (-90% total power for 18 hours), and the item cannot be used again for 24 hours."
+          "fr": "La bataille du territoire où tu te trouves se termine dans 1 minute (tu dois être dans un des deux camps). Contrecoup pour le leader aux points cumulés : fatigue au maximum (-90 % de puissance en attaque) pendant 3 heures ou jusqu'à son prochain repos. L'objet ne peut plus servir pendant 24 heures.",
+          "en": "The battle on your territory ends in 1 minute (you must be on one of the two sides). Backlash for the all-time points leader: maximum fatigue (-90% attack power) for 3 hours or until their next rest. The item cannot be used again for 24 hours."
         },
         "overdrivePrice": 1800
       },
@@ -6661,6 +7031,21 @@
           "en": "Restores 5 HP."
         },
         "campaignLimit": 3
+      },
+      {
+        "id": "owl-feather",
+        "icon": "assets/items/owl-feather.svg",
+        "keepItem": true,
+        "rare": true,
+        "value": 1000,
+        "name": {
+          "fr": "Plume de hibou",
+          "en": "Owl Feather"
+        },
+        "description": {
+          "fr": "Objet de collection, gagné en fin de campagne. Échange-la contre un objet de bonus de faction pour le garder pour toujours (les buffs, eux, ne se gardent pas).",
+          "en": "Collectible, earned at the end of a campaign. Trade it for a faction bonus item to keep it forever (buffs cannot be kept)."
+        }
       }
     ],
     "treasures": {
@@ -6929,6 +7314,14 @@
         "en": "Staff"
       },
       "icon": "assets/weapons/staff.svg"
+    },
+    {
+      "id": "legendTome",
+      "name": {
+        "fr": "Tome légendaire",
+        "en": "Legendary tome"
+      },
+      "icon": "assets/weapons/whiteTome.svg"
     }
   ],
   "weapons": [
@@ -10028,6 +10421,256 @@
           "pts": 1
         }
       ]
+    },
+    {
+      "id": "ragnarok",
+      "type": "legendTome",
+      "icon": "assets/weapons/fire.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Ragnarok",
+        "en": "Ragnarok"
+      },
+      "description": {
+        "fr": "Tome légendaire, maniable par toutes les classes. Puissance brute : +40 % de pouvoir d'attaque, +10 % de défense, +5 PV max. Strike down! : +6 dégâts.",
+        "en": "Legendary tome, usable by every class. Raw power: +40% attack power, +10% defence, +5 max HP. Strike down!: +6 damage."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 40
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 10
+        },
+        {
+          "kind": "hpMax",
+          "pts": 5
+        },
+        {
+          "kind": "strikePts",
+          "pts": 6
+        }
+      ]
+    },
+    {
+      "id": "excalibur",
+      "type": "legendTome",
+      "icon": "assets/weapons/wind.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Excalibur",
+        "en": "Excalibur"
+      },
+      "description": {
+        "fr": "Tome légendaire, maniable par toutes les classes. -50 % de pouvoir (attaque et défense) aux unités volantes ennemies, et +15 % de pouvoir par unité volante ennemie présente. Strike down! : dégâts x3 contre les unités volantes.",
+        "en": "Legendary tome, usable by every class. -50% power (attack and defence) to enemy flying units, and +15% power per enemy flying unit present. Strike down!: x3 damage against flying units."
+      },
+      "effects": [
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 50,
+          "filter": {
+            "flying": true
+          }
+        },
+        {
+          "kind": "perEnemy",
+          "filter": {
+            "flying": true
+          },
+          "pct": 15,
+          "max": 90
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 3,
+          "filter": {
+            "flying": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "bolting",
+      "type": "legendTome",
+      "icon": "assets/weapons/thunder.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Bolting",
+        "en": "Bolting"
+      },
+      "description": {
+        "fr": "Tome légendaire, maniable par toutes les classes. -40 % de pouvoir (attaque et défense) aux ennemis lourds (classes robustes). +30 % de pouvoir d'attaque, mais -20 % de défense. Strike down! : +50 % de chances de coup critique, dégâts x2 contre les ennemis lourds.",
+        "en": "Legendary tome, usable by every class. -40% power (attack and defence) to heavy enemies (sturdy classes). +30% attack power, but -20% defence. Strike down!: +50% critical hit chance, x2 damage against heavy enemies."
+      },
+      "effects": [
+        {
+          "kind": "debuff",
+          "target": "both",
+          "pct": 40,
+          "filter": {
+            "sturdy": true
+          }
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 30
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": -20
+        },
+        {
+          "kind": "strikeCrit",
+          "pct": 50
+        },
+        {
+          "kind": "strikeVs",
+          "factor": 2,
+          "filter": {
+            "sturdy": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fimbulvetr",
+      "type": "legendTome",
+      "icon": "assets/weapons/ice.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Fimbulvetr",
+        "en": "Fimbulvetr"
+      },
+      "description": {
+        "fr": "Tome légendaire, maniable par toutes les classes. +40 % de défense. Gel : après une bataille où tu as combattu, les joueurs ennemis engagés contre toi ont leur réserve d'actions divisée par 2 jusqu'à ce qu'ils rejoignent leur capitale.",
+        "en": "Legendary tome, usable by every class. +40% defence. Frost: after a battle you fought in, enemy players engaged against you have their action reserve halved until they reach their capital."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 40
+        },
+        {
+          "kind": "frostbite"
+        }
+      ]
+    },
+    {
+      "id": "starlight",
+      "type": "legendTome",
+      "icon": "assets/weapons/whiteTome.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Lumière stellaire",
+        "en": "Starlight"
+      },
+      "description": {
+        "fr": "Tome légendaire, maniable par toutes les classes. +30 % de pouvoir (attaque et défense), +8 PV max, rend 2 PV par heure. Strike down! : frappe deux fois.",
+        "en": "Legendary tome, usable by every class. +30% power (attack and defence), +8 max HP, restores 2 HP per hour. Strike down!: strikes twice."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 30
+        },
+        {
+          "kind": "hpMax",
+          "pts": 8
+        },
+        {
+          "kind": "hpRegenHour",
+          "pts": 2
+        },
+        {
+          "kind": "strikeTwice"
+        }
+      ]
+    },
+    {
+      "id": "sothis-shield",
+      "type": "shield",
+      "gear": true,
+      "icon": "assets/gear/shield-silver.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Bouclier de Sothis",
+        "en": "Sothis Shield"
+      },
+      "description": {
+        "fr": "Objet légendaire. +10 PV max, +25 % de défense, +10 % d'attaque. Strike down! subi : dégâts divisés par 2 et -30 % de chances de coup critique.",
+        "en": "Legendary item. +10 max HP, +25% defence, +10% attack. Strike down! taken: damage halved and -30% critical hit chance."
+      },
+      "effects": [
+        {
+          "kind": "hpMax",
+          "pts": 10
+        },
+        {
+          "kind": "power",
+          "side": "defense",
+          "pct": 25
+        },
+        {
+          "kind": "power",
+          "side": "attack",
+          "pct": 10
+        },
+        {
+          "kind": "strikeTakenFactor",
+          "factor": 0.5
+        },
+        {
+          "kind": "critTaken",
+          "pct": 30
+        }
+      ]
+    },
+    {
+      "id": "seiros-crest",
+      "type": "ring",
+      "gear": true,
+      "icon": "assets/gear/ring-silver.svg",
+      "rarity": "legendary",
+      "nodrop": true,
+      "name": {
+        "fr": "Pierre-emblème de Seiros",
+        "en": "Crest Stone of Seiros"
+      },
+      "description": {
+        "fr": "Objet légendaire. +1 stock d'action, +15 % de pouvoir (attaque et défense), 15 % de chances de ne pas dépenser une action.",
+        "en": "Legendary item. +1 action slot, +15% power (attack and defence), 15% chance not to spend an action."
+      },
+      "effects": [
+        {
+          "kind": "actionStock",
+          "plus": 1
+        },
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 15
+        },
+        {
+          "kind": "actionSave",
+          "pct": 15
+        }
+      ]
     }
   ],
   "equipment": {
@@ -10111,6 +10754,116 @@
     }
   ],
   "patches": [
+    {
+      "id": "4.7",
+      "date": "2026-12-09",
+      "title": {
+        "fr": "Patch 4.7 : changer de camp",
+        "en": "Patch 4.7: switching sides"
+      },
+      "intro": {
+        "fr": "Chaque campagne repart de zéro : choisis ton camp, aide les plus faibles, et repars avec des trésors.",
+        "en": "Every campaign starts afresh: pick your side, help the weakest, and leave with treasures."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Changer de faction à chaque campagne",
+            "en": "Change faction every campaign"
+          },
+          "items": [
+            {
+              "fr": "Pendant les 24 premières heures d'une campagne, chacun peut changer de faction ou confirmer la sienne, une fois (tant qu'il n'a pas marqué de points).",
+              "en": "During the first 24 hours of a campaign, everyone can change faction or confirm theirs, once (as long as they have not scored points)."
+            },
+            {
+              "fr": "Choisir une faction qui n'est pas première aux points cumulés rapporte de l'or, de la renommée et un objet ou un buff pour toute la campagne : Faible (2e), Fort (3e) ou Légendaire (4e).",
+              "en": "Picking a faction that is not first in all-time points grants gold, renown and an item or a buff for the whole campaign: Weak (2nd), Strong (3rd) or Legendary (4th)."
+            },
+            {
+              "fr": "Nouveaux tomes légendaires, maniables par toutes les classes : Ragnarok, Excalibur, Bolting et Fimbulvetr (objets Forts), Lumière stellaire (Légendaire). Et aussi le Bouclier de Sothis et la Pierre-emblème de Seiros.",
+              "en": "New legendary tomes, usable by every class: Ragnarok, Excalibur, Bolting and Fimbulvetr (Strong items), Starlight (Legendary). Plus the Sothis Shield and the Crest Stone of Seiros."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Récompenses de fin de campagne",
+            "en": "End of campaign rewards"
+          },
+          "items": [
+            {
+              "fr": "Tous les participants sont récompensés selon la place de leur faction : 1re, Couronne de campagne (titre « le Conquérant ») et 1 500 or ; 2e, Lauriers d'argent (« le Stratège »), 1 000 or et une Plume de hibou ; 3e, Lauriers de bronze (« l'Indomptable »), 500 or et une Plume de hibou ; dernière, une Plume de hibou.",
+              "en": "Every participant is rewarded by their faction's place: 1st, Campaign Crown (title \"the Conqueror\") and 1,500 gold; 2nd, Silver Laurels (\"the Strategist\"), 1,000 gold and an Owl Feather; 3rd, Bronze Laurels (\"the Indomitable\"), 500 gold and an Owl Feather; last, an Owl Feather."
+            },
+            {
+              "fr": "Plume de hibou : nouvel objet de collection. Échange-la contre un objet de bonus de faction pour le garder pour toujours.",
+              "en": "Owl Feather: a new collectible. Trade it for a faction bonus item to keep it forever."
+            },
+            {
+              "fr": "Titres : ta dernière distinction s'affiche sous ton nom ; tu peux choisir lequel montrer dans le menu.",
+              "en": "Titles: your latest distinction shows under your name; you can pick which one to show in the menu."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Fatigue : fini l'exténuation",
+            "en": "Fatigue: no more exhaustion"
+          },
+          "items": [
+            {
+              "fr": "L'état exténué disparaît. La fatigue monte jusqu'au niveau 9 : -10 % de puissance en attaque et au Strike down! par niveau, jusqu'à -90 % (icône d'épuisement).",
+              "en": "The exhausted state is gone. Fatigue goes up to level 9: -10% attack power and Strike down! per level, down to -90% (exhaustion icon)."
+            },
+            {
+              "fr": "Se reposer retire 3 niveaux (une fois toutes les 2 heures), et chaque attaque de plus de 6 heures ne compte plus.",
+              "en": "Resting removes 3 levels (once every 2 hours), and attacks older than 6 hours no longer count."
+            },
+            {
+              "fr": "Adrénaline : le contrecoup du leader dure 3 heures ou jusqu'à son prochain repos.",
+              "en": "Adrenaline Rush: the leader's backlash lasts 3 hours or until their next rest."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Territoires et généraux",
+            "en": "Territories and generals"
+          },
+          "items": [
+            {
+              "fr": "Un territoire tout juste conquis est intouchable pendant 2 heures.",
+              "en": "A freshly conquered territory is untouchable for 2 hours."
+            },
+            {
+              "fr": "Fired up! : un général d'une faction en difficulté, nettement plus fort que les joueurs, s'enflamme. Gare à lui !",
+              "en": "Fired up!: a general of a struggling faction, clearly stronger than players, catches fire. Beware!"
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Classes : on rehausse un peu",
+            "en": "Classes: a slight buff back"
+          },
+          "items": [
+            {
+              "fr": "Les nerfs du patch 4.5 étaient un peu forts. Chevalier wyverne : le malus de -5 % en attaque est retiré.",
+              "en": "The patch 4.5 nerfs were a bit harsh. Wyvern Rider: the -5% attack malus is removed."
+            },
+            {
+              "fr": "Lord wyverne : recharge en 9 min 15 (au lieu de 9 min 30). Chevalier pégase : 15 % de déplacements gratuits (au lieu de 12 %). Chevalier faucon : 30 % (au lieu de 25 %), 50 % avec le Chevalier pégase.",
+              "en": "Wyvern Lord: recharge in 9 min 15 (instead of 9 min 30). Pegasus Knight: 15% free moves (instead of 12%). Falcon Knight: 30% (instead of 25%), 50% with the Pegasus Knight."
+            },
+            {
+              "fr": "Brigand : +6 % d'or par conquête (au lieu de 5 %). Guerrier : +6 de renommée par victoire (au lieu de 5).",
+              "en": "Brigand: +6% gold per conquest (instead of 5%). Warrior: +6 renown per win (instead of 5)."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "4.6",
       "date": "2026-12-09",

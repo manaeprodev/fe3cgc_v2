@@ -94,7 +94,7 @@ const SD = GAME.campaign.hp.strikeDown;
     setClass('Rouge3', ['soldier', 'cavalier']);
     let a = await armory('Rouge3');
     check('Cavalier : hache à 70 pts, épée à 150 pts, verrouillées', a.skill.pts === 0 && a.skill.steps.map((s) => `${s.type}:${s.need}:${s.unlocked}`).join(',') === 'axe:70:false,sword:150:false', JSON.stringify(a.skill));
-    check('… types utilisables : la lance seulement', a.usableTypes.join(',') === 'lance', JSON.stringify(a.usableTypes));
+    check('… types utilisables : la lance seulement (plus les tomes légendaires)', a.usableTypes.filter((x) => x !== 'legendTome').join(',') === 'lance', JSON.stringify(a.usableTypes));
     run("INSERT INTO skill_points (user_id, class, pts) VALUES (?, 'cavalier', 68)", uid('Rouge3'));
     place('Rouge3', B[0]); place('Bleu3', B[0]);
     battle(B[0], 'rouge', 'bleue', [['Rouge3', 'attack', 'rouge', 40], ['Bleu3', 'defense', 'bleue', 1]], 1200);

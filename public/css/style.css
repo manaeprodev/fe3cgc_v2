@@ -1184,3 +1184,60 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .ashen-gear b { color: #c9f7e2; }
 .ashen-gear p { margin: 2px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ashen-gear img { width: 20px; height: 20px; }
+
+/* ---------- Patch 4.7 : Fired up! (flammes animées autour du portrait) */
+.pf-ava-wrap { position: relative; display: inline-block; flex: none; line-height: 0; isolation: isolate; }
+.occ.fired-up .occ-ava { isolation: isolate; }
+.occ.fired-up { box-shadow: 0 0 12px rgba(255, 120, 30, .55), inset 0 0 0 1px #ff8a1e; animation: fireCard 1.6s ease-in-out infinite; }
+@keyframes fireCard { 50% { box-shadow: 0 0 18px rgba(255, 90, 20, .8), inset 0 0 0 1px #ffc04d; } }
+.occ.fired-up .occ-ava::before, .pf-ava-wrap.fired-up::before {
+  content: ''; position: absolute; inset: -8px -7px -4px; z-index: -1; border-radius: 45% 45% 30% 30%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, #ffe066 0%, #ff8a1e 38%, #e8341c 62%, transparent 74%);
+  filter: blur(3px); animation: fireFlicker .8s ease-in-out infinite alternate;
+}
+.occ.fired-up .occ-ava::after, .pf-ava-wrap.fired-up::after {
+  content: ''; position: absolute; left: -7px; right: -7px; top: -10px; height: 80%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 18% 85%, #ffb52e 0 16%, transparent 17%), radial-gradient(circle at 50% 70%, #ff6a1a 0 22%, transparent 23%),
+    radial-gradient(circle at 82% 88%, #ffe066 0 14%, transparent 15%), radial-gradient(circle at 35% 40%, #ff8a1e 0 10%, transparent 11%),
+    radial-gradient(circle at 68% 35%, #ffd34d 0 9%, transparent 10%);
+  filter: blur(1.5px); animation: fireRise 1.1s linear infinite;
+}
+.pf-ava-wrap.fired-up::before { inset: -12px -10px -6px; }
+.pf-ava-wrap.fired-up::after { top: -24px; left: -10px; right: -10px; }
+@keyframes fireFlicker { 0% { transform: scale(1, 1); opacity: .85; } 50% { transform: scale(1.06, 1.12); opacity: 1; } 100% { transform: scale(.97, 1.04); opacity: .9; } }
+@keyframes fireRise { 0% { transform: translateY(8px) scaleY(.7); opacity: .95; } 70% { opacity: .7; } 100% { transform: translateY(-10px) scaleY(1.25); opacity: 0; } }
+.occ-tag.fire, .fire-pill { background: linear-gradient(90deg, #e8341c, #ff9a1e); color: #fff; border-color: transparent; animation: firePulse 1.4s ease-in-out infinite; }
+@keyframes firePulse { 50% { box-shadow: 0 0 9px #ff8a1e; } }
+@media (prefers-reduced-motion: reduce) {
+  .occ.fired-up .occ-ava::before, .pf-ava-wrap.fired-up::before, .occ.fired-up .occ-ava::after, .pf-ava-wrap.fired-up::after, .occ-tag.fire, .fire-pill, .occ.fired-up { animation: none; }
+}
+
+/* ---------- Patch 4.7 : choix de faction, titres */
+.faction-pick h3 { margin: 0 0 6px; }
+.pick-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.pick-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, var(--panel-2)); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.pick-opt img { height: 34px; width: auto; flex: none; }
+.pick-opt span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pick-opt small { opacity: .8; }
+.pick-opt em { font-style: normal; font-weight: 700; font-size: .8rem; padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, var(--c) 45%, #000); color: #fff; }
+.pick-opt.cur { box-shadow: 0 0 0 2px var(--c) inset; }
+.pick-opt.tier-legendary { border-color: #f2c94c; box-shadow: 0 0 10px rgba(242, 201, 76, .45); }
+.pick-opt.tier-strong { border-color: #b98cf2; }
+.pick-opt:disabled { opacity: .45; cursor: not-allowed; }
+.strip.pick-done { --c: #f2c94c; }
+.pf-title { margin: 2px 0 4px; font-style: italic; color: #f2c94c; font-size: .9rem; }
+.title-pick { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+
+/* Patch 4.7 : écran de choix de faction (comme à l'inscription) */
+.pick-modal { max-width: 640px; position: relative; }
+.pick-modal .page-title { margin: 0; }
+.pick-modal .steps { margin: 0; }
+.pick-modal .secret-btn { justify-self: center; }
+.faction-bonus { display: block; margin-top: 4px; font-size: .78rem; font-weight: 700; opacity: .95; }
+.faction-bonus.tier-weak { color: #9fd8a8; }
+.faction-bonus.tier-strong { color: #c9a5ff; }
+.faction-bonus.tier-legendary { color: #f2c94c; }
+.faction-card.off { opacity: .45; cursor: not-allowed; }
+.strip.pick-open { --c: #6fb7ff; }
+.strip.pick-open .btn { margin-left: auto; }

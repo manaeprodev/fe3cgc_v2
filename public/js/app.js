@@ -1304,7 +1304,8 @@ async function renderMap() {
         : withTimer(numKey('camp.battle', bt.attacker), { attacker: loc(faction(bt.attacker)?.name), chance: bt.chance }, bt.endsAt)}
         · ${esc(t('camp.forces', { attackers: bt.attackers, defenders: bt.defenders }))}</p>
         <div class="odds ${tone}"><span class="odds-bar"><i style="width:${pct}%"></i></span><b>${esc(label)} · ${pct} %</b></div>
-        <p class="muted">${esc(t('camp.oddsLine', { attack: bt.power.attack, defense: bt.power.defense }))}</p>${triHtml(bt.triangle)}</div>`;
+        <p class="muted">${esc(t('camp.oddsLine', { attack: bt.power.attack, defense: bt.power.defense }))}</p>${triHtml(bt.triangle)}
+        ${bt.overtime ? `<p class="overtime-line">\u23F1\uFE0F ${esc(t('camp.overtime'))}${bt.otLocked ? ` <b>${esc(t('camp.overtimeLocked'))}</b>` : ''}</p>` : ''}</div>`;
     };
     // Construction : un dépliant compact. Fermé, il montre le bâtiment, son niveau et son bonus ; ouvert, le bonus de chaque
     // niveau et l'amélioration. Sur son territoire sans bâtiment, il propose les spécialités (hors bataille, jusqu'au niveau 3).
@@ -1511,13 +1512,17 @@ async function renderMap() {
       let res;
       try { res = await api(path, body); } catch (err) {
         // Quitter un territoire où l'on combat : confirmation, puis les actions de combat y sont annulées.
-        if (err.code !== 'engaged' || !(await confirmBox({ title: t('engage.title'), body: t('engage.body', { territory: loc(shape(me().territory)?.name) }), ok: t('engage.leave'), cancel: t('engage.stay') }))) throw err;
+        // Anti-bait : partir d'une attaque où l'on a des défenseurs en face coûte cher, ou fait perdre la bataille si l'on est le dernier.
+        const lk = { engaged: 'engage', flee_cost: 'flee.cost', flee_lose: 'flee.lose' }[err.code];
+        if (!lk || !(await confirmBox({ title: t(`${lk}.title`), body: t(`${lk}.body`, { territory: loc(shape(me().territory)?.name), actions: state.config.campaign?.flee?.actions ?? 3, hp: state.config.campaign?.flee?.hp ?? 8 }), ok: t(lk === 'engage' ? 'engage.leave' : `${lk}.ok`), cancel: t('engage.stay') }))) throw err;
         res = await api(path, { ...body, leave: true });
       }
       const from = me().territory;
       setMe(res);
       setMap(res.map);
       if (res.cancelled) flash(t('engage.cancelled'));
+      if (res.fled === 'lost') flash(t('flee.lost'), 'error');
+      if (res.fled === 'paid') flash(t('flee.paid', { actions: res.fleeCost.actions, hp: res.fleeCost.hp }));
       sfx({ attack: 'attack', defend: 'defend', gather: 'gather', move: 'move', retreat: 'move', teleport: 'move' }[act]);
       if (['attack', 'defend', 'rally'].includes(act) || act.startsWith('build:')) fxQueue.push({ kind: act.split(':')[0], territory: from });
       if (res.bonus) flash(t('camp.bonus', { gold: res.bonus }));
@@ -2591,6 +2596,67 @@ function modText(m) {
   }
 }
 // Autres sources : résumé des puissances d'attaque et de défense apportées par les autres, puis chaque effet.
+// Loup de cendre (patch 4.9) : Abysse, Affaibli, amitié (offrandes sur place) et Strike down! sans bataille.
+function wolfHtml(d) {
+  const w = d.wolf;
+  if (!w) return '';
+  const out = [`<p class="small">${esc(t('wolf.about', { pct: w.power }))}</p>`];
+  if (w.abyssUntil) out.push(`<p class="small">\u{1F311} ${withTimer('wolf.inAbyss', {}, w.abyssUntil)}</p>`);
+  if (w.weakUntil) out.push(`<p class="small">\u{1FA78} ${withTimer('wolf.weak', {}, w.weakUntil)}</p>`);
+  const f = w.friendship;
+  if (f) {
+    const max = f.levels[f.levels.length - 1].points;
+    const next = f.levels.find((l) => f.points < l.points);
+    out.push(`<div class="wolf-friend"><div class="row-between"><b>${esc(t('wolf.friendship'))} ${f.level ? `<span class="pill">${esc(f.level)}</span>` : ''}</b><small>${f.points} / ${max}</small></div>
+      <i class="hpbar inline wolf-bar"><b style="width:${Math.round((f.points / max) * 100)}%"></b></i>
+      <p class="small muted">${esc(next ? t('wolf.next', { level: next.id, n: next.points - f.points }) : t('wolf.maxed'))} · ${esc(t('wolf.helpAt', { level: f.help }))}</p>`);
+    if (f.banned) out.push(`<p class="small bad">${esc(t('wolf.banned'))}</p>`);
+    else if (!f.here) out.push(`<p class="small muted">${esc(t('wolf.goThere'))}</p>`);
+    else {
+      const icons = { compliment: '\u{1F4AC}', flower: '\u{1F338}', letter: '\u2709\uFE0F', present: '\u{1F381}' };
+      out.push(`<div class="wolf-gifts">${Object.entries(f.gifts || {}).map(([k, c]) => `<button type="button" class="btn compact ghost" data-wolf-gift="${esc(k)}">${icons[k] || ''} ${esc(t(`rel.${k}`, { gold: fmtNum(c.gold || 0), points: c.points }))}</button>`).join('')}</div>`);
+    }
+    out.push('</div>');
+  }
+  if (w.strike) {
+    const wait = w.strike.readyAt > serverNow();
+    out.push(`<button type="button" class="btn danger wolf-strike" data-wolf-strike ${!w.strike.here || wait ? 'disabled' : ''}>\u2694\uFE0F ${esc(t('wolf.strike', { n: w.strike.actions }))}</button>
+      <p class="small muted">${wait ? withTimer('wolf.strikeWait', {}, w.strike.readyAt) : esc(t(w.strike.here ? 'wolf.strikeWarn' : 'wolf.goThere'))}</p>`);
+  }
+  return `<h3>\u{1F43A} ${esc(t('wolf.title'))}</h3><div class="wolf-box">${out.join('')}</div>`;
+}
+// Jeralt : réputation, contrat, offrandes et Strike down!.
+function mercHtml(d) {
+  const m = d.merc;
+  if (!m) return '';
+  const out = [`<p class="small">${esc(t('merc.about', { pct: m.power }))}</p>`];
+  if (m.backAt) out.push(`<p class="small">\u{1FA79} ${withTimer('merc.away', {}, m.backAt)}</p>`);
+  const r = m.rep;
+  const span = r.max - r.min;
+  out.push(`<div class="wolf-friend merc-rep"><div class="row-between"><b>${esc(t('merc.rep'))} <span class="pill rep-${r.level}">${esc(t(`merc.rep.${r.level}`))}</span></b><small>${r.points > 0 ? '+' : ''}${r.points}</small></div>
+    <i class="hpbar inline merc-bar"><b style="width:${Math.round(((r.points - r.min) / span) * 100)}%"></b></i>
+    <p class="small muted">${esc(t('merc.repHint', { friend: r.friend, enemy: r.enemy }))}</p>`);
+  if (r.sworn) out.push(`<p class="small bad">${esc(t('merc.sworn'))}</p>`);
+  else if (!r.here) out.push(`<p class="small muted">${esc(t('merc.goThere'))}</p>`);
+  else {
+    const icons = { compliment: '\u{1F4AC}', flower: '\u{1F338}', letter: '\u2709\uFE0F', present: '\u{1F381}' };
+    out.push(`<div class="wolf-gifts">${Object.entries(r.gifts || {}).map(([k, c]) => `<button type="button" class="btn compact ghost" data-merc-gift="${esc(k)}">${icons[k] || ''} ${esc(t(`rel.${k}`, { gold: fmtNum(c.gold || 0), points: c.points }))}</button>`).join('')}</div>`);
+  }
+  out.push('</div>');
+  const c = m.contract;
+  out.push(`<p class="small">\u{1F4DC} ${c ? (c.mine ? withTimer('merc.contractMine', {}, c.until) : withTimer('merc.contract', { faction: loc(faction(c.faction)?.name) || c.faction, pseudo: c.pseudo }, c.until)) : esc(t('merc.free'))}</p>`);
+  if (c && c.mine) out.push(`<button type="button" class="btn ghost" data-merc-cancel>${esc(t('merc.cancel'))}</button>`);
+  if (m.hire && !(c && c.mine)) {
+    if (m.hire.blocked) out.push(`<p class="small muted">${esc(t(`merc.blocked.${m.hire.blocked}`))}</p>`);
+    else out.push(`<button type="button" class="btn" data-merc-hire ${m.hire.here ? '' : 'disabled'}>\u{1F4B0} ${esc(t(m.hire.poach ? 'merc.poach' : 'merc.hire', { hours: m.hire.hours, gold: fmtNum(m.hire.price) }))}</button>`);
+  }
+  if (m.strike) {
+    const wait = m.strike.readyAt > serverNow();
+    out.push(`<button type="button" class="btn danger wolf-strike" data-merc-strike ${!m.strike.here || wait ? 'disabled' : ''}>\u2694\uFE0F ${esc(t('merc.strike', { n: m.strike.actions }))}</button>
+      <p class="small muted">${wait ? withTimer('merc.strikeWait', {}, m.strike.readyAt) : esc(t(m.strike.here ? 'merc.strikeWarn' : 'merc.goThere'))}</p>`);
+  }
+  return `<h3>\u{1F5E1}\uFE0F ${esc(t('merc.title'))}</h3><div class="wolf-box">${out.join('')}</div>`;
+}
 function othersHtml(d) {
   const o = d.others;
   if (!o) return '';
@@ -2665,6 +2731,8 @@ async function showProfile(target) {
         ${d.type === 'player' && d.relation ? row(t('prel.withYou'), esc(d.relation.level || t('prel.noLevel'))) : ''}
         ${equipHtml}
       </div>
+      ${wolfHtml(d)}
+      ${mercHtml(d)}
       ${ordersHtml(d)}
       ${closestHtml(d)}
       <h3>${esc(t('profile.path'))}</h3><div class="pf-path">${pathHtml}</div>
@@ -2687,6 +2755,69 @@ async function showProfile(target) {
   document.body.appendChild(overlay);
   overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
   overlay.querySelector('[data-prelopen]')?.addEventListener('click', () => { overlay.remove(); showPlayerRelation(d.pseudo); });
+  overlay.querySelectorAll('[data-wolf-gift]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const res = await api('/relations/gift', { general: d.id, kind: b.dataset.wolfGift });
+      setMe(res);
+      if (res.map) setMap(res.map);
+      flash(res.gift.up ? t('wolf.levelUp', { name: d.name, level: res.gift.level }) : t('wolf.gained', { name: d.name, points: res.gift.gained }));
+      showProfile(target);
+    } catch (err) {
+      if (err.status === 401) return sessionLost();
+      flash(err.message, 'error');
+      b.disabled = false;
+    }
+  }));
+  overlay.querySelector('[data-wolf-strike]')?.addEventListener('click', async (ev) => {
+    if (!(await confirmBox({ title: t('wolf.strikeConfirmTitle'), body: t('wolf.strikeConfirm', { name: d.name }), ok: t('wolf.strikeOk'), cancel: t('common.cancel') }))) return;
+    ev.target.disabled = true;
+    try {
+      const res = await api('/wolf/strike', { general: d.id });
+      setMe(res);
+      if (res.map) setMap(res.map);
+      overlay.remove();
+      if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
+      flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), (res.strike.pack || []).length ? t('wolf.packCame', { n: res.strike.pack.length }) : ''].filter(Boolean).join(' '));
+      if (state.tab === 'map') renderGame();
+    } catch (err) {
+      if (err.status === 401) return sessionLost();
+      flash(err.message, 'error');
+      ev.target.disabled = false;
+    }
+  });
+  // Jeralt : offrandes, contrat, rupture, Strike down!.
+  const mercCall = async (btn, path, body, done) => {
+    btn.disabled = true;
+    try {
+      const res = await api(path, body);
+      setMe(res);
+      if (res.map) setMap(res.map);
+      done(res);
+    } catch (err) {
+      if (err.status === 401) return sessionLost();
+      flash(err.message, 'error');
+      btn.disabled = false;
+    }
+  };
+  overlay.querySelectorAll('[data-merc-gift]').forEach((b) => b.addEventListener('click', () => mercCall(b, '/relations/gift', { general: d.id, kind: b.dataset.mercGift }, (res) => {
+    flash(res.gift.up ? t('merc.friendNow', { name: d.name }) : t('merc.gained', { name: d.name, points: res.gift.gained }));
+    showProfile(target);
+  })));
+  overlay.querySelector('[data-merc-hire]')?.addEventListener('click', (ev) => mercCall(ev.target, '/jeralt/hire', {}, () => { flash(t('merc.hired', { hours: d.merc.hire.hours })); showProfile(target); }));
+  overlay.querySelector('[data-merc-cancel]')?.addEventListener('click', async (ev) => {
+    if (!(await confirmBox({ title: t('merc.title'), body: t('merc.cancelConfirm'), ok: t('merc.cancel'), cancel: t('common.cancel') }))) return;
+    mercCall(ev.target, '/jeralt/cancel', {}, () => { flash(t('merc.cancelled')); showProfile(target); });
+  });
+  overlay.querySelector('[data-merc-strike]')?.addEventListener('click', async (ev) => {
+    if (!(await confirmBox({ title: t('merc.strikeConfirmTitle'), body: t('merc.strikeConfirm', { name: d.name }), ok: t('merc.strikeOk'), cancel: t('common.cancel') }))) return;
+    mercCall(ev.target, '/jeralt/strike', {}, (res) => {
+      overlay.remove();
+      if (res.strike.anim) playStrikeAnim(res.strike.anim, false);
+      flash([t(res.strike.ko ? 'flash.strikeKo' : res.strike.crit ? 'flash.strikeCrit' : 'flash.strike', { name: res.strike.target, hp: res.strike.hp }), res.strike.riposte ? t('merc.riposte', { hp: res.strike.riposte }) : ''].filter(Boolean).join(' '));
+      if (state.tab === 'map') renderGame();
+    });
+  });
   // Changer de pseudo (contre de l'or) : petit formulaire dans mon propre profil.
   const renameBtn = overlay.querySelector('[data-rename]');
   if (renameBtn) {
@@ -2783,12 +2914,15 @@ const weaponIconUrl = (w) => w?.icon || weaponType(w?.type)?.icon || '';
 const weaponImg = (w, cls = 'inv-img') => `<img class="${cls}" src="${esc(weaponIconUrl(w))}" alt="">`;
 // Arme d'un présent (joueur : arme équipée ; général : son arme, sinon le type de sa classe).
 // Pastilles d'une carte de présent : de petites icônes, un clic (ou un appui) en donne le sens.
-const NPC_COLOR = { church: '#e2c97e', serpent: '#2fc4a6', immaculate: '#f4e7c1' };
+const NPC_COLOR = { church: '#e2c97e', serpent: '#2fc4a6', immaculate: '#f4e7c1', wolf: '#9d5cff', merc: '#c0c6cf' };
 const occBadges = (o) => {
   const b = [];
   if (o.me) b.push(['me', '\u{1F4CD}']);
   if (o.demon) b.push(['invincible', '\u{1F6E1}\uFE0F']);
-  if (o.npc) b.push([o.npc, { church: '\u271D\uFE0F', serpent: '\u{1F40D}', immaculate: '\u{1F409}' }[o.npc]]);
+  if (o.npc) b.push([o.npc, { church: '\u271D\uFE0F', serpent: '\u{1F40D}', immaculate: '\u{1F409}', wolf: '\u{1F43A}', merc: '\u{1F5E1}\uFE0F' }[o.npc]]);
+  if (o.hired) b.push(['hired', '\u{1F4DC}']);
+  if (o.abyss) b.push(['abyss', '\u{1F311}']);
+  if (o.weak) b.push(['weak', '\u{1FA78}']);
   if (o.lord) b.push(['lord', '\u{1F451}']); else if (o.general && !o.demon) b.push(['general', '\u{1F396}\uFE0F']);
   if (o.firedUp) b.push(['fire', '\u{1F525}']);
   if (o.ordered) b.push(['ordered', '\u{1F4EF}']);

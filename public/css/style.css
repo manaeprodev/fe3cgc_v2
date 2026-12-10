@@ -1275,3 +1275,26 @@ details.od-shop[open] > summary { margin-bottom: 8px; }
 .pf-demon p { display: block; margin: 0; }
 .pf-demon img { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin: 0 2px 0 0; }
 .demon-pill { background: rgba(168,240,208,.22); border-color: #a8f0d0; color: #c9f7e2; }
+
+/* Patch 4.9 : Loups de cendre et prolongations */
+.occ.npc-wolf { background: linear-gradient(135deg, rgba(157,92,255,.22), var(--panel-2) 78%); border-color: rgba(157,92,255,.55); }
+.occ.npc-wolf .occ-name { color: #d9c2ff; }
+.occ-badge.b-wolf { border-color: #9d5cff; background: rgba(157,92,255,.22); }
+.occ-badge.b-weak, .occ-badge.b-abyss { border-color: #e5484d; background: rgba(229,72,77,.18); }
+.occ.npc-merc { background: linear-gradient(135deg, rgba(192,198,207,.24), var(--panel-2) 78%); border-color: rgba(192,198,207,.6); }
+.occ.npc-merc .occ-name { color: #e4e8ee; }
+.merc-rep { border-color: rgba(192,198,207,.4); }
+.merc-bar b { background: linear-gradient(90deg, #8d939c, #e4e8ee); }
+.pill.rep-friend { background: rgba(80,200,120,.2); color: #8fe0a8; }
+.pill.rep-enemy { background: rgba(230,80,80,.2); color: #f19a9a; }
+.wolf-box { display: grid; gap: 8px; }
+.wolf-friend { display: grid; gap: 5px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid rgba(157,92,255,.35); }
+.wolf-friend .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.wolf-bar b { background: #9d5cff; }
+.wolf-gifts { display: flex; flex-wrap: wrap; gap: 6px; }
+.wolf-strike { width: 100%; }
+.small.bad { color: #ff8a8a; }
+.overtime-line { margin: 4px 0 0; font-weight: 700; color: #ffa84d; animation: otPulse 1.4s ease-in-out infinite; }
+.overtime-line b { display: block; font-weight: 500; color: #ffcf99; font-size: .78rem; }
+@keyframes otPulse { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .overtime-line { animation: none; } }

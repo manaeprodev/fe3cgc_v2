@@ -140,6 +140,26 @@
         "fr": "Dans le menu, sous les effets de classe, la partie Relations liste les généraux alliés à ton camp, seigneurs compris. Ceux de ta faction qui sont morts (tête de mort), captifs ou passés à une autre faction (sa bannière) y restent, grisés, en fin de liste.\n\nTouche un général pour voir ton niveau de soutien avec lui et renforcer votre lien :\n- Faire un compliment : 1 action, +1 point de soutien.\n- Offrir une fleur : 1 action et 50 or, +5 points de soutien.\n- Envoyer une lettre : 1 action et 200 or, +25 points de soutien.\n- Offrir un cadeau : gratuit, +10 points de soutien, quand tu es sur le même territoire que le général. Une fois par heure.\n\nLa fenêtre de soutien s'ouvre aussi depuis la carte : touche un général allié, puis Soutien.\n\nNiveaux : C (250 points), C+ (400), B (600), B+ (850), A (1 050), A+ (1 400) et S (2 000). Le niveau S n'est possible qu'avec un seul général. Le soutien est permanent : il se garde d'une campagne à l'autre.\n\nOn ne peut renforcer un lien qu'avec un général vivant allié à son camp. En exil, ce sont les généraux de ta faction d'adoption, y compris ceux qui l'ont rejointe après leur défaite. Se lier d'amitié avec un général pendant l'exil peut donc servir plus tard, quand il rejoindra peut-être ta faction.\n\nChaque général vivant allié à ton camp t'accorde son bonus, selon ton niveau de soutien avec lui (le détail est affiché en touchant le général). Un général mort, captif ou passé ailleurs ne donne plus rien, mais ton soutien est gardé : s'il rejoint un jour ton camp, son bonus revient.\n\nEntre joueurs : ouvre le profil d'un joueur et touche « Soutien ». Mêmes offrandes qu'avec les généraux (le cadeau sur place toutes les 30 minutes par joueur), et la relation est partagée : ce que l'un offre fait monter le niveau des deux, jusqu'à A+. Celui qui reçoit peut « Dire merci » depuis ses notifications (une fois, dans les 24 h) : +20 % des points de l'offrande. Bonus : quand vous combattez dans la même bataille, du même côté et dans le même camp, chacun gagne +1 % (C) à +6 % (A+) de puissance, +10 % au plus en tout ; avec les points de vie, vos soins mutuels gagnent +2 PV (B+) puis +3 (A+). Les profils montrent les 4 relations les plus proches.\n\nCommandes : dès le soutien C avec un général de ton camp, tu peux lui ordonner d'attaquer, de défendre ou de se déplacer vers un territoire (depuis son profil). Il y va avec ses propres actions, fait ce que tu demandes, puis reprend sa route. Défendre : il tient le territoire jusqu'à 6 heures et le défend s'il est attaqué. Sous ordre, il n'a plus de limite d'actions et agit toutes les 5 minutes. Un seul ordre à la fois : les autres joueurs attendent qu'il ait fini. La défense de son territoire d'origine passe avant tout. Les seigneurs et les chevaliers de l'Église ne se commandent pas.\n\nGagner une bataille aux côtés d'un général allié (il a combattu dans ton camp) donne +20 points de soutien avec lui ; l'épargner en donne +15.",
         "en": "In the menu, below the class effects, the Relationships section lists the generals allied to your side, lords included. Those of your faction who are dead (skull), captive or gone to another faction (its banner) stay there, greyed out, at the end of the list.\n\nTap a general to see your support rank with them and strengthen your bond:\n- Pay a compliment: 1 action, +1 support point.\n- Give a flower: 1 action and 50 gold, +5 support points.\n- Send a letter: 1 action and 200 gold, +25 support points.\n- Give a present: free, +10 support points, when you stand on the same territory as the general. Once per hour.\n\nThe support window also opens from the map: tap an allied general, then Support.\n\nRanks: C (250 points), C+ (400), B (600), B+ (850), A (1,050), A+ (1,400) and S (2,000). Rank S is only possible with a single general. Support is permanent: it carries over from one campaign to the next.\n\nYou can only strengthen a bond with a living general allied to your side. In exile, these are your adopted faction's generals, including those who joined it after their defeat. Befriending a general during exile can therefore pay off later, if they ever join your faction.\n\nEvery living general allied to your side grants you their bonus, based on your support rank with them (details shown when you tap the general). A dead, captive or departed general gives nothing, but your support is kept: if they ever join your side, their bonus comes back.\n\nBetween players: open a player's profile and tap \"Support\". Same gifts as with generals (the on-site gift every 30 minutes per player), and the relationship is shared: what one gives raises the level for both, up to A+. The receiver can \"Say thanks\" from their notifications (once, within 24 h): +20% of the gift's points. Bonus: when you fight in the same battle, on the same side and for the same camp, each gets +1% (C) to +6% (A+) power, +10% at most in total; with hit points, your heals on each other gain +2 HP (B+) then +3 (A+). Profiles show the 4 closest relationships.\n\nOrders: from support C with a general of your side, you can order them to attack, defend or move to a territory (from their profile). They go with their own actions, do what you ask, then carry on. Defend: they hold the territory for up to 6 hours and defend it if attacked. Under orders, they have no action limit and act every 5 minutes. One order at a time: other players wait until it is done. Defending their home territory comes first. Lords and Church knights cannot be ordered.\n\nWinning a battle alongside an allied general (who fought on your side) gives +20 support points with them; sparing them gives +15."
       }
+    },
+    {
+      "title": {
+        "fr": "Loups de cendre et prolongations",
+        "en": "Ashen Wolves and overtime"
+      },
+      "text": {
+        "fr": "Les généraux des Loups de cendre errent sur toute la carte sans jamais attaquer. Sur leur territoire, un joueur d'une autre faction peut s'en faire un ami par des offrandes : l'amitié repart à zéro à chaque campagne, et dès le palier B le Loup peut venir l'aider en attaque comme en défense (sans jamais se battre contre les siens). On peut aussi lui donner un Strike down! sans bataille (1 action, une fois par heure) : toute la meute accourt alors, attaque le territoire et frappe celui qui a commencé. Un Loup à terre rentre dans l'Abysse pendant 12 heures, puis reste Affaibli 24 heures (la moitié de ses PV) : abattu de nouveau pendant ce temps, ou frappé dans l'Abysse, il meurt (on peut toujours l'épargner, sans le recruter), sauf s'il est le dernier Loup debout. Son tueur gagne une prime et une distinction, mais la meute le frappe à vue pendant 24 heures et il ne peut plus se faire ami avec les Loups de la campagne ; les joueurs Loups de cendre gagnent de la jauge et +10 % de puissance contre sa faction, et les Loups survivants +15 % chacun. Les Loups de cendre marquent des points d'influence pour chaque palier d'amitié noué et chaque bataille gagnée grâce à un Loup. Prolongations : une attaque dans les 10 dernières minutes d'une bataille remet le compteur à 10 minutes (une heure de plus au maximum), et celui qui a attaqué pendant ces minutes ne peut plus attaquer dans cette bataille. La défense reste toujours permise.",
+        "en": "Ashen Wolves generals roam the whole map and never attack. On their territory, a player from another faction can befriend one with gifts: friendship resets every campaign, and from tier B the Wolf may come help them attack or defend (never against its own). You can also give it a Strike down! without a battle (1 action, once per hour): the whole pack then rushes in, attacks the territory and strikes whoever started it. A downed Wolf returns to the Abyss for 12 hours, then stays Weakened for 24 hours (half its HP): downed again during that time, or struck in the Abyss, it dies (it can always be spared, without being recruited), unless it is the last Wolf standing. Its killer earns a bounty and a distinction, but the pack strikes them on sight for 24 hours and they can no longer befriend the Wolves this campaign; Ashen Wolves players gain gauge and +10% power against the killer's faction, and the surviving Wolves +15% each. The Ashen Wolves score influence points for every friendship tier reached and every battle won thanks to a Wolf. Overtime: an attack in the last 10 minutes of a battle resets the timer to 10 minutes (one extra hour at most), and whoever attacked during those minutes can no longer attack in that battle. Defending is always allowed."
+      }
+    },
+    {
+      "title": {
+        "fr": "Jeralt et les fuites",
+        "en": "Jeralt and fleeing"
+      },
+      "text": {
+        "fr": "Jeralt, le Briseur de lames, est un mercenaire indépendant qui erre sur la carte (+80 % de puissance). Sur son territoire, on peut lui faire des offrandes (réputation de -100 à +100, remise à zéro à chaque campagne) ou le louer pour 6 h contre de l'or : il suit alors son employeur et l'aide à coup sûr dans ses attaques et défenses proches. Un ami (+50) le paie moins cher et reçoit parfois son aide gratuite ; un ennemi (-50) est traqué et toute sa faction se voit refuser ses contrats. Une autre faction peut le débaucher en payant le double. Le frapper (1 action, une fois par heure) fait baisser la réputation et il riposte durement ; à 0 PV il quitte la carte 24 h, son vainqueur touche une prime et devient son ennemi juré, et le Démon cendré lance un raid de vengeance sur sa faction, en plus de ses traques habituelles. Partir d'une attaque : libre tant que personne n'a défendu (l'attaque s'annule s'il ne reste personne) ; sinon 3 actions et 8 PV s'il reste un attaquant, et si l'on était le dernier, la bataille est perdue. La défense se quitte librement.",
+        "en": "Jeralt, the Blade Breaker, is an independent mercenary roaming the map (+80% power). On his territory you can give him gifts (reputation from -100 to +100, reset every campaign) or hire him for 6 h for gold: he then follows his employer and always helps in nearby attacks and defences. A friend (+50) pays less and sometimes gets free help; an enemy (-50) is hunted and their whole faction is refused contracts. Another faction can poach him by paying double. Striking him (1 action, once per hour) lowers reputation and he hits back hard; at 0 HP he leaves the map for 24 h, his vanquisher earns a bounty and becomes his sworn enemy, and the Ashen Demon launches a revenge raid on their faction, on top of the usual hunts. Leaving an attack: free while nobody has defended (the attack is called off if nobody is left); otherwise 3 actions and 8 HP if another attacker remains, and if you were the last one, the battle is lost. Defence can always be left freely."
+      }
     }
   ],
   "missions": [
@@ -3466,6 +3486,96 @@
           ]
         }
       }
+    },
+    "wolves": {
+      "abyss": "garreg-mach",
+      "moveMinutes": 120,
+      "abyssHours": 12,
+      "weakHours": 24,
+      "weakHpPct": 50,
+      "powerPct": 60,
+      "survivorPct": 15,
+      "packPowerMult": 2,
+      "packStrikeMult": 1.5,
+      "strikeCooldownMinutes": 60,
+      "strikeActions": 1,
+      "vendettaHours": 24,
+      "vendettaEveryMinutes": 60,
+      "kill": {
+        "gold": 600,
+        "xp": 120
+      },
+      "heritage": {
+        "gauge": 25,
+        "grudgePct": 10
+      },
+      "influence": {
+        "perTier": 1,
+        "assist": 1,
+        "points": 15
+      },
+      "friendship": {
+        "levels": [
+          {
+            "id": "C",
+            "points": 40
+          },
+          {
+            "id": "B",
+            "points": 100
+          },
+          {
+            "id": "A",
+            "points": 200
+          }
+        ],
+        "helpLevel": "B",
+        "helpChance": 0.3,
+        "helpRange": 2,
+        "spareBonus": 30
+      }
+    },
+    "overtime": {
+      "windowMinutes": 10,
+      "capMinutes": 60
+    },
+    "flee": {
+      "actions": 3,
+      "hp": 8
+    },
+    "jeralt": {
+      "gid": "jeralt",
+      "powerPct": 80,
+      "moveMinutes": 120,
+      "followMinutes": 30,
+      "awayHours": 24,
+      "strikeCooldownMinutes": 60,
+      "strikeActions": 1,
+      "riposteMult": 1.5,
+      "huntEveryMinutes": 60,
+      "friendHelpChance": 0.25,
+      "rep": {
+        "min": -100,
+        "max": 100,
+        "friend": 50,
+        "enemy": -50,
+        "strike": -25,
+        "breach": -30,
+        "hitEmployer": -15,
+        "honored": 15
+      },
+      "contract": {
+        "hours": 6,
+        "gold": 800,
+        "friendDiscountPct": 30,
+        "poachMult": 2,
+        "refundPct": 50,
+        "range": 2
+      },
+      "kill": {
+        "gold": 1000,
+        "xp": 200
+      }
     }
   },
   "daily": {
@@ -3694,6 +3804,36 @@
       "description": {
         "fr": "Sa faction a fini troisième d'une campagne.",
         "en": "Their faction finished third in a campaign."
+      }
+    },
+    {
+      "id": "wolf_hunter",
+      "name": {
+        "fr": "Chasseur de loups",
+        "en": "Wolf Hunter"
+      },
+      "title": {
+        "fr": "le Chasseur de loups",
+        "en": "the Wolf Hunter"
+      },
+      "description": {
+        "fr": "A abattu pour de bon un général des Loups de cendre.",
+        "en": "Took down an Ashen Wolves general for good."
+      }
+    },
+    {
+      "id": "jeralt_breaker",
+      "name": {
+        "fr": "Briseur du Briseur",
+        "en": "Breaker of the Breaker"
+      },
+      "title": {
+        "fr": "le Briseur du Briseur",
+        "en": "the Breaker of the Breaker"
+      },
+      "description": {
+        "fr": "A mis Jeralt, le Briseur de lames, à terre.",
+        "en": "Brought down Jeralt, the Blade Breaker."
       }
     }
   ],
@@ -4664,6 +4804,23 @@
         "spare": [],
         "avatar": "assets/characters/church_of_seiros/seiros.webp",
         "weapon": "nabatean-breath"
+      },
+      {
+        "id": "jeralt",
+        "name": "Jeralt",
+        "faction": null,
+        "home": "albinea",
+        "path": [
+          "soldier",
+          "cavalier",
+          "paladin"
+        ],
+        "coef": 3,
+        "spare": [],
+        "mercenary": true,
+        "avatar": "assets/characters/independents/jeralt.png",
+        "weapon": "blade-breaker",
+        "gear": "silver-shield"
       }
     ],
     "lords": {
@@ -10673,6 +10830,31 @@
           "pct": 15
         }
       ]
+    },
+    {
+      "id": "blade-breaker",
+      "type": "lance",
+      "rarity": "mythic",
+      "nodrop": true,
+      "name": {
+        "fr": "Lance du Briseur de lames",
+        "en": "Blade Breaker's Lance"
+      },
+      "description": {
+        "fr": "La lance de Jeralt, le Briseur de lames. +12 % de pouvoir (attaque et défense). Strike down! : +3 dégâts. Elle ne quitte jamais son maître.",
+        "en": "Jeralt's lance, the Blade Breaker's. +12% power (attack and defence). Strike down!: +3 damage. It never leaves its master."
+      },
+      "effects": [
+        {
+          "kind": "power",
+          "side": "both",
+          "pct": 12
+        },
+        {
+          "kind": "strikePts",
+          "pts": 3
+        }
+      ]
     }
   ],
   "equipment": {
@@ -10756,6 +10938,132 @@
     }
   ],
   "patches": [
+    {
+      "id": "4.9",
+      "date": "2026-12-10",
+      "title": {
+        "fr": "Patch 4.9 : la meute, le mercenaire et les prolongations",
+        "en": "Patch 4.9: the pack, the mercenary and overtime"
+      },
+      "intro": {
+        "fr": "Les Loups de cendre changent de vie : ils errent, se lient d'amitié et se vengent. Et finies les attaques ninja de dernière seconde.",
+        "en": "The Ashen Wolves change their ways: they roam, make friends and take revenge. And no more last-second ninja attacks."
+      },
+      "sections": [
+        {
+          "title": {
+            "fr": "Loups errants",
+            "en": "Roaming Wolves"
+          },
+          "items": [
+            {
+              "fr": "Yuri, Constance, Hapi et Balthus errent sur toute la carte, sans jamais attaquer. Ils sont très forts (+60 % de puissance).",
+              "en": "Yuri, Constance, Hapi and Balthus roam the whole map and never attack. They are very strong (+60% power)."
+            },
+            {
+              "fr": "Amitié : sur leur territoire, les joueurs des autres factions peuvent leur faire des offrandes. L'amitié repart à zéro à chaque campagne ; au palier B, le Loup peut venir t'aider en attaque comme en défense. Il ne change jamais de camp, et les ordres des joueurs Loups de cendre passent avant.",
+              "en": "Friendship: on their territory, players from other factions can give them gifts. Friendship resets every campaign; at tier B, the Wolf may come help you attack or defend. It never changes sides, and orders from Ashen Wolves players come first."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "La meute se venge",
+            "en": "The pack takes revenge"
+          },
+          "items": [
+            {
+              "fr": "Un Loup peut recevoir un Strike down! sans bataille (1 action, une fois par heure). Toute la meute accourt alors : elle attaque le territoire et frappe celui qui a commencé.",
+              "en": "A Wolf can take a Strike down! without a battle (1 action, once per hour). The whole pack then rushes in: it attacks the territory and strikes whoever started it."
+            },
+            {
+              "fr": "Un Loup à terre rentre dans l'Abysse 12 heures, puis reste Affaibli 24 heures. Abattu de nouveau pendant ce temps, ou frappé dans l'Abysse, il meurt pour de bon (jamais le dernier Loup debout). On peut toujours l'épargner, sans le recruter.",
+              "en": "A downed Wolf returns to the Abyss for 12 hours, then stays Weakened for 24 hours. Downed again during that time, or struck in the Abyss, it dies for good (never the last Wolf standing). It can always be spared, without being recruited."
+            },
+            {
+              "fr": "Son tueur : prime de 600 or, distinction « Chasseur de loups »… et vendetta de la meute pendant 24 heures, sans plus d'amitié possible de la campagne. Les joueurs Loups de cendre gagnent de la jauge et +10 % de puissance contre sa faction, et les Loups survivants +15 % chacun.",
+              "en": "Its killer: a 600 gold bounty, the Wolf Hunter distinction… and a pack vendetta for 24 hours, with no more friendship this campaign. Ashen Wolves players gain gauge and +10% power against the killer's faction, and surviving Wolves +15% each."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Influence des Loups de cendre",
+            "en": "Ashen Wolves influence"
+          },
+          "items": [
+            {
+              "fr": "Nouveau but : chaque palier d'amitié noué avec un Loup et chaque bataille gagnée grâce à un Loup rapportent des points d'influence aux Loups de cendre (15 points de faction chacun en fin de campagne).",
+              "en": "New goal: every friendship tier reached with a Wolf and every battle won thanks to a Wolf earns the Ashen Wolves influence (15 faction points each at the end of the campaign)."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Prolongations",
+            "en": "Overtime"
+          },
+          "items": [
+            {
+              "fr": "Une attaque dans les 10 dernières minutes d'une bataille remet le compteur à 10 minutes (une heure de prolongation au maximum).",
+              "en": "An attack in the last 10 minutes of a battle resets the timer to 10 minutes (one hour of overtime at most)."
+            },
+            {
+              "fr": "Celui qui a attaqué pendant ces dernières minutes ne peut plus attaquer dans cette bataille (ailleurs, si). La défense reste toujours permise.",
+              "en": "Whoever attacked during those last minutes can no longer attack in that battle (elsewhere, yes). Defending is always allowed."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Jeralt, le mercenaire",
+            "en": "Jeralt, the mercenary"
+          },
+          "items": [
+            {
+              "fr": "Jeralt, le Briseur de lames, erre sur la carte (+80 % de puissance, Paladin, lance et bouclier). Il n'attaque jamais de lui-même.",
+              "en": "Jeralt, the Blade Breaker, roams the map (+80% power, Paladin, lance and shield). He never attacks on his own."
+            },
+            {
+              "fr": "Réputation personnelle (-100 à +100, remise à zéro chaque campagne) : offrandes sur son territoire, contrats honorés. Ami à +50 (contrats moins chers, aide gratuite de temps en temps), ennemi à -50 (il te traque et refuse les contrats de ta faction).",
+              "en": "Personal reputation (-100 to +100, reset every campaign): gifts on his territory, honoured contracts. Friend at +50 (cheaper contracts, occasional free help), enemy at -50 (he hunts you and refuses contracts from your faction)."
+            },
+            {
+              "fr": "Contrat de 6 h contre de l'or : il suit son employeur et l'aide à coup sûr dans ses batailles proches. Une autre faction peut le débaucher en payant le double (l'ancien employeur est remboursé à moitié).",
+              "en": "6-hour contract for gold: he follows his employer and always helps in nearby battles. Another faction can poach him by paying double (the former employer gets half back)."
+            },
+            {
+              "fr": "Le frapper (1 action, une fois par heure) : il riposte durement. À 0 PV, il quitte la carte 24 h sans jamais mourir ; son vainqueur touche une prime, la distinction « Briseur du Briseur », et devient son ennemi juré.",
+              "en": "Striking him (1 action, once per hour): he hits back hard. At 0 HP he leaves the map for 24 h, never dying; his vanquisher earns a bounty, the \"Breaker of the Breaker\" distinction, and becomes his sworn enemy."
+            },
+            {
+              "fr": "Le Démon cendré venge son père : un raid de plus sur la faction coupable, sans décaler ses traques de la faction dominante.",
+              "en": "The Ashen Demon avenges their father: one extra raid on the guilty faction, without delaying the hunts on the dominant faction."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fr": "Fin des appâts",
+            "en": "No more baiting"
+          },
+          "items": [
+            {
+              "fr": "Partir d'une attaque est libre tant que personne n'a défendu ; s'il ne reste plus aucun attaquant, l'attaque est annulée.",
+              "en": "Leaving an attack is free while nobody has defended; if no attacker is left, the attack is called off."
+            },
+            {
+              "fr": "Des défenseurs se sont engagés : partir coûte 3 actions et 8 PV s'il reste un autre attaquant (joueur ou général). Le dernier attaquant qui part fait perdre la bataille à sa faction, et se replie comme un vaincu.",
+              "en": "Defenders have committed: leaving costs 3 actions and 8 HP if another attacker (player or general) remains. The last attacker to leave loses the battle for their faction and retreats like the defeated."
+            },
+            {
+              "fr": "Rejoindre ou quitter une défense reste libre. Les départs forcés (mise hors de combat, objets de repli) ne sont pas des fuites.",
+              "en": "Joining or leaving a defence stays free. Forced departures (knock-outs, escape items) do not count as fleeing."
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "4.8",
       "date": "2026-12-09",

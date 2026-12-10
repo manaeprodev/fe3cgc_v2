@@ -427,6 +427,11 @@ module.exports = function createCampaign(ctx) {
     // Raid des Serpents mené par un général.
     if (!cols('battles').includes('general')) db.exec('ALTER TABLE battles ADD COLUMN general TEXT');
     if (!cols('battles').includes('ashen')) db.exec('ALTER TABLE battles ADD COLUMN ashen TEXT'); // faction combattue par le Démon cendré
+    // Patch 4.9 : prolongations (temps ajouté en fin de bataille) et attaquants verrouillés pendant les dernières minutes.
+    if (!cols('battles').includes('overtime')) db.exec('ALTER TABLE battles ADD COLUMN overtime INTEGER NOT NULL DEFAULT 0');
+    db.exec(`CREATE TABLE IF NOT EXISTS battle_overtime (battle_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (battle_id, user_id));
+      -- Amitié avec les Loups de cendre : par joueur, par Loup, remise à zéro à chaque campagne.
+      CREATE TABLE IF NOT EXISTS wolf_friends (campaign_id INTEGER NOT NULL, user_id INTEGER NOT NULL, gid TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (campaign_id, user_id, gid));`);
     if (!cols('contributions').includes('streak')) db.exec('ALTER TABLE contributions ADD COLUMN streak INTEGER NOT NULL DEFAULT 0');
     // Points de vie : ancienne fraction des PV max, remplacée par hp_pts (points entiers) ci-dessous.
     if (!cols('player_state').includes('hp')) db.exec('ALTER TABLE player_state ADD COLUMN hp REAL NOT NULL DEFAULT 1');
@@ -918,6 +923,65 @@ module.exports = function createCampaign(ctx) {
   const buildOf = (territory) => q.buildGet.get(territory) || null;
   const buildEffect = (territory, key) => { const b = buildOf(territory); return b ? (C.build.specs[b.spec]?.[key] || 0) * b.level : 0; };
   // Progression d'une faction (objectif hebdomadaire) : conquests, defenses, generals, annex, capital.
+  const wq = {
+    otHas: db.prepare('SELECT 1 AS x FROM battle_overtime WHERE battle_id = ? AND user_id = ?'),
+    otAdd: db.prepare('INSERT OR IGNORE INTO battle_overtime (battle_id, user_id) VALUES (?, ?)'),
+    setOvertime: db.prepare('UPDATE battles SET overtime = ? WHERE id = ?'),
+    friendGet: db.prepare('SELECT points FROM wolf_friends WHERE campaign_id = ? AND user_id = ? AND gid = ?'),
+    friendSet: db.prepare(`INSERT INTO wolf_friends (campaign_id, user_id, gid, points) VALUES (?, ?, ?, ?)
+      ON CONFLICT (campaign_id, user_id, gid) DO UPDATE SET points = excluded.points`),
+    friendsOf: db.prepare('SELECT gid, points FROM wolf_friends WHERE campaign_id = ? AND user_id = ?'),
+    battleSide: db.prepare('SELECT attacker, territory FROM battles WHERE id = ?'),
+    myAttack: db.prepare("SELECT 1 AS x FROM contributions WHERE battle_id = ? AND user_id = ? AND side = 'attack' AND kind = 'action' LIMIT 1"),
+    defCount: db.prepare("SELECT count(*) AS n FROM contributions WHERE battle_id = ? AND side = 'defense' AND kind = 'action'"),
+    otherAttackers: db.prepare("SELECT count(DISTINCT user_id) AS n FROM contributions WHERE battle_id = ? AND side = 'attack' AND kind = 'action' AND user_id <> ?"),
+  };
+  // Anti-bait (patch 4.9) : partir d'une attaque. Sans défenseur, c'est libre (et la bataille s'annule s'il n'y a plus d'attaquant).
+  // Avec des défenseurs : 3 actions et 8 PV s'il reste un attaquant (joueur ou général) ; sinon, la bataille est perdue.
+  const FLEE = () => ({ actions: 3, hp: 8, ...(C.flee || {}) });
+  function fleeCheck(uid, ps, confirm, t) {
+    const b = q.openBattle.get(ps.territory);
+    if (!b || !wq.myAttack.get(b.id, uid)) return null;
+    const gens = q.generalContribs.all(b.id);
+    const defenders = wq.defCount.get(b.id).n + gens.filter((c) => c.side === 'defense').length;
+    const others = wq.otherAttackers.get(b.id, uid).n + gens.filter((c) => c.side === 'attack' && q.general.get(c.gid)?.status === 'alive').length;
+    if (!defenders) return { cancel: !others, b };
+    if (others) {
+      const cost = { actions: FLEE().actions + (hpOn() ? 0 : 1), hp: hpOn() ? FLEE().hp : 0 };
+      if (!confirm) throw new HttpError(409, 'flee_cost');
+      if (settle(ps, t).actions < cost.actions + 1) throw new HttpError(409, 'flee_no_actions');
+      for (let i = 0; i < cost.actions; i += 1) spend(q.state.get(uid), t);
+      Object.assign(ps, q.state.get(uid)); // la suite du déplacement repart des actions restantes
+      if (cost.hp) { const h = playerHp(uid); storePlayerHp(uid, Math.max(1, h.cur - cost.hp), h.max); }
+      return { paid: cost, b };
+    }
+    if (!confirm) throw new HttpError(409, 'flee_lose');
+    return { lose: true, b };
+  }
+  // Loups de cendre (patch 4.9) : une meute errante, amie ou vengeresse.
+  const W = () => {
+    const w = C.wolves || {};
+    return {
+      faction: 'violette', abyss: 'garreg-mach', moveMinutes: 120, abyssHours: 12, weakHours: 24, weakHpPct: 50, powerPct: 60, survivorPct: 15,
+      packPowerMult: 2, packStrikeMult: 1.5, strikeCooldownMinutes: 60, strikeActions: 1, vendettaHours: 24, vendettaEveryMinutes: 60,
+      kill: { gold: 600, xp: 120, ...(w.kill || {}) }, heritage: { gauge: 25, grudgePct: 10, ...(w.heritage || {}) }, influence: { perTier: 1, assist: 1, points: 15, ...(w.influence || {}) },
+      ...w,
+      friendship: { levels: [{ id: 'C', points: 40 }, { id: 'B', points: 100 }, { id: 'A', points: 200 }], helpLevel: 'B', helpChance: 0.3, helpRange: 2, spareBonus: 30, ...(w.friendship || {}) },
+    };
+  };
+  const WF = 'violette';
+  // Jeralt, le mercenaire (patch 4.9) : un indépendant qui erre, se loue, se venge, mais ne meurt jamais.
+  const J = () => {
+    const j = C.jeralt || {};
+    return {
+      gid: 'jeralt', powerPct: 80, moveMinutes: 120, followMinutes: 30, awayHours: 24, strikeCooldownMinutes: 60, strikeActions: 1, riposteMult: 1.5,
+      huntEveryMinutes: 60, friendHelpChance: 0.25, ...j,
+      rep: { min: -100, max: 100, friend: 50, enemy: -50, strike: -25, breach: -30, hitEmployer: -15, honored: 15, ...(j.rep || {}) },
+      contract: { hours: 6, gold: 800, friendDiscountPct: 30, poachMult: 2, refundPct: 50, range: 2, ...(j.contract || {}) },
+      kill: { gold: 1000, xp: 200, ...(j.kill || {}) },
+    };
+  };
+  const OT = () => ({ windowMinutes: 10, capMinutes: 60, ...(C.overtime || {}) });
   const fp = (faction, key, n = 1) => { if (faction && PLAYABLE.has(faction)) q.fpBump.run(currentCampaign().id, faction, key, n); };
   const fpCount = (faction, key) => q.fpGet.get(currentCampaign().id, faction, key)?.count || 0;
   // Objectif de la faction pour cette campagne : tiré parmi ceux qui lui conviennent, une fois (stable ensuite).
@@ -1706,7 +1770,7 @@ module.exports = function createCampaign(ctx) {
   function trophyInfo(gid, w = genWeapon(gid)) {
     if (!w || process.env.TEST_NO_WEAPONS === '1') return null;
     const r = w.trophy ? q.trophyTaken.get(w.id, currentCampaign().id) : null;
-    return { weapon: w.id, holder: r ? q.char.get(r.user_id)?.pseudo || null : null, drop: !w.nodrop, mythic: w.rarity === 'mythic', chest: !!q.lootChestOf.get(w.id, Date.now()) };
+    return { weapon: w.id, holder: r ? q.char.get(r.user_id)?.pseudo || null : null, drop: !w.nodrop && !GEN.get(gid)?.mercenary, mythic: w.rarity === 'mythic', chest: !!q.lootChestOf.get(w.id, Date.now()) };
   }
   // Triangle des armes (épée > hache > lance > épée) : +pct % si l'arme bat plus d'ennemis présents qu'elle n'en craint, -pct % sinon.
   const TRI = { pct: 10, beats: {}, ...(EQ.triangle || {}) };
@@ -2114,18 +2178,32 @@ module.exports = function createCampaign(ctx) {
       const hit = preyHere(s.raid.territory, s.raid.faction);
       for (const r of hit) ashenStrike(r.user_id, s.raid.territory, t, true);
       journal('ashen_mark', { territory: s.raid.territory, faction: s.raid.faction, n: hit.length }, t);
+      const wasRevenge = !!s.raid.revenge;
       delete s.raid;
-      s.nextAt = t + every; // la traque suivante attend un cycle complet
+      if (!wasRevenge) s.nextAt = t + every; // la traque suivante attend un cycle complet (un raid de vengeance ne la décale pas)
       setAshen(s);
       return;
     }
     if (s.raid) return;
+    if (s.revenge) { // Jeralt abattu : son enfant vient venger son père, en plus de ses traques habituelles
+      const prey = s.revenge;
+      delete s.revenge;
+      journal('ashen_revenge', { faction: prey }, t);
+      ashenHunt(s, prey, t, true);
+      setAshen(s);
+      return;
+    }
     if (!every) return;
     if (!s.nextAt) { s.nextAt = t + every; setAshen(s); return; }
     if (t < s.nextAt) return;
     s.nextAt = t + every;
     const prey = ashenPrey();
     if (!prey) { setAshen(s); return; }
+    ashenHunt(s, prey, t);
+    setAshen(s);
+  }
+  // Traque du Démon cendré contre une faction : dans sa bataille la plus fournie, sinon là où ses joueurs sont les plus nombreux.
+  function ashenHunt(s, prey, t, revenge = false) {
     // 1) Une bataille en cours contre la faction traquée, là où le plus de ses joueurs se battent.
     let best = null;
     for (const b of q.openBattles.all()) {
@@ -2150,7 +2228,7 @@ module.exports = function createCampaign(ctx) {
     if (!spot) { setAshen(s); return; }
     const hit = preyHere(spot, prey);
     if (!hit.length) { setAshen(s); return; }
-    s.raid = { territory: spot, faction: prey, since: t, until: t + gameMs(AD().raidMinutes) };
+    s.raid = { territory: spot, faction: prey, since: t, until: t + gameMs(AD().raidMinutes), ...(revenge ? { revenge: true } : {}) };
     for (const r of hit) ashenStrike(r.user_id, spot, t);
     journal('ashen_raid', { territory: spot, faction: prey, n: hit.length }, t);
     ashenWhip(spot, prey, t);
@@ -2601,6 +2679,383 @@ module.exports = function createCampaign(ctx) {
     const l = genLevel(row);
     return l >= lv.all * F.ratio && l - lv.all >= F.minGap;
   }
+  const isWolf = (row) => !!row && GEN.has(row.gid) && GEN.get(row.gid).faction === WF && row.faction === WF;
+  const isMerc = (row) => !!row && GEN.has(row.gid) && !!GEN.get(row.gid).mercenary;
+  const mercFx = (row) => (isMerc(row) ? [{ kind: 'power', side: 'both', pct: J().powerPct }] : []);
+  const mercSworn = (uid) => !!(ctx.statOf && ctx.statOf(uid, 'merc_sworn') === currentCampaign().id);
+  const repOf = (uid) => wq.friendGet.get(currentCampaign().id, uid, J().gid)?.points || 0;
+  function addRep(uid, n) {
+    if (typeof uid !== 'number' || !n) return repOf(uid);
+    const R2 = J().rep;
+    const next = Math.max(R2.min, Math.min(mercSworn(uid) ? R2.enemy : R2.max, repOf(uid) + n));
+    wq.friendSet.run(currentCampaign().id, uid, J().gid, next);
+    return next;
+  }
+  const repLevel = (n) => (n >= J().rep.friend ? 'friend' : n <= J().rep.enemy ? 'enemy' : 'neutral');
+  function mercContract(t = Date.now()) {
+    let c = null;
+    try { c = JSON.parse(q.meta.get('merc:contract')?.value || 'null'); } catch { c = null; }
+    return c && c.until > t ? c : null;
+  }
+  const setContract = (c) => q.setMeta.run('merc:contract', c ? JSON.stringify(c) : 'null');
+  const factionFoe = (f) => q.factionPlayers.all(f).some((p) => repOf(p.user_id) <= J().rep.enemy); // un ennemi juré dans la faction : pas de contrat
+  function mercPrice(uid, t) {
+    const K = J().contract;
+    let price = K.gold;
+    if (repOf(uid) >= J().rep.friend) price = Math.round(price * (1 - K.friendDiscountPct / 100));
+    const cur = mercContract(t);
+    if (cur && cur.faction !== effFaction(uid)) price = Math.round(price * K.poachMult);
+    return price;
+  }
+  function mercGift(userId, ps, g, kind, gift, t) {
+    if (g.status !== 'alive') throw new HttpError(409, 'not_allied');
+    if (mercSworn(userId)) throw new HttpError(409, 'merc_sworn');
+    if (ps.status !== 'alive' || ps.territory !== g.territory) throw new HttpError(409, 'not_here');
+    if (repOf(userId) >= J().rep.max) throw new HttpError(409, 'support_max');
+    if (gift.cooldownMinutes && t < (q.giftCooldown.get(userId, kind)?.at || 0) + gift.cooldownMinutes * 60_000) throw new HttpError(429, 'gift_cooldown');
+    if (settle(ps, t).actions < (gift.actions || 0)) throw new HttpError(409, 'no_actions');
+    if (!pay(userId, gift.gold || 0, 'gift')) throw new HttpError(409, 'not_enough_gold');
+    for (let i = 0; i < (gift.actions || 0); i += 1) spend(q.state.get(userId), t);
+    if (gift.cooldownMinutes) q.setGiftCooldown.run(userId, kind, t);
+    const before = repOf(userId);
+    const after = addRep(userId, gift.points);
+    metric(`mercgift:${kind}`, 1);
+    return { general: g.gid, kind, gained: after - before, points: after, level: repLevel(after), up: repLevel(before) !== repLevel(after) && repLevel(after) === 'friend', reputation: true };
+  }
+  // Jeralt frappe un joueur (riposte, traque d'un ennemi) : comme un Loup.
+  const mercStrikePlayer = (g, uid, territory, t, mult = 1) => wolfStrikePlayer(g, uid, territory, t, mult);
+  // Jeralt à terre : il quitte la carte (24 h), sans jamais mourir. Abattu par des joueurs : prime, distinction, ennemi juré,
+  // et le Démon cendré lance un raid de vengeance sur la faction du coupable (en plus de ses raids habituels).
+  function mercAway(row, killers, winner, t) {
+    const A = J();
+    q.dropOrder.run(row.gid);
+    q.setGeneralStatus.run('away', row.gid);
+    q.setMeta.run('merc:back', String(t + gameMs(A.awayHours * 60)));
+    const c = mercContract(t);
+    if (c) { setContract(null); notify(c.uid, 'merc_contract_end', { general: row.gid, reason: 'gone' }); }
+    const by = (killers || []).filter((u) => typeof u === 'number');
+    journal('merc_gone', { general: row.gid, territory: row.territory, faction: by.length ? winner || null : null }, t);
+    if (!by.length) return;
+    const cid = currentCampaign().id;
+    for (const uid of by) {
+      grant(uid, A.kill.gold, A.kill.xp, 'merc');
+      award(uid, 'jeralt_breaker');
+      wq.friendSet.run(cid, uid, A.gid, A.rep.min);
+      if (ctx.setStat) ctx.setStat(uid, 'merc_sworn', cid);
+      notify(uid, 'merc_slain', { general: row.gid, gold: A.kill.gold, xp: A.kill.xp });
+    }
+    if (winner && PLAYABLE.has(winner) && !ashenOff()) { const s = ashenState(); s.revenge = winner; setAshen(s); }
+  }
+  function mercBack(t) {
+    for (const row of q.generals.all()) {
+      if (!isMerc(row) || row.status !== 'away' || Number(q.meta.get('merc:back')?.value || 0) > t) continue;
+      q.setGeneralStatus.run('alive', row.gid);
+      row.status = 'alive';
+      const opts = TERR.map((x) => x.id).filter((id) => !ANNEX.has(id));
+      moveGeneral(row, opts[Math.floor(genRand() * opts.length)] || GEN.get(row.gid).home);
+      if (hpOn()) { const h = genHpOf(row); storeGenHp(row, h.max, h.max); }
+      q.setGenRetreat.run(null, null, row.gid);
+      journal('merc_back', { general: row.gid, territory: row.territory }, t);
+    }
+  }
+  // Un pas vers un territoire (en ignorant les frontières : un mercenaire passe partout).
+  function stepToward(from, to) {
+    if (from === to) return null;
+    const prev = new Map([[from, null]]);
+    const todo = [from];
+    while (todo.length) {
+      const x = todo.shift();
+      if (x === to) break;
+      for (const n of neighbors(x)) if (!prev.has(n)) { prev.set(n, x); todo.push(n); }
+    }
+    if (!prev.has(to)) return null;
+    let s = to;
+    while (prev.get(s) !== from) s = prev.get(s);
+    return s;
+  }
+  const hops = (from, to) => { let n = 0; let x = from; while (x && x !== to && n < 50) { x = stepToward(x, to); n += 1; } return x === to ? n : Infinity; };
+  // Aide de Jeralt : à coup sûr pour son employeur (à portée), parfois pour un ami ; jamais contre son employeur.
+  function mercHelp(uid, b, side, t) {
+    if (!b || !GENERALS_ON) return;
+    const g = q.generals.all().find((r) => isMerc(r));
+    if (!g || g.status !== 'alive' || g.retreat_until > t || q.generalContribed.get(b.id, g.gid)) return;
+    const mine = effFaction(uid);
+    const c = mercContract(t);
+    const foe = side === 'attack' ? b.defender : b.attacker;
+    if (c && foe === c.faction) return;
+    const hired = !!c && c.faction === mine;
+    if (!hired && (c || repOf(uid) < J().rep.friend || wolfRoll() >= J().friendHelpChance)) return;
+    if (hops(g.territory, b.territory) > J().contract.range) return;
+    if (g.territory !== b.territory) moveGeneral(g, b.territory);
+    q.addGeneralContrib.run(b.id, g.gid, side, genPower(g));
+    q.setReinforcing.run(b.id, g.gid);
+    journal('merc_helps', { general: g.gid, pseudo: q.char.get(uid)?.pseudo || '', faction: mine, territory: b.territory }, t);
+    notify(uid, 'merc_helps', { general: g.gid, territory: b.territory });
+  }
+  // Tour de Jeralt : fin de contrat (honoré), traque de ses ennemis jurés présents, puis il suit son employeur ou erre.
+  function mercTick(row, t, turn) {
+    const A = J();
+    const raw = (() => { try { return JSON.parse(q.meta.get('merc:contract')?.value || 'null'); } catch { return null; } })();
+    if (raw && raw.until <= t) { setContract(null); addRep(raw.uid, A.rep.honored); notify(raw.uid, 'merc_contract_end', { general: row.gid, reason: 'done' }); }
+    if (ctx.statOf) {
+      for (const r of q.occupants.all()) {
+        if (r.status !== 'alive' || r.territory !== row.territory || repOf(r.user_id) > A.rep.enemy) continue;
+        const k = `merchunt:${row.gid}`;
+        if (t < (q.giftCooldown.get(r.user_id, k)?.at || 0) + gameMs(A.huntEveryMinutes)) continue;
+        q.setGiftCooldown.run(r.user_id, k, t);
+        mercStrikePlayer(row, r.user_id, row.territory, t);
+      }
+    }
+    const c = mercContract(t);
+    const boss = c ? q.state.get(c.uid) : null;
+    if (boss && boss.status === 'alive' && boss.territory && boss.territory !== row.territory) {
+      if (turn - (row.move_turn || 0) < Math.max(1, Math.round(gameMs(A.followMinutes) / TURN_MS))) return;
+      const s = stepToward(row.territory, boss.territory);
+      if (s) { moveGeneral(row, s); q.setGeneralMoveTurn.run(turn, row.gid); }
+      return;
+    }
+    if (c) return; // il reste auprès de son employeur
+    if (turn - (row.move_turn || 0) < Math.max(1, Math.round(gameMs(A.moveMinutes) / TURN_MS))) return;
+    const opts = neighbors(row.territory).filter((n) => !ANNEX.has(n));
+    if (!opts.length) return;
+    moveGeneral(row, opts[Math.floor(genRand() * opts.length)]);
+    q.setGeneralMoveTurn.run(turn, row.gid);
+  }
+  function mercPayload(uid, g, t) {
+    const A = J();
+    const ps = q.state.get(uid);
+    const here = !!ps && ps.status === 'alive' && g.status === 'alive' && ps.territory === g.territory;
+    const rep = repOf(uid);
+    const c = mercContract(t);
+    const mine = effFaction(uid);
+    return {
+      power: A.powerPct,
+      backAt: g.status === 'away' ? Number(q.meta.get('merc:back')?.value || 0) : null,
+      rep: { points: rep, level: repLevel(rep), min: A.rep.min, max: A.rep.max, friend: A.rep.friend, enemy: A.rep.enemy, sworn: mercSworn(uid), here, gifts: R.gifts },
+      contract: c ? { faction: c.faction, until: c.until, mine: c.uid === uid, pseudo: q.char.get(c.uid)?.pseudo || '' } : null,
+      hire: g.status === 'alive' ? { here, price: mercPrice(uid, t), hours: A.contract.hours, blocked: factionFoe(mine) ? 'merc_foe' : c && c.faction === mine ? 'merc_busy' : null, poach: !!c && c.faction !== mine } : null,
+      strike: !hpOn() || g.status !== 'alive' ? null : { here, actions: A.strikeActions, readyAt: (q.giftCooldown.get(uid, `mercstrike:${g.gid}`)?.at || 0) + gameMs(A.strikeCooldownMinutes) },
+    };
+  }
+  const wolfWeakUntil = (gid) => Number(q.meta.get(`wolfweak:${gid}`)?.value || 0);
+  const wolvesFallen = () => q.generals.all().filter((g) => GEN.has(g.gid) && GEN.get(g.gid).faction === WF && g.status === 'dead').length;
+  const wolfFx = (row) => (isWolf(row) ? [{ kind: 'power', side: 'both', pct: W().powerPct + W().survivorPct * wolvesFallen() }] : []);
+  const grudgePct = (f) => (f ? Number(q.meta.get(`wolfgrudge:${f}`)?.value || 0) * W().heritage.grudgePct : 0);
+  const wolfRoll = () => (process.env.TEST_WOLF_ROLL !== undefined ? Number(process.env.TEST_WOLF_ROLL) : Math.random());
+  const friendLevelOf = (points) => [...W().friendship.levels].reverse().find((l) => points >= l.points)?.id || null;
+  const friendLevelPts = (id) => W().friendship.levels.find((l) => l.id === id)?.points ?? Infinity;
+  const wolfBanned = (uid) => !!(ctx.statOf && ctx.statOf(uid, 'wolf_ban') === currentCampaign().id);
+  const friendPoints = (uid, gid) => wq.friendGet.get(currentCampaign().id, uid, gid)?.points || 0;
+  function addFriend(uid, gid, n, t) {
+    const levels = W().friendship.levels;
+    const cap = levels[levels.length - 1].points;
+    const cur = friendPoints(uid, gid);
+    const next = Math.min(cap, cur + Math.max(0, n));
+    wq.friendSet.run(currentCampaign().id, uid, gid, next);
+    const tiers = levels.filter((l) => cur < l.points && next >= l.points).length;
+    if (tiers) fp(WF, 'influence', tiers * W().influence.perTier); // chaque palier d'amitié noué rapporte de l'influence aux Loups
+    return { before: cur, after: next, gained: next - cur, level: friendLevelOf(next), up: tiers > 0 };
+  }
+  // Offrande d'un joueur d'une autre faction à un Loup : sur place uniquement, elle ne fait monter que l'amitié (pas le soutien).
+  function wolfGift(userId, ps, g, kind, gift, t) {
+    if (g.status !== 'alive') throw new HttpError(409, 'not_allied');
+    if (wolfBanned(userId)) throw new HttpError(409, 'wolf_banned');
+    if (ps.status !== 'alive' || ps.territory !== g.territory) throw new HttpError(409, 'not_here');
+    const levels = W().friendship.levels;
+    if (friendPoints(userId, g.gid) >= levels[levels.length - 1].points) throw new HttpError(409, 'support_max');
+    if (gift.cooldownMinutes && t < (q.giftCooldown.get(userId, kind)?.at || 0) + gift.cooldownMinutes * 60_000) throw new HttpError(429, 'gift_cooldown');
+    if (settle(ps, t).actions < (gift.actions || 0)) throw new HttpError(409, 'no_actions');
+    if (!pay(userId, gift.gold || 0, 'gift')) throw new HttpError(409, 'not_enough_gold');
+    for (let i = 0; i < (gift.actions || 0); i += 1) spend(q.state.get(userId), t);
+    if (gift.cooldownMinutes) q.setGiftCooldown.run(userId, kind, t);
+    const f = addFriend(userId, g.gid, gift.points, t);
+    metric(`wolfgift:${kind}`, 1);
+    return { general: g.gid, kind, gained: f.gained, points: f.after, level: f.level, up: f.up, friendship: true };
+  }
+  // Un Loup frappe un joueur (vengeance de la meute, vendetta) : comme la frappe d'un général après une bataille.
+  function wolfStrikePlayer(g, uid, territory, t, mult = 1) {
+    if (!hpOn() || smoked(uid, t)) return null;
+    const ps = q.state.get(uid);
+    const tch = q.char.get(uid);
+    if (!ps || ps.status !== 'alive' || !tch) return null;
+    const dmg = lessDamage(uid, Math.max(1, Math.round(((HP.strikeDown || 6) - (isSturdy(tch.class) ? HP.sturdy?.strikeLess ?? 2 : 0)) * GSTRIKE().byGeneral * mult)));
+    const name = GEN.get(g.gid).name;
+    if (mirrorUp(uid)) { const gh = genHpOf(g); storeGenHp(g, Math.max(1, gh.cur - dmg), gh.max); notify(uid, 'mirror_saved', { pseudo: name, hp: dmg, territory }); return { mirror: true }; }
+    const h = playerHp(uid);
+    let ko = h.cur - dmg <= 0;
+    if (ko && saveFromKo(uid, h.max, t)) ko = false;
+    else if (!ko) storePlayerHp(uid, h.cur - dmg, h.max);
+    notify(uid, 'struck_down', { pseudo: name, hp: Math.min(dmg, h.cur), territory, ko, crit: false });
+    if (ko) {
+      storePlayerHp(uid, 0, h.max);
+      woundPlayer(uid, ps.fall_mult || 1, ps.retreat_penalty || 0, t, true);
+      journal('struck_down', { pseudo: name, target: tch.pseudo, territory, faction: g.faction }, t);
+    }
+    const anim = { attacker: { pseudo: name, avatar: GEN.get(g.gid).avatar, faction: g.faction, general: true }, victim: { pseudo: tch.pseudo, avatar: tch.avatar, faction: effFaction(uid) }, hp: Math.min(dmg, h.cur), crit: false, ko, territory, hits: 1, poisoned: false, weapon: genWeapon(g.gid)?.id || null };
+    q.addStrikeAnim.run(uid, JSON.stringify(anim), t);
+    return { hp: Math.min(dmg, h.cur), ko };
+  }
+  // La meute se venge : tous les Loups debout accourent, attaquent le territoire et frappent celui qui a commencé.
+  function wolfPack(struck, uid, territory, t) {
+    const sf = effFaction(uid);
+    const pack = q.generals.all().filter((g) => isWolf(g) && g.status === 'alive' && !(g.retreat_until > t));
+    if (!pack.length) return [];
+    const owners = ownersMap();
+    const owner = owners.get(territory) ?? null;
+    let b = q.openBattle.get(territory);
+    let side = null;
+    if (b) side = b.attacker === WF ? 'attack' : b.attacker === sf ? 'defense' : b.defender === sf ? 'attack' : null;
+    else if (owner !== WF && phase(t) === 'open') { b = startBattle(territory, WF, owner, t, 0, null, null); side = 'attack'; }
+    const came = [];
+    for (const g of pack) {
+      if (g.territory !== territory) moveGeneral(g, territory);
+      if (b && side && !q.generalContribed.get(b.id, g.gid)) q.addGeneralContrib.run(b.id, g.gid, side, genPower(g) * W().packPowerMult);
+      wolfStrikePlayer(g, uid, territory, t, W().packStrikeMult);
+      came.push(g.gid);
+    }
+    const pseudo = q.char.get(uid)?.pseudo || '';
+    journal('wolf_pack', { general: struck.gid, pseudo, faction: sf, territory, n: came.length }, t);
+    notify(uid, 'wolf_pack', { general: struck.gid, territory, n: came.length });
+    return came;
+  }
+  // Un Loup à terre : il rentre dans l'Abysse (12 h), puis reste Affaibli (24 h). Abattu de nouveau pendant ce temps, il meurt
+  // (ou attend le verdict de ses vainqueurs) ; jamais le dernier Loup debout.
+  function wolfAbyss(row, t, b = null, weak = true) {
+    const A = W();
+    moveGeneral(row, A.abyss);
+    q.dropOrder.run(row.gid);
+    const until = t + gameMs(A.abyssHours * 60);
+    q.setGenRetreat.run(until, b?.id ?? null, row.gid);
+    row.retreat_until = until;
+    const h = genHpOf(row);
+    storeGenHp(row, Math.max(1, Math.ceil((h.max * A.weakHpPct) / 100)), h.max);
+    q.setMeta.run(`wolfweak:${row.gid}`, String(weak ? until + gameMs(A.weakHours * 60) : 0));
+    journal('wolf_abyss', { general: row.gid, territory: b?.territory || null }, t);
+    for (const pl of q.factionPlayers.all(WF)) notify(pl.user_id, 'wolf_abyss', { general: row.gid });
+  }
+  function wolfDown(row, foes, winner, b, t) {
+    const weak = wolfWeakUntil(row.gid) > t;
+    const inAbyss = row.retreat_until > t && row.territory === W().abyss;
+    const others = q.generals.all().filter((g) => g.gid !== row.gid && isWolf(g) && (g.status === 'alive' || g.status === 'captive')).length;
+    if (!(weak || inAbyss) || !others) { wolfAbyss(row, t, b); return null; }
+    const voters = b && b.id && winner && PLAYABLE.has(winner) && winner !== WF ? q.sideActors.all(b.id, winner === b.attacker ? 'attack' : 'defense').map((r) => r.user_id) : [];
+    if (voters.length) {
+      q.setGeneralStatus.run('captive', row.gid);
+      q.addVerdict.run(row.gid, winner, b.id, t + G.verdictTurns * TURN_MS);
+      journal('general_captured', { general: row.gid, faction: winner, territory: b.territory }, t);
+      for (const uid of voters) notify(uid, 'general_verdict', { general: row.gid });
+      return null;
+    }
+    killGeneral(row, winner, b?.territory || row.territory, t);
+    wolfDeath(row, foes, winner, t);
+    return null;
+  }
+  // Mort d'un Loup : récompense et vendetta pour ses tueurs, héritage pour les joueurs Loups de cendre.
+  function wolfDeath(row, foes, winner, t) {
+    const A = W();
+    const cid = currentCampaign().id;
+    for (const uid of foes || []) {
+      if (typeof uid !== 'number') continue;
+      grant(uid, A.kill.gold, A.kill.xp, 'wolf');
+      award(uid, 'wolf_hunter');
+      if (ctx.setStat) { ctx.setStat(uid, 'wolf_vendetta_until', t + gameMs(A.vendettaHours * 60)); ctx.setStat(uid, 'wolf_ban', cid); }
+      notify(uid, 'wolf_slain', { general: row.gid, gold: A.kill.gold, xp: A.kill.xp });
+    }
+    if (winner && PLAYABLE.has(winner) && winner !== WF) q.setMeta.run(`wolfgrudge:${winner}`, String(Number(q.meta.get(`wolfgrudge:${winner}`)?.value || 0) + 1));
+    addGauge(WF, A.heritage.gauge);
+    for (const pl of q.factionPlayers.all(WF)) notify(pl.user_id, 'wolf_fell', { general: row.gid, faction: winner || null });
+  }
+  // Un ami (amitié au palier requis) attaque ou défend : chaque Loup ami proche peut accourir, une fois par bataille.
+  function wolfHelp(uid, b, side, t) {
+    if (!b || !GENERALS_ON) return;
+    const mine = effFaction(uid);
+    if (mine === WF || (side === 'attack' ? b.defender : b.attacker) === WF) return; // jamais contre les siens
+    const F = W().friendship;
+    const need = friendLevelPts(F.helpLevel);
+    const near = new Set([b.territory]);
+    for (let i = 0; i < (F.helpRange || 0); i += 1) for (const x of [...near]) for (const n of neighbors(x)) near.add(n);
+    for (const f of wq.friendsOf.all(currentCampaign().id, uid)) {
+      if (f.points < need) continue;
+      const g = q.general.get(f.gid);
+      if (!isWolf(g) || g.status !== 'alive' || g.retreat_until > t || q.orderOf.get(g.gid) || !near.has(g.territory) || q.generalContribed.get(b.id, g.gid)) continue;
+      if (wolfRoll() >= F.helpChance) continue;
+      if (g.territory !== b.territory) moveGeneral(g, b.territory);
+      q.addGeneralContrib.run(b.id, g.gid, side, genPower(g));
+      q.setReinforcing.run(b.id, g.gid);
+      journal('wolf_helps', { general: g.gid, pseudo: q.char.get(uid)?.pseudo || '', faction: mine, territory: b.territory }, t);
+      notify(uid, 'wolf_helps', { general: g.gid, territory: b.territory });
+    }
+  }
+  // Tour d'un Loup sans ordre : PV plafonnés s'il est Affaibli, vendetta contre ceux qui ont tué un des siens, puis promenade.
+  let wolfOccCache = null;
+  function wolfTick(row, t, turn) {
+    const A = W();
+    if (wolfWeakUntil(row.gid) > t && hpOn()) { const h = genHpOf(row); const cap = Math.max(1, Math.ceil((h.max * A.weakHpPct) / 100)); if (h.cur > cap) storeGenHp(row, cap, h.max); }
+    if (!wolfOccCache || wolfOccCache.t !== t) {
+      const m = new Map();
+      for (const r of q.occupants.all()) if (r.status === 'alive') { if (!m.has(r.territory)) m.set(r.territory, []); m.get(r.territory).push(r); }
+      wolfOccCache = { t, m };
+    }
+    const occ = wolfOccCache.m;
+    if (ctx.statOf) {
+      for (const r of occ.get(row.territory) || []) {
+        if (!(ctx.statOf(r.user_id, 'wolf_vendetta_until') > t)) continue;
+        const k = `wolfvend:${row.gid}`;
+        if (t < (q.giftCooldown.get(r.user_id, k)?.at || 0) + gameMs(A.vendettaEveryMinutes)) continue;
+        q.setGiftCooldown.run(r.user_id, k, t);
+        wolfStrikePlayer(row, r.user_id, row.territory, t);
+      }
+    }
+    const every = Math.max(1, Math.round(gameMs(A.moveMinutes) / TURN_MS));
+    if (turn - (row.move_turn || 0) < every) return;
+    const opts = neighbors(row.territory).filter((n) => !ANNEX.has(n));
+    if (!opts.length) return;
+    const weights = opts.map((n) => 1 + 2 * (occ.get(n)?.length || 0)); // de préférence là où il y a du monde
+    let r = genRand() * weights.reduce((a, x) => a + x, 0);
+    let to = opts[opts.length - 1];
+    for (let i = 0; i < opts.length; i += 1) { r -= weights[i]; if (r < 0) { to = opts[i]; break; } }
+    moveGeneral(row, to);
+    q.setGeneralMoveTurn.run(turn, row.gid);
+  }
+  function wolfPayload(uid, g, t) {
+    const A = W();
+    const mine = effFaction(uid) === WF;
+    const ps = q.state.get(uid);
+    const here = !!ps && ps.status === 'alive' && ps.territory === g.territory;
+    const pts = mine ? 0 : friendPoints(uid, g.gid);
+    return {
+      abyssUntil: g.retreat_until > t && g.territory === A.abyss ? g.retreat_until : null,
+      weakUntil: wolfWeakUntil(g.gid) > t ? wolfWeakUntil(g.gid) : null,
+      power: A.powerPct + A.survivorPct * wolvesFallen(), fallen: wolvesFallen(),
+      friendship: mine ? null : { points: pts, level: friendLevelOf(pts), levels: A.friendship.levels, help: A.friendship.helpLevel, banned: wolfBanned(uid), here, gifts: R.gifts, cooldown: q.giftCooldown.get(uid, 'present')?.at || 0 },
+      strike: mine || !hpOn() ? null : { here, actions: A.strikeActions, readyAt: (q.giftCooldown.get(uid, `wolfstrike:${g.gid}`)?.at || 0) + gameMs(A.strikeCooldownMinutes) },
+    };
+  }
+  // Prolongations : une attaque dans les dernières minutes repousse la fin (plafonnée) ; son auteur ne pourra plus attaquer
+  // dans cette bataille. La défense reste toujours permise.
+  function overtimeCheck(b, uid, t) {
+    if (!b || uid == null) return;
+    const win = gameMs(OT().windowMinutes);
+    if (b.ends_at > t && b.ends_at - t <= win && wq.otHas.get(b.id, uid)) throw new HttpError(409, 'overtime_locked');
+  }
+  function overtimeApply(b, uid, t) {
+    if (!b) return false;
+    const win = gameMs(OT().windowMinutes);
+    if (b.ends_at <= t || b.ends_at - t > win) return false;
+    if (uid != null) wq.otAdd.run(b.id, uid);
+    const base = b.ends_at - (b.overtime || 0);
+    const next = Math.min(base + gameMs(OT().capMinutes), t + win);
+    if (next <= b.ends_at) return true;
+    q.setBattleEnds.run(next, b.id);
+    wq.setOvertime.run(next - base, b.id);
+    if (!b.overtime) {
+      journal('battle_overtime', { territory: b.territory, attacker: b.attacker, defender: b.defender }, t);
+      for (const r of q.sideActors.all(b.id, 'defense')) if (typeof r.user_id === 'number') notify(r.user_id, 'battle_overtime', { territory: b.territory, faction: b.attacker });
+    }
+    b.ends_at = next;
+    b.overtime = next - base;
+    return true;
+  }
   const FIRE = () => ({ ratio: 1.25, minGap: 3, powerPct: 25, strikeLess: 2, ...(G.level.firedUp || {}) });
   const fireFx = (row) => (firedUp(row) ? [{ kind: 'power', side: 'attack', pct: FIRE().powerPct }, { kind: 'power', side: 'defense', pct: FIRE().powerPct }] : []);
   const genPath = (gid) => GEN.get(gid).path;
@@ -2608,7 +3063,7 @@ module.exports = function createCampaign(ctx) {
   const genPower = (row) => (C.tierPower[tierOfClass(genClass(row.gid))] ?? 1) * renownMult(genLevel(row) + (selfKind(row.gid, 'levelUp')?.value || 0)); // Leonie
   const genPerson = (row, territory = row.territory) => {
     const path = genPath(row.gid);
-    return { id: `g:${row.gid}`, faction: row.faction || null, territory: territory || null, classId: genClass(row.gid), path, effects: [...genEffects(row.gid), ...fireFx(row)], level: genLevel(row), general: true, weaponType: genWeaponType(row.gid) };
+    return { id: `g:${row.gid}`, faction: row.faction || null, territory: territory || null, classId: genClass(row.gid), path, effects: [...genEffects(row.gid), ...fireFx(row), ...wolfFx(row), ...mercFx(row)], level: genLevel(row), general: true, weaponType: genWeaponType(row.gid) };
   };
   const genReward = (gid) => ({ gold: Math.round(G.reward.gold * GEN.get(gid).coef), xp: Math.round(G.reward.xp * GEN.get(gid).coef) });
 
@@ -2677,6 +3132,7 @@ module.exports = function createCampaign(ctx) {
     if ((!free && cur.actions < 1) || q.generalContribed.get(battle.id, row.gid)) return false;
     if (!free && spendGen(row, cur, t) === false) return false;
     q.addGeneralContrib.run(battle.id, row.gid, side, genPower(row));
+    if (side === 'attack') overtimeApply(battle, null, t); // un général prolonge aussi, sans être verrouillé
     const gb = selfKind(row.gid, 'gaugeBoost'); // Claude : ses combats remplissent la jauge du seigneur
     if (gb && row.faction && PLAYABLE.has(row.faction)) addGauge(row.faction, gb.value);
     return true;
@@ -2843,20 +3299,22 @@ module.exports = function createCampaign(ctx) {
     for (const o of q.orders.all()) { const g = q.general.get(o.gid); if (!g || g.status !== 'alive') finishOrder(o, 'failed', t); }
     const turn = Math.floor(t / TURN_MS);
     const conquered = q.meta.get('conquest')?.value === '1';
+    mercBack(t); // Jeralt revient après son absence
     // Généraux déjà sortis de chez eux (en route ou en pleine attaque) : ils comptent dans la limite de sorties.
-    let sorties = q.generals.all().filter((g) => g.status === 'alive' && GEN.has(g.gid) && g.faction && PLAYABLE.has(g.faction) && g.territory !== GEN.get(g.gid).home).length;
+    let sorties = q.generals.all().filter((g) => g.status === 'alive' && GEN.has(g.gid) && g.faction && PLAYABLE.has(g.faction) && !isWolf(g) && g.territory !== GEN.get(g.gid).home).length; // les Loups errants ne comptent pas
     for (const row of q.generals.all()) {
       if (row.status !== 'alive' || row.faction === C.boss.faction || !row.territory || !GEN.has(row.gid)) continue;
       // La faction d'un général est tombée : il disparaît de la carte.
       if (row.faction && PLAYABLE.has(row.faction) && isOut(row.faction)) { q.setGeneralStatus.run('dead', row.gid); continue; }
       if (row.retreat_until > t) continue; // en repli : il souffle
+      if (isMerc(row)) { mercTick(row, t, turn); continue; } // Jeralt : il erre, suit son employeur, traque ses ennemis
       const cfg = GEN.get(row.gid);
       const cur = genActions(row, t);
       const home = cfg.home;
       const homeOwner = owners.get(home) ?? null;
       const hb = q.openBattle.get(home);
       // Son territoire d'origine est attaqué : il y va (s'il lui reste assez d'actions) et le défend.
-      if (hb && hb.attacker !== row.faction && (homeOwner === row.faction || guarding(row.faction, homeOwner, hb) || row.faction === null)) {
+      if (hb && !isWolf(row) && hb.attacker !== row.faction && (homeOwner === row.faction || guarding(row.faction, homeOwner, hb) || row.faction === null)) {
         if (row.territory !== home) {
           const path = pathTo(row.territory, home, row.faction, owners);
           if (!path || cur.actions < path.length + 1) continue;
@@ -2871,6 +3329,8 @@ module.exports = function createCampaign(ctx) {
       if (ord) { cur.actions = genMax(row); cur.at = t; runOrder(row, cur, ord, owners, t, turn); continue; } // pas de limite d'actions sous ordre
       // Soigneur : une fois par tour, soigne l'allié le plus blessé sur son territoire (général ou joueur), lui compris.
       if (hpOn() && genHeal(row, cur, t, turn)) continue;
+      // Loups de cendre : ils errent sans jamais attaquer (sauf vengeance de la meute).
+      if (isWolf(row)) { wolfTick(row, t, turn); continue; }
       // Seigneur dans sa capitale : il n'en bouge pas.
       if (isLord(row) && seatOf(row.faction) && row.territory === seatOf(row.faction) && owners.get(row.territory) === row.faction) continue;
       // Engagé dans un combat là où il se trouve : il reste jusqu'à la fin (partir annulerait ses actions).
@@ -3164,6 +3624,8 @@ module.exports = function createCampaign(ctx) {
     }
   }
   function defeatGeneral(row, foes, winner, b, t) {
+    if (isWolf(row)) return wolfDown(row, foes, winner, b, t);
+    if (isMerc(row)) return mercAway(row, [], winner, t);
     const gain = genReward(row.gid);
     fp(winner, 'generals');
     for (const uid of foes) {
@@ -3225,6 +3687,8 @@ module.exports = function createCampaign(ctx) {
     return mine(any) ? any : null;
   }
   function retreatGeneral(row, b, foes, winner, t) {
+    if (isWolf(row)) return wolfDown(row, foes, winner, b, t);
+    if (isMerc(row)) return mercAway(row, [], winner, t);
     const to = genRefuge(row, b.territory, ownersMap());
     if (!to) return defeatGeneral(row, foes, winner, b, t); // pris au piège : il tombe
     moveGeneral(row, to);
@@ -3235,6 +3699,10 @@ module.exports = function createCampaign(ctx) {
     return null;
   }
   function settleGenerals(b, success, defWinner, t) {
+    for (const c of q.generalContribs.all(b.id)) { // une victoire d'une autre faction grâce à un Loup : influence pour les Loups
+      if ((c.side === 'attack') !== success || !isWolf(q.general.get(c.gid))) continue;
+      if ((c.side === 'attack' ? b.attacker : b.defender) !== WF) fp(WF, 'influence', W().influence.assist);
+    }
     const handled = new Set();
     fellBack.clear();
     pendingRetreat.clear();
@@ -3266,7 +3734,7 @@ module.exports = function createCampaign(ctx) {
       // Territoire conquis : tout général du camp vaincu qui s'y trouve, ou dont c'est la maison, est vaincu avec lui
       // (il meurt, ou attend le verdict s'il est épargnable). Jamais de fantôme ni de général sans maison.
       const camps = defenseCamps(b.defender, b.attacker);
-      const mine = (row) => camps.includes(row.faction) || row.faction === null; // un indépendant tombe avec son territoire
+      const mine = (row) => !isMerc(row) && (camps.includes(row.faction) || row.faction === null); // un indépendant tombe avec son territoire (pas Jeralt)
       const attackers = q.sideActors.all(b.id, 'attack').map((r) => r.user_id);
       for (const row of q.generals.all()) {
         if (row.status !== 'alive' || !GEN.has(row.gid) || !mine(row) || handled.has(row.gid)) continue;
@@ -3291,6 +3759,21 @@ module.exports = function createCampaign(ctx) {
     const v = q.verdict.get(gid);
     const row = q.general.get(gid);
     if (!v || !row) return;
+    if (isWolf(row)) { // un Loup épargné n'est jamais recruté : il rentre dans l'Abysse, sans rester Affaibli
+      q.dropVerdict.run(gid);
+      if (spare) {
+        q.setGeneralStatus.run('alive', gid);
+        wolfAbyss(row, t, null, false);
+        journal('general_spared', { general: gid, faction: v.winner }, t);
+        if (userId) { cm(userId, 'spare'); addFriend(userId, gid, W().friendship.spareBonus, t); }
+      } else {
+        const bt = v.battle_id ? wq.battleSide.get(v.battle_id) : null;
+        const killers = bt ? q.sideActors.all(v.battle_id, v.winner === bt.attacker ? 'attack' : 'defense').map((r) => r.user_id) : [];
+        killGeneral(row, v.winner, row.territory, t);
+        wolfDeath(row, killers, v.winner, t);
+      }
+      return;
+    }
     if (spare) {
       q.joinGeneral.run(v.winner, gid);
       q.dropVerdict.run(gid);
@@ -3501,6 +3984,7 @@ module.exports = function createCampaign(ctx) {
       const od = r.side === 'attack' && typeof r.user_id === 'number' ? odCfg(odMemo(r.user_id)) : null;
       if (od) power *= (1 + (od.attackPct || 0) / 100) * (T === CH.seat ? 1 + (od.garregPct || 0) / 100 : 1);
       if (counter && r.side === 'attack') power *= 1 + (exiled ? C.counter.attackBonus : counterBonus(b.attacker)) / 100;
+      if (r.faction === WF && typeof r.user_id === 'number') power *= 1 + grudgePct(r.side === 'attack' ? b.defender : b.attacker) / 100; // héritage des Loups tombés
       if (r.kind === 'action' && typeof r.user_id === 'number') power *= ashenPowerMult(r.user_id); // Temps figé : en tout dernier
       sums[r.side] += power;
       perUser.set(r.user_id, (perUser.get(r.user_id) || 0) + power);
@@ -3579,9 +4063,9 @@ module.exports = function createCampaign(ctx) {
     for (const g of q.generals.all()) if (g.status === 'alive' && g.faction === faction && g.territory === territory && GEN.has(g.gid)) healGeneral(g, pts);
   }
 
-  function resolveBattle(b, t) {
+  function resolveBattle(b, t, forced = null) {
     const { chance, decisive } = battleDetail(b);
-    let success = roll() < chance;
+    let success = forced === 'fail' ? false : roll() < chance; // dernier attaquant parti face à des défenseurs : défaite
     let wear = hpOn() ? computeWear(b, success, decisive, chance) : null;
     // Victoire à la Pyrrhus : tous les attaquants (joueurs et généraux) tomberaient : le territoire n'est pas conquis.
     if (success && wear) {
@@ -3895,6 +4379,7 @@ module.exports = function createCampaign(ctx) {
       const enemyCaps = Object.entries(C.capitals).filter(([g, c]) => g !== f && owners.get(c) === f).length;
       add('capital', (myCap && owners.get(myCap) === f ? F.capitalOwn || 0 : 0) + enemyCaps * (F.capitalEnemy || 0));
       add('bounty', fpCount(f, 'bounty') * (CBB.points || 0)); // territoires pris à la faction en tête
+      if (f === WF) add('influence', fpCount(f, 'influence') * (W().influence.points || 0)); // Loups de cendre : amitiés nouées et aides
       const obj = objectiveStatus(f, owners);
       if (obj && obj.done) add('objective', obj.points);
       if (perks(f).efficiency && F.efficiency) {
@@ -4050,7 +4535,7 @@ module.exports = function createCampaign(ctx) {
     q.closeAllBattles.run(t);
     q.clearContributions.run();
     q.clearStates.run();
-    db.exec('DELETE FROM territory_builds; DELETE FROM pings; DELETE FROM truces');
+    db.exec("DELETE FROM territory_builds; DELETE FROM pings; DELETE FROM truces; DELETE FROM battle_overtime; DELETE FROM campaign_meta WHERE key LIKE 'wolf%' OR key LIKE 'merc:%'");
     perkMemo.clear();
     db.exec('DELETE FROM chat_reactions; DELETE FROM chat_reads; DELETE FROM chat_messages'); // la messagerie repart de zéro à chaque campagne
     q.clearFactionMeta.run();
@@ -4233,12 +4718,12 @@ module.exports = function createCampaign(ctx) {
       seatedGens.add(g.gid);
       const f = g.faction || fac || null;
       seat(territory, { pseudo: GEN.get(g.gid).name, gid: g.gid, avatar: GEN.get(g.gid).avatar, faction: f, class: genClass(g.gid), level: genLevel(g), firedUp: firedUp(g), me: false, weapon: genWeapon(g.gid)?.id || null, wtype: genWeaponType(g.gid), retreating: false, general: true, lord: isLord(g),
-        ...(g.gid === CH.immaculate ? { npc: 'immaculate' } : f === CH.faction ? { npc: 'church' } : f === C.boss.faction ? { npc: 'serpent' } : {}),
+        ...(isMerc(g) ? { npc: 'merc', ...(mercContract() ? { hired: mercContract().faction } : {}) } : isWolf(g) ? { npc: 'wolf', ...(wolfWeakUntil(g.gid) > Date.now() ? { weak: true } : {}), ...(g.retreat_until > Date.now() && territory === W().abyss ? { abyss: true } : {}) } : g.gid === CH.immaculate ? { npc: 'immaculate' } : f === CH.faction ? { npc: 'church' } : f === C.boss.faction ? { npc: 'serpent' } : {}),
         ...(hpOnMap ? (() => { const h = genHpOf(g); return { hp: hpPct(h), hpCur: h.cur, hpMax: h.max }; })() : { hp: null }), ordered: ordered.has(g.gid), ...(g.poisoned ? { poisoned: true } : {}) });
     };
     for (const g of q.generals.all()) {
       if (g.status !== 'alive' || !g.territory || !GEN.has(g.gid) || g.faction === C.boss.faction) continue;
-      if (hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
+      if (!isWolf(g) && hidden.has(`${g.faction}:${g.territory}`) && !genEngaged.has(`${g.gid}:${g.territory}`)) continue;
       genSeat(g, g.territory);
     }
     // Général des Serpents (ou l'Immaculée) qui mène un raid : il se montre sur le territoire attaqué, comme les autres.
@@ -4323,7 +4808,7 @@ module.exports = function createCampaign(ctx) {
           ashen: AS.raid && AS.raid.territory === x.id ? { until: AS.raid.until, faction: AS.raid.faction } : null,
           capitalBonus: Math.round((capitalGuard(x.id, owners) - 1) * 100), supplyCut: supplyCut(x.id, wsMap), build: buildOf(x.id), importance: importance(x.id), annex: ANNEX.has(x.id), players: presence.get(x.id) || {}, occupants: occupants.get(x.id) || [],
           battle: b ? {
-            attacker: b.attacker, defender: b.defender, boss: b.boss_power > 0, endsAt: b.ends_at, ashen: b.ashen || null,
+            attacker: b.attacker, defender: b.defender, boss: b.boss_power > 0, endsAt: b.ends_at, ashen: b.ashen || null, overtime: (b.overtime || 0) > 0, otLocked: !!wq.otHas.get(b.id, userId),
             general: b.general ? { id: b.general, name: GEN.get(b.general)?.name, avatar: GEN.get(b.general)?.avatar } : null,
             counter: info.counter, chance: Math.round(info.chance * 100), decisive: info.decisive, attackers: info.attackers, defenders: info.defenders,
             power: { attack: Math.round(info.attack * 100) / 100, defense: Math.round(info.defense * 100) / 100 },
@@ -4970,6 +5455,8 @@ module.exports = function createCampaign(ctx) {
     const gift = R.gifts[kind];
     if (!gift || !befriendable(gid)) throw new HttpError(400, 'invalid_action');
     const g = q.general.get(gid);
+    if (isWolf(g) && effFaction(userId) !== WF) return wolfGift(userId, ps, g, kind, gift, t);
+    if (isMerc(g)) return mercGift(userId, ps, g, kind, gift, t);
     if (!g || g.status !== 'alive' || g.faction !== effFaction(userId)) throw new HttpError(409, 'not_allied');
     const pts = relPoints(userId);
     const cur = pts.get(gid) || 0;
@@ -5188,6 +5675,7 @@ module.exports = function createCampaign(ctx) {
   // Strike down! sur un général en repli : dégâts x1,5 ; à 0 PV il est vaincu (récompense, verdict des vainqueurs).
   // Strike down! sur un joueur (après une bataille, ou tout de suite avec un Coup bas) : tous les bonus et malus comptent.
   function strikePlayerNow({ user, ps, ch, t, tg, exMult }) {
+    { const c = mercContract(t); if (c && c.uid === tg.user_id && c.faction !== effFaction(user.id)) addRep(user.id, J().rep.hitEmployer); } // frapper l'employeur de Jeralt
     // Coup critique : dégâts doublés (jamais contre une classe robuste). Arme brave : deux coups, chacun son critique.
     const gear = strikeGear(user.id);
     let dmg = 0;
@@ -5263,6 +5751,8 @@ module.exports = function createCampaign(ctx) {
   }
   // Coup bas sur un général mis à 0 PV : il se replie (ou tombe s'il est pris au piège) ; un seigneur reste à 1 PV.
   function lowBlowGeneralKo(row, uid, t) {
+    if (isWolf(row)) { wolfDown(row, [uid], effFaction(uid), { id: null, territory: row.territory }, t); return; }
+    if (isMerc(row)) { mercAway(row, [uid], effFaction(uid), t); return; }
     if (!row || !canRetreat(row, t)) return;
     const side = effFaction(uid);
     retreatGeneral(row, { id: null, territory: row.territory, attacker: side, defender: row.faction }, [uid], side, t);
@@ -5473,7 +5963,18 @@ module.exports = function createCampaign(ctx) {
         && effectsOfUser(user.id).some((e) => e.kind === 'enemyMove') && !q.freeMoveUsed.get(dest.id, user.id);
       // Il faut au moins une action pour tenter un déplacement ; il peut alors ne rien coûter.
       if (!raid && settle(ps, t).actions < 1) throw new HttpError(409, 'no_actions');
+      const fl = fleeCheck(user.id, ps, leave === true, t);
+      if (fl?.lose) { // le dernier attaquant s'en va face à des défenseurs : bataille perdue, il est traité comme un vaincu (repli)
+        journal('attack_fled', { territory: fl.b.territory, attacker: fl.b.attacker, defender: fl.b.defender, pseudo: ch.pseudo }, t);
+        resolveBattle(fl.b, t, 'fail');
+        reply(res, user, { fled: 'lost' });
+        return;
+      }
       const cancelled = leaveEngagements(user.id, ps.territory, leave === true, t);
+      if (fl?.cancel) { // plus personne n'attaque, et personne n'avait défendu : l'attaque est annulée, sans vainqueur
+        q.closeBattle.run(t, null, 0, fl.b.id);
+        journal('attack_called_off', { territory: fl.b.territory, attacker: fl.b.attacker }, t);
+      }
       if (raid) q.addFreeMove.run(dest.id, user.id);
       // Ingrid (Chevalière loyale) : chance de déplacement gratuit vers un territoire où sa faction se bat.
       const mySide = effFaction(user.id);
@@ -5486,7 +5987,7 @@ module.exports = function createCampaign(ctx) {
       // Territoire ennemi : tenu par une autre faction, et ni refuge de la faction ni territoire qu'elle garde.
       const ruler = owners.get(to);
       if (ruler && ruler !== ch.faction && C.homeBases[ch.faction] !== to && guardians[ch.faction] !== ruler) onEvent(user.id, 'enemy_move');
-      reply(res, user, { bonus, free, cancelled });
+      reply(res, user, { bonus, free, cancelled, ...(fl?.paid ? { fled: 'paid', fleeCost: fl.paid } : {}) });
     },
 
     // Agir sur le territoire où l'on se trouve.
@@ -5516,6 +6017,7 @@ module.exports = function createCampaign(ctx) {
         const lockNeed = healLockNeed(user.id);
         if (lockNeed) throw new HttpError(409, 'needs_heal');
         if (battle && battle.attacker !== ch.faction) throw new HttpError(409, 'battle_busy');
+        overtimeCheck(battle, user.id, t); // prolongations : déjà attaqué dans les dernières minutes
         if (shieldUntil(here, owners, t)) throw new HttpError(409, 'untouchable');
         if (phase(t) === 'closing') throw new HttpError(409, 'campaign_closing');
         bonus = spend(ps, t, true);
@@ -5527,6 +6029,9 @@ module.exports = function createCampaign(ctx) {
         wearWeapon(user.id);
         cm(user.id, 'combat');
         q.addContribution.run(b.id, here, user.id, ch.faction, 'attack', power(ch), t, null, 'action', streak);
+        overtimeApply(battle, user.id, t);
+        wolfHelp(user.id, b, 'attack', t); // Loups amis
+        mercHelp(user.id, b, 'attack', t); // Jeralt (contrat ou ami)
         score(user.id, C.ranking.combat);
         addGauge(ch.faction, C.gauge.perAction);
         addGauge(ch.faction, relSum(rb, 'gaugeBoost')); // Claude : points de jauge en plus, garantis
@@ -5546,6 +6051,7 @@ module.exports = function createCampaign(ctx) {
         cm(user.id, 'combat');
         q.addContribution.run(battle ? battle.id : null, here, user.id, ch.faction, 'defense', power(ch), t,
           battle ? null : t + C.battleTurns * TURN_MS, 'action', streak);
+        if (battle) { wolfHelp(user.id, battle, 'defense', t); mercHelp(user.id, battle, 'defense', t); } // Loups amis, Jeralt
         score(user.id, C.ranking.combat);
         addGauge(ch.faction, C.gauge.perAction);
         addGauge(ch.faction, relSum(rb, 'gaugeBoost')); // Claude : points de jauge en plus, garantis
@@ -5590,6 +6096,7 @@ module.exports = function createCampaign(ctx) {
         // Ailleurs : bataillon, seulement dans une bataille lancée par sa faction.
         const side = owner === ch.faction || guarding(ch.faction, owner, battle) ? 'defense' : 'attack';
         if (side === 'attack' && (!battle || battle.attacker !== ch.faction)) throw new HttpError(409, 'invalid_action');
+        if (side === 'attack') overtimeCheck(battle, user.id, t);
         const already = battle ? q.hiredInBattle.get(user.id, battle.id).n : q.hiredGarrison.get(user.id, here, t).n;
         const sturdyFort = side === 'defense' ? fortifySturdy(ch.class) : 0; // chevaliers blindés : Fortifier plus efficace, plus souvent
         if (already >= (sturdyFort ? C.hire.sturdy?.perBattle ?? C.hire.perBattle : C.hire.perBattle)) throw new HttpError(409, 'hire_limit');
@@ -5598,6 +6105,7 @@ module.exports = function createCampaign(ctx) {
         if (!pay(user.id, cost, 'hire')) throw new HttpError(409, 'not_enough_gold');
         q.addContribution.run(battle ? battle.id : null, here, user.id, ch.faction, side, strength, t,
           battle ? null : t + C.battleTurns * TURN_MS, 'hire', 0);
+        if (side === 'attack') overtimeApply(battle, user.id, t);
         score(user.id, C.ranking.combat);
         if (side === 'attack') onEvent(user.id, 'battalion');
         st(user.id, 'hires');
@@ -6289,6 +6797,75 @@ module.exports = function createCampaign(ctx) {
       reply(res, user, { strike: strikePlayerNow({ user, ps, ch, t, tg, exMult }) });
     },
 
+    // Strike down! sur un Loup de cendre, sans bataille, sur son territoire : la meute se venge aussitôt.
+    'POST /api/wolf/strike': async (req, res) => {
+      const { general } = await readJson(req);
+      const { user, ps, ch, t } = actor(req);
+      mustBeAlive(ps);
+      if (!hpOn()) throw new HttpError(409, 'invalid_action');
+      const g = q.general.get(String(general || ''));
+      if (!isWolf(g) || g.status !== 'alive') throw new HttpError(409, 'strike_target');
+      if (effFaction(user.id) === WF) throw new HttpError(409, 'wolf_own');
+      if (g.territory !== ps.territory) throw new HttpError(409, 'not_here');
+      const key = `wolfstrike:${g.gid}`;
+      if (t < (q.giftCooldown.get(user.id, key)?.at || 0) + gameMs(W().strikeCooldownMinutes)) throw new HttpError(429, 'wolf_cooldown');
+      if (settle(ps, t).actions < W().strikeActions) throw new HttpError(409, 'no_actions');
+      for (let i = 0; i < W().strikeActions; i += 1) spend(q.state.get(user.id), t);
+      q.setGiftCooldown.run(user.id, key, t);
+      const strike = strikeGeneral(res, { user, ps, ch, t, gid: g.gid, exMult: exhaustedMult(user.id, t), direct: g });
+      const pack = wolfPack(g, user.id, ps.territory, t);
+      reply(res, user, { strike: { ...strike, pack } });
+    },
+    // Jeralt : le louer (sur place), rompre son contrat, ou le frapper (il riposte).
+    'POST /api/jeralt/hire': async (req, res) => {
+      const { user, ps, ch, t } = actor(req);
+      mustBeAlive(ps);
+      const g = q.generals.all().find((r) => isMerc(r));
+      if (!g || g.status !== 'alive') throw new HttpError(409, 'merc_absent');
+      if (g.territory !== ps.territory) throw new HttpError(409, 'not_here');
+      const mine = effFaction(user.id);
+      if (!PLAYABLE.has(mine)) throw new HttpError(409, 'invalid_action');
+      if (factionFoe(mine)) throw new HttpError(409, 'merc_foe');
+      const cur = mercContract(t);
+      if (cur && cur.faction === mine) throw new HttpError(409, 'merc_busy');
+      const price = mercPrice(user.id, t);
+      if (!pay(user.id, price, 'merc')) throw new HttpError(409, 'not_enough_gold');
+      if (cur) { // débauché : l'ancien employeur récupère une part de sa mise, sans perdre de réputation
+        const back = Math.round((cur.paid * J().contract.refundPct) / 100);
+        if (back) grant(cur.uid, back, 0, 'merc');
+        notify(cur.uid, 'merc_poached', { general: g.gid, faction: mine, gold: back });
+      }
+      setContract({ uid: user.id, faction: mine, since: t, until: t + gameMs(J().contract.hours * 60), paid: price });
+      journal('merc_hired', { general: g.gid, pseudo: ch.pseudo, faction: mine, territory: g.territory }, t);
+      reply(res, user, { hired: { price, poached: !!cur } });
+    },
+    'POST /api/jeralt/cancel': async (req, res) => {
+      const { user, t } = actor(req);
+      const c = mercContract(t);
+      if (!c || c.uid !== user.id) throw new HttpError(409, 'invalid_action');
+      setContract(null);
+      addRep(user.id, J().rep.breach);
+      reply(res, user, { cancelled: true });
+    },
+    'POST /api/jeralt/strike': async (req, res) => {
+      const { user, ps, ch, t } = actor(req);
+      mustBeAlive(ps);
+      if (!hpOn()) throw new HttpError(409, 'invalid_action');
+      const g = q.generals.all().find((r) => isMerc(r));
+      if (!g || g.status !== 'alive') throw new HttpError(409, 'strike_target');
+      if (g.territory !== ps.territory) throw new HttpError(409, 'not_here');
+      const key = `mercstrike:${g.gid}`;
+      if (t < (q.giftCooldown.get(user.id, key)?.at || 0) + gameMs(J().strikeCooldownMinutes)) throw new HttpError(429, 'merc_cooldown');
+      if (settle(ps, t).actions < J().strikeActions) throw new HttpError(409, 'no_actions');
+      for (let i = 0; i < J().strikeActions; i += 1) spend(q.state.get(user.id), t);
+      q.setGiftCooldown.run(user.id, key, t);
+      const c = mercContract(t);
+      if (c && c.faction === effFaction(user.id)) { setContract(null); notify(c.uid, 'merc_contract_end', { general: g.gid, reason: 'betrayed' }); addRep(user.id, J().rep.breach); }
+      addRep(user.id, J().rep.strike);
+      const strike = strikeGeneral(res, { user, ps, ch, t, gid: g.gid, exMult: exhaustedMult(user.id, t), direct: g });
+      const riposte = !strike.ko ? mercStrikePlayer(q.general.get(g.gid), user.id, ps.territory, t, J().riposteMult) : null;
+      reply(res, user, { strike: { ...strike, merc: true, riposte: riposte ? riposte.hp || 0 : 0 } });
+    },
     // La victime a vu ses animations de Strike down! (jusqu'à l'id donné).
     'POST /api/strike/seen': async (req, res) => {
       const { upTo } = await readJson(req);
@@ -6338,6 +6915,8 @@ module.exports = function createCampaign(ctx) {
           closest: closestOfGeneral(gid), ...orderPayload(user.id, g),
           hp: hpOn() && g.status === 'alive' ? (() => { const h = genHpOf(g); return { hp: h.cur, max: h.max, pct: hpPct(h) }; })() : null,
           others: g.status === 'alive' && g.territory ? otherSources(genPerson(g), g.faction, g.territory) : null,
+          wolf: isWolf(g) && g.status === 'alive' ? wolfPayload(user.id, g, Date.now()) : null,
+          merc: isMerc(g) ? mercPayload(user.id, g, Date.now()) : null,
         });
         return;
       }

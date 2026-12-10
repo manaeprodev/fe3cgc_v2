@@ -446,11 +446,11 @@ const noteTypes = async (n) => (await clients[n]('/notifications')).d.notificati
     withDb((d) => d.exec('DELETE FROM battles'));
     await clients.Rouge1('/map');
     check('avant toute conquête, aucun général ne bouge', row("SELECT count(*) AS n FROM generals g WHERE faction IN ('rouge','bleue','jaune','violette') AND status = 'alive'").n === ROSTER.filter((g) => ['rouge', 'bleue', 'jaune', 'violette'].includes(g.faction)).length
-      && ROSTER.filter((g) => g.home).every((g) => gen(g.id).territory === g.home));
+      && ROSTER.filter((g) => g.home && g.faction !== 'violette' && !g.mercenary).every((g) => gen(g.id).territory === g.home)); // les Loups de cendre errent (patch 4.9)
     withDb((d) => d.exec("INSERT OR REPLACE INTO campaign_meta (key, value) VALUES ('conquest', '1')"));
     await clients.Rouge1('/map');
     const where = withDb((d) => Object.fromEntries(d.prepare('SELECT gid, territory FROM generals').all().map((r) => [r.gid, r.territory])));
-    const out = ROSTER.filter((g) => g.home && where[g.id] !== g.home).map((g) => g.id);
+    const out = ROSTER.filter((g) => g.home && g.faction !== 'violette' && !g.mercenary && where[g.id] !== g.home).map((g) => g.id);
     check('une fois un territoire conquis, des généraux sortent (2 sorties au plus)', out.length >= 1 && out.length <= 2, out.join(','));
     const homeOf = (id) => ROSTER.find((g) => g.id === id).home;
     const moved = out[0];

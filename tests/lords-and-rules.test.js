@@ -204,6 +204,7 @@ function resetGen() {
     console.log('# Yuri');
     await restart({ GEN_ATTACK_CHANCE: '0' });
     resetAll(); resetGen();
+    withDb((d) => d.exec("UPDATE generals SET territory = 'garreg-mach', move_turn = 99999999999 WHERE faction = 'violette'")); // patch 4.9 : les Loups errent ; ici, ils sont chez eux
     applyPlayers({ Rouge1: P(['soldier'], { at: 'garreg-mach' }) });
     insertBattle({ territory: 'garreg-mach', attacker: 'rouge', defender: 'eglise' }, [['Rouge1', 'attack', 500]], 1500);
     await clients.Rouge1('/map');
@@ -211,15 +212,15 @@ function resetGen() {
     await clients.Rouge1('/map');
     check('Garreg-Mach tombe', row("SELECT faction FROM territories WHERE id = 'garreg-mach'").faction === 'rouge');
     check('Yuri ne meurt pas tant que Constance, Hapi ou Balthus restent : il est renvoyé à Garreg-Mach', gen('yuri').status === 'alive' && gen('yuri').territory === 'garreg-mach', JSON.stringify(gen('yuri')));
-    check('ses compagnons, eux, sont vaincus', ['constance', 'hapi', 'balthus'].every((g) => gen(g).status !== 'alive'));
+    check('ses compagnons sont vaincus : abattus une première fois, ils rentrent dans l’Abysse (patch 4.9)', ['constance', 'hapi', 'balthus'].every((g) => gen(g).status !== 'alive' || gen(g).retreat_until > Date.now()), JSON.stringify(['constance', 'hapi', 'balthus'].map(gen)));
     resetAll(); resetGen();
-    withDb((d) => d.exec("UPDATE generals SET status = 'dead' WHERE faction = 'violette' AND gid != 'yuri'"));
+    withDb((d) => d.exec("UPDATE generals SET status = 'dead' WHERE faction = 'violette' AND gid != 'yuri'; UPDATE generals SET territory = 'garreg-mach', move_turn = 99999999999 WHERE gid = 'yuri'"));
     applyPlayers({ Rouge1: P(['soldier'], { at: 'garreg-mach' }) });
     insertBattle({ territory: 'garreg-mach', attacker: 'rouge', defender: 'eglise' }, [['Rouge1', 'attack', 500]], 1500);
     await clients.Rouge1('/map');
     await sleep(3300);
     await clients.Rouge1('/map');
-    check('seul Loup de cendre restant, Yuri peut tomber (mort ou à la merci des vainqueurs)', gen('yuri').status !== 'alive', JSON.stringify(gen('yuri')));
+    check('seul Loup de cendre restant, Yuri ne meurt jamais : abattu, il rentre dans l’Abysse (patch 4.9)', gen('yuri').status === 'alive' && gen('yuri').retreat_until > Date.now(), JSON.stringify(gen('yuri')));
 
     // ---------- 4. Capitale : plus dure à prendre selon la taille de la faction
     console.log('# Capitale');
